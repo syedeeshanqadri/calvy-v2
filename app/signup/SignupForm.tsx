@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons";
 import AuthShell, { inputClass, primaryBtn, linkClass } from "@/components/auth/AuthShell";
-import { useTurnstile } from "@/components/auth/TurnstileField";
+import { useTurnstile, reportTurnstileFailure } from "@/components/auth/TurnstileField";
+import { TURNSTILE_MESSAGES, failureCode } from "@/lib/turnstileMessages";
 import { detectRegion } from "@/lib/onboarding";
 import { Check } from "lucide-react";
 
@@ -26,12 +27,14 @@ function SignupAside() {
 
 /** Passwordless sign-up: name, business name, email, phone (required in India). No password and no email step: the owner is signed in at once. */
 export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | null }) {
-  const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile } = useTurnstile(turnstileSiteKey);
+  const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile, isReady: turnstileReady } = useTurnstile(turnstileSiteKey);
   const router = useRouter();
   const [form, setForm] = useState({ name: "", businessName: "", email: "", phone: "" });
   const [phoneRequired, setPhoneRequired] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(false); // waiting for the bot check ("Checking you're human…")
+  const [retryable, setRetryable] = useState(false); // the last failure was the bot check: show Retry
   const [done, setDone] = useState(false); // account made, but the automatic sign-in failed: fall back to "check your email"
 
   useEffect(() => {
@@ -44,12 +47,29 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await submit();
+  }
+
+  async function submit() {
     setError("");
+    setRetryable(false);
     setLoading(true);
-    const turnstileToken = await getTurnstileToken();
+    // The check started when the page opened; normally the token is ready and this does not wait. If it is not, say so, and wait up to 15 s.
+    if (!turnstileReady()) setChecking(true);
+    const outcome = await getTurnstileToken();
+    setChecking(false);
+    if ("failure" in outcome) {
+      reportTurnstileFailure(outcome.failure, "signup");
+      resetTurnstile();
+      setLoading(false);
+      setRetryable(true);
+      setError(TURNSTILE_MESSAGES[failureCode({ client: outcome.failure })]);
+      return;
+    }
+    const turnstileToken = outcome.token;
 
     let res: Response;
-    let data: { error?: string; ticket?: string } = {};
+    let data: { error?: string; ticket?: string; code?: string } = {};
     try {
       res = await fetch("/api/signup", {
         method: "POST",
@@ -65,6 +85,7 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
     if (!res.ok || !data.ticket) {
       resetTurnstile();
       setLoading(false);
+      setRetryable(typeof data.code === "string" && data.code.startsWith("turnstile-"));
       setError(data.error ?? "Something went wrong. Try again.");
       return;
     }
@@ -118,9 +139,17 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
         </div>
         <div ref={turnstileHost} aria-hidden="true" />
 
-        <div role="alert">{error && <p className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3">{error}</p>}</div>
+        <div role="alert">
+          {error && (
+            <div className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 space-y-2">
+              <p>{error}</p>
+              {retryable && <button type="button" onClick={() => { void submit(); }} className="font-semibold underline underline-offset-2">Retry</button>}
+            </div>
+          )}
+        </div>
+        <div role="status" aria-live="polite" className="sr-only">{checking ? "Checking you're human…" : ""}</div>
 
-        <button type="submit" disabled={loading} className={primaryBtn}>{loading ? "Creating your account…" : "Get started"}</button>
+        <button type="submit" disabled={loading} className={primaryBtn}>{checking ? "Checking you're human…" : loading ? "Creating your account…" : "Get started"}</button>
       </form>
 
       <SocialAuthButtons callbackUrl="/onboarding" providers={["google"]} />

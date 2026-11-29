@@ -9,7 +9,7 @@ import { parseRefCookie } from "@/lib/calvyBadge";
 import { parseBody } from "@/lib/validation/common";
 import { signupSchema } from "@/lib/validation/public";
 import { detectRegion, detectCountry, currencyFor } from "@/lib/onboarding";
-import { verifyTurnstile } from "@/lib/turnstile";
+import { checkTurnstile, TURNSTILE_MESSAGES } from "@/lib/turnstile";
 import { SIGNUP_DEVICE_COOKIE, signupDeviceCookieOptions, signupDeviceValue } from "@/lib/signupDevice";
 import { upsertSignupLead } from "@/lib/leads";
 import { signTicket } from "@/lib/signedTicket";
@@ -35,8 +35,8 @@ async function POST_handler(req: NextRequest) {
   const parsed = await parseBody(req, signupSchema);
   if (!parsed.ok) return parsed.res;
   const { name, businessName, email, phone, timezone, turnstileToken } = parsed.data;
-  const bot = await verifyTurnstile(turnstileToken, ip);
-  if (!bot.ok) return NextResponse.json({ error: "We could not confirm you are not a robot. Please reload the page and try again." }, { status: 400 });
+  const bot = await checkTurnstile(turnstileToken, ip);
+  if (!bot.ok) return NextResponse.json({ error: TURNSTILE_MESSAGES[bot.code], code: `turnstile-${bot.code}` }, { status: 400 });
   const region = detectRegion(timezone);
   const country = detectCountry(timezone);
 

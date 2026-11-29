@@ -2,6 +2,7 @@
 // Not set in development: the check is skipped. Not set in PRODUCTION: it FAILS OPEN (sign-up must never be locked out by a missing env var), but it
 // is loud: one logger.error per server boot and one email to team@calvy.io per day, until the keys are added.
 import { logger } from "@/lib/logger";
+import { failureCode, type TurnstileClientReport, type TurnstileFailureCode } from "@/lib/turnstileMessages";
 import { notify } from "@/lib/notifications/enqueue";
 
 const TEAM_EMAIL = "team@calvy.io";
@@ -35,22 +36,50 @@ export function turnstileConfigured(env: Record<string, string | undefined> = pr
   return !!env.TURNSTILE_SECRET_KEY && !!env.TURNSTILE_SITE_KEY;
 }
 
-export async function verifyTurnstile(token: string | null | undefined, ip: string | null, fetcher: typeof fetch = fetch): Promise<TurnstileResult> {
+export { TURNSTILE_MESSAGES, classifyWidgetCode, failureCode } from "@/lib/turnstileMessages";
+export type { TurnstileClientReport, TurnstileFailureCode } from "@/lib/turnstileMessages";
+
+export type TurnstileCheck =
+  | { ok: true; skipped?: "no-keys-dev" | "no-keys-prod" }
+  | { ok: false; reason: "missing-token" | "failed"; code: TurnstileFailureCode; errorCodes?: string[]; hostname?: string };
+
+/**
+ * The same check as verifyTurnstile, with the detail needed to understand a failure. Logs (never the secret, the token or any key): the token-present
+ * flag, Cloudflare's error-codes and hostname, the address we sent as remoteip is NOT logged (only whether one was sent), and what the browser reported.
+ */
+export async function checkTurnstile(token: string | null | undefined, ip: string | null, opts: { fetcher?: typeof fetch; client?: TurnstileClientReport } = {}): Promise<TurnstileCheck> {
+  const fetcher = opts.fetcher ?? fetch;
   if (!turnstileConfigured()) {
     if (process.env.NODE_ENV === "production") { await warnMissingKeys(); return { ok: true, skipped: "no-keys-prod" }; }
     return { ok: true, skipped: "no-keys-dev" };
   }
-  if (!token) return { ok: false, reason: "missing-token" };
+  if (!token) {
+    const code = failureCode({ client: opts.client });
+    logger.warn("[turnstile] sign-up refused: the browser sent no token", { tokenPresent: false, client: opts.client ?? null, shownAs: code });
+    return { ok: false, reason: "missing-token", code };
+  }
   try {
     const res = await fetcher(VERIFY_URL, {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret: process.env.TURNSTILE_SECRET_KEY as string, response: token, ...(ip ? { remoteip: ip } : {}) }),
     });
-    const json = (await res.json().catch(() => ({}))) as { success?: boolean };
-    return json.success === true ? { ok: true } : { ok: false, reason: "failed" };
+    const json = (await res.json().catch(() => ({}))) as { success?: boolean; hostname?: string; "error-codes"?: string[]; action?: string };
+    const errorCodes = Array.isArray(json["error-codes"]) ? json["error-codes"].filter((c) => typeof c === "string").slice(0, 10) : [];
+    if (json.success === true) {
+      logger.info("[turnstile] verified", { tokenPresent: true, hostname: json.hostname ?? null });
+      return { ok: true };
+    }
+    const code = failureCode({ errorCodes });
+    logger.warn("[turnstile] siteverify refused the token", { tokenPresent: true, httpStatus: res.status, errorCodes, hostname: json.hostname ?? null, remoteipSent: !!ip, shownAs: code });
+    return { ok: false, reason: "failed", code, errorCodes, ...(json.hostname ? { hostname: json.hostname } : {}) };
   } catch (err) {
     // Cloudflare unreachable: do not lock people out of sign-up; the rate limit still applies.
     logger.error("[turnstile] verify call failed, letting the request through", { err });
     return { ok: true };
   }
+}
+
+export async function verifyTurnstile(token: string | null | undefined, ip: string | null, fetcher: typeof fetch = fetch): Promise<TurnstileResult> {
+  const r = await checkTurnstile(token, ip, { fetcher });
+  return r.ok ? (r.skipped ? { ok: true, skipped: r.skipped } : { ok: true }) : { ok: false, reason: r.reason };
 }
