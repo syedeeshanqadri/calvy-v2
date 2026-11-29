@@ -1,0 +1,35 @@
+# Server changes (Coolify app calvy-v2, uuid 5bw5zvzrptcxlqzc0otlxpe4)
+
+Every change made on the VPS for this app, with how to undo it.
+
+## 2026-11-29: tenant wildcard router `*.calvy.io` through custom container labels
+
+**Why:** every `<slug>.calvy.io` returned Coolify's own "Site not available" 503 page (served by the proxy's catch-all error page): the app had domains `calvy.io` and `www.calvy.io` only, so Traefik had no router for tenant hosts. The Coolify UI rejects `https://*.calvy.io` in Domains.
+
+**What (this app only, no global proxy change, no DNS challenge cert):**
+1. `PATCH /api/v1/applications/<uuid>` with `is_container_label_readonly_enabled=false` and `custom_labels` = the 56 labels the container already had (`docs/server-changes/labels-current.txt`) plus 7 new ones (`docs/server-changes/labels-proposed.txt`):
+   ```
+   traefik.http.routers.calvy-wildcard.entrypoints=https
+   traefik.http.routers.calvy-wildcard.rule=HostRegexp(`^[a-z0-9-]+\.calvy\.io$`)
+   traefik.http.routers.calvy-wildcard.tls=true
+   traefik.http.routers.calvy-wildcard.priority=10
+   traefik.http.routers.calvy-wildcard.service=calvy-wildcard
+   traefik.http.routers.calvy-wildcard.middlewares=gzip-no-media
+   traefik.http.services.calvy-wildcard.loadbalancer.server.port=3000
+   ```
+   TLS: Cloudflare (proxied, SSL mode Full, not strict) terminates TLS for `*.calvy.io`; the origin uses Traefik's default certificate, so the router has no certresolver. Do not switch Cloudflare to Full (strict) without adding a cert for `*.calvy.io` (it would return 526 on tenant hosts).
+2. `POST /api/v1/applications/<uuid>/restart` (deployment `gbhaajdqgchbw06hnbnm2awd`). The restart rebuilt the compose with the new labels; no rebuild was needed. New container `5bw5zvzrptcxlqzc0otlxpe4-20261129T122949`, healthy; the previous one (`...T114321`) was replaced.
+
+**IMPORTANT: readonly labels are now OFF.** Future domain/port changes in Coolify need manual label edits: Coolify no longer regenerates `custom_labels` when domains, the exposed port, noindex or basic auth change. If you change a domain or the port, update the matching `traefik.http.routers.*` / `services.*` lines by hand (and keep the `calvy-wildcard` lines).
+
+**Result (tested after the restart):** origin direct (`curl -k --resolve`) and through Cloudflare: all 10 sample tenants `https://<slug>.calvy.io/` return 200 with the right business title; a random subdomain returns the app's own "Not Found" page (HTTP 200, `noindex`), not the Coolify 503; `/book`, `/book-now`, `/api/health`, `/robots.txt`, `/manifest.json`, static assets, gzip and HSTS work on a tenant host; apex, www, `/api/health` and `/<slug>` unchanged (200). The only CSP violation on tenant pages is the Cloudflare Web Analytics beacon (see docs/audit/step-43/report.md finding 3).
+
+**Env check (names only):** `TRUST_CLOUDFLARE_IP` exists on the app (value not read). `TRUSTED_PROXY_HOPS` is not set (the code default of 1 applies).
+
+**How to undo:**
+1. Turn readonly labels back on; Coolify then regenerates the stock labels (the exact set in `docs/server-changes/labels-current.txt`):
+   `PATCH /api/v1/applications/<uuid>` body `{"is_container_label_readonly_enabled":true}`
+2. `POST /api/v1/applications/<uuid>/restart`.
+   Run both through `ssh vps` with the token from `/root/.coolify-api.env` (never printed). To restore the old set without readonly, PATCH `custom_labels` = base64 of `labels-current.txt` instead.
+
+**Follow-up (pre-launch, docs/PLAN.md):** restrict this app's Traefik routers (including `calvy-wildcard`) to Cloudflare's IP ranges with an `ipAllowList` middleware via labels, so `cf-connecting-ip` cannot be spoofed by hitting the origin directly. Traefik's static config has no `forwardedHeaders.trustedIPs`, so `X-Forwarded-For` carries Cloudflare's address; the app needs `TRUST_CLOUDFLARE_IP=1` to see the visitor.
