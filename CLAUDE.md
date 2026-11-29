@@ -67,3 +67,11 @@ Lean mode: one session, sequential work, small outputs.
 - **Landing-page marketing claims are out of scope until Step 9** (customer counts, ratings, testimonials, prices shown on the marketing site). Do not add, remove or reword them in earlier steps, and never invent any.
 - **`docs/PLAN.md` is not rewritten**; only tick off finished items. Reference item IDs in branch names, commits and tests.
 - **The owner is on macOS (Apple Silicon, zsh): give every command the owner has to run in zsh syntax** (for example `NAME=value npm run dev`, `unset NAME`, `cd ~/Projects/calvy-v2`). Interactive zsh does not treat `#` as a comment by default, so do not put comments in commands meant for pasting.
+
+## Deployment
+- Coolify app: calvy-v2:main-5bw5zvzrptcxlqzc0otlxpe4 (uuid 5bw5zvzrptcxlqzc0otlxpe4)
+- Domains: https://calvy.io, https://www.calvy.io (plus http://5bw5zvzrptcxlqzc0otlxpe4.2.24.158.4.sslip.io)
+- Container name starts with: 5bw5zvzrptcxlqzc0otlxpe4
+- Repo/branch: syedeeshanqadri/calvy-v2@main
+- This folder may manage ONLY this app (see ~/.claude/CLAUDE.md).
+- Shared DB note: this app and calvy-v2.vercel.app (staging) use the same database.
