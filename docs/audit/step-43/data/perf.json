@@ -1,0 +1,90 @@
+{
+ "prod /": {
+  "ttfbMs": 960,
+  "totalMs": 1317,
+  "ttfbAll": [
+   527,
+   996,
+   960,
+   973,
+   534
+  ]
+ },
+ "prod /alex-johnson-studio": {
+  "ttfbMs": 498,
+  "totalMs": 1785,
+  "ttfbAll": [
+   1420,
+   498,
+   484,
+   460,
+   775
+  ]
+ },
+ "prod /login": {
+  "ttfbMs": 816,
+  "totalMs": 818,
+  "ttfbAll": [
+   981,
+   534,
+   816,
+   645,
+   2174
+  ]
+ },
+ "prod /api/health": {
+  "ttfbMs": 811,
+  "totalMs": 811,
+  "ttfbAll": [
+   1370,
+   804,
+   811,
+   1245,
+   800
+  ]
+ },
+ "staging /": {
+  "ttfbMs": 260,
+  "totalMs": 562,
+  "ttfbAll": [
+   237,
+   596,
+   260,
+   288,
+   246
+  ]
+ },
+ "staging /alex-johnson-studio": {
+  "ttfbMs": 559,
+  "totalMs": 853,
+  "ttfbAll": [
+   559,
+   642,
+   529,
+   744,
+   403
+  ]
+ },
+ "staging /login": {
+  "ttfbMs": 309,
+  "totalMs": 311,
+  "ttfbAll": [
+   279,
+   449,
+   309,
+   178,
+   381
+  ]
+ },
+ "staging /api/health": {
+  "ttfbMs": 505,
+  "totalMs": 505,
+  "ttfbAll": [
+   525,
+   478,
+   441,
+   532,
+   505
+  ]
+ }
+}

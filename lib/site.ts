@@ -3,9 +3,20 @@
 /**
  * Canonical public address of the marketing site: canonicals, sitemap, robots, Open Graph and JSON-LD all start from this one value.
  * Set SITE_URL (for example https://calvy.io) in the environment; until the real domain is live it falls back to NEXT_PUBLIC_APP_URL
- * (the Vercel address) and then to https://calvy.io. No trailing slash.
+ * (and then to https://calvy.io); a *.vercel.app address is never used (see canonicalSiteUrl). No trailing slash.
  */
-export const SITE_URL = (process.env.SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "https://calvy.io").replace(/\/+$/, "");
+export function canonicalSiteUrl(env: Record<string, string | undefined> = process.env): string {
+  const raw = (env.SITE_URL || env.NEXT_PUBLIC_APP_URL || "https://calvy.io").replace(/\/+$/, "");
+  // Staging (*.vercel.app) shares the database but must never be the canonical address: every canonical, OG url and sitemap entry points at calvy.io.
+  try { if (new URL(raw).hostname.endsWith(".vercel.app")) return "https://calvy.io"; } catch { /* not a URL: fall through */ }
+  return raw;
+}
+export const SITE_URL = canonicalSiteUrl();
+/** The root domain of SITE_URL (calvy.io), used to build a business's canonical address even when this deployment is staging. */
+export const CANONICAL_ROOT_DOMAIN = new URL(SITE_URL).host;
+
+/** True for a *.vercel.app host (staging and previews): never indexed. */
+export const isVercelHost = (host: string | null | undefined) => /(^|\.)vercel\.app$/i.test((host ?? "").replace(/:\d+$/, ""));
 
 export const SITE_NAME = "Calvy";
 

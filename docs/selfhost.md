@@ -32,7 +32,7 @@ Do **not** set `VERCEL`, `VERCEL_ENV` or `VERCEL_AUTOMATION_BYPASS_SECRET` on Co
 - **Port:** Ports Exposes `3000`.
 - **Health check:** enabled, path `/api/health`, port `3000`, method GET, expected status `200`, start period 30s. (The image also has its own HEALTHCHECK.)
 - **Pre-deployment command:** `npm run db:deploy:prod` (= `prisma migrate deploy`, uses `DIRECT_URL`). With nothing pending it is a no-op. Run it in the application container (Coolify's "Pre-deployment" field runs in the new image).
-- **Domains:** `https://calvy.io,https://www.calvy.io,https://*.calvy.io` (wildcard needs the DNS-challenge cert, section 3). Add `www` redirect to the apex if wanted.
+- **Domains:** `https://calvy.io,https://www.calvy.io` only (the Coolify UI rejects a wildcard here). Tenant subdomains `*.calvy.io` come from custom labels on this app (router `calvy-wildcard`, see docs/server-changes.md); Cloudflare (proxied, SSL Full) terminates TLS for them, so the router has `tls=true` and no cert resolver, and no DNS-challenge cert is needed. With "container label readonly" OFF, a domain or port change in Coolify does not update labels: edit them by hand.
 - **Auto deploy:** off until the first cutover is checked; then on for `main`.
 - **Resources:** about 150-300 MB RAM at runtime (1 GB server is enough to run). The image BUILD peaked at about 3.5 GB of RAM (measured in a 6 GB Colima VM, 4 CPUs, about 5 min cold), so build on a 4 GB+ server with 2 GB swap, or build in CI and have Coolify pull the image. Image size 935 MB.
 

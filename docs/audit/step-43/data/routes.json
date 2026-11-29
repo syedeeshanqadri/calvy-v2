@@ -1,0 +1,1559 @@
+{
+ "pages": [
+  "/",
+  "/about",
+  "/accept-invite",
+  "/alex-johnson-studio",
+  "/alex-johnson-studio/book",
+  "/alex-johnson-studio/book-now",
+  "/auth/magic",
+  "/blog",
+  "/blog/alex-johnson-studio",
+  "/booking",
+  "/booking/AUDIT0000",
+  "/booking/mock-checkout",
+  "/booking/return",
+  "/contact",
+  "/cookies",
+  "/data-deletion",
+  "/for/audit",
+  "/forgot-password",
+  "/help",
+  "/help/alex-johnson-studio",
+  "/in/pricing",
+  "/login",
+  "/pricing",
+  "/privacy",
+  "/refund-policy",
+  "/reset-password",
+  "/service-delivery",
+  "/signup",
+  "/terms",
+  "/unsubscribe",
+  "/unsubscribe/onboarding",
+  "/verify-email"
+ ],
+ "apis": [
+  "/.well-known/assetlinks.json",
+  "/api/account/google",
+  "/api/account/whatsapp",
+  "/api/admin/blog",
+  "/api/admin/payments-health",
+  "/api/admin/plans",
+  "/api/admin/push-health",
+  "/api/admin/support",
+  "/api/admin/support/audit-id",
+  "/api/appointments",
+  "/api/appointments/export",
+  "/api/appointments/history",
+  "/api/appointments/slots",
+  "/api/availability",
+  "/api/availability/month",
+  "/api/calendar/audit-token",
+  "/api/clients/export",
+  "/api/crm/leads",
+  "/api/customer/appointments/audit-id/calendar",
+  "/api/customer/appointments/audit-id/slots",
+  "/api/customer/google",
+  "/api/expenses",
+  "/api/features",
+  "/api/flags",
+  "/api/geo/rate",
+  "/api/health",
+  "/api/icon",
+  "/api/notifications",
+  "/api/onboarding",
+  "/api/onboarding/slug",
+  "/api/queue",
+  "/api/region",
+  "/api/settings",
+  "/api/settings/calendar",
+  "/api/settings/gateways",
+  "/api/settings/notifications",
+  "/api/settings/token-sessions",
+  "/api/settings/whatsapp",
+  "/api/staff",
+  "/api/support",
+  "/api/support/audit-id",
+  "/api/team",
+  "/api/time-off",
+  "/api/today",
+  "/api/token-availability",
+  "/api/track/AUDIT0000"
+ ],
+ "skippedApis": [
+  "/api/auth/verify-email",
+  "/api/cron/account-deletions",
+  "/api/cron/notifications",
+  "/api/customer/book-again",
+  "/api/customer/follow-up",
+  "/api/customer/member-link/open",
+  "/api/payments/export",
+  "/api/payments/return",
+  "/api/payments/status",
+  "/api/push/preferences",
+  "/api/push/subscribe",
+  "/api/subscriptions/invoices/audit-id/pdf",
+  "/api/subscriptions/quote",
+  "/api/unsubscribe",
+  "/api/unsubscribe/onboarding",
+  "/api/whatsapp/webhook",
+  "/api/whatsapp/webhook/audit-key"
+ ],
+ "special": [
+  "/robots.txt",
+  "/sitemap.xml",
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/opengraph-image",
+  "/twitter-image",
+  "/apple-icon.png"
+ ],
+ "rows": [
+  {
+   "path": "/robots.txt",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "public, max-age=14400, must-revalidate",
+     "staging": "public, max-age=0, must-revalidate"
+    },
+    {
+     "k": "content-type",
+     "prod": "text/plain",
+     "staging": "text/plain; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "path": "/sitemap.xml",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/manifest.webmanifest",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/sw.js",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "public, max-age=14400",
+     "staging": "public, max-age=0, must-revalidate"
+    },
+    {
+     "k": "content-type",
+     "prod": "application/javascript; charset=UTF-8",
+     "staging": "application/javascript; charset=utf-8"
+    }
+   ]
+  },
+  {
+   "path": "/opengraph-image",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/twitter-image",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/apple-icon.png",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "public, max-age=14400, must-revalidate",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/about",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/accept-invite",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/alex-johnson-studio",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/alex-johnson-studio/book",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/alex-johnson-studio/book-now",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/auth/magic",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/blog",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=60, stale-while-revalidate=31535940",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/blog/alex-johnson-studio",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=60, stale-while-revalidate=31535940",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/booking",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/booking/AUDIT0000",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/booking/mock-checkout",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/booking/return",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/contact",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/cookies",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/data-deletion",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/for/audit",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "private, no-cache, no-store, max-age=0, must-revalidate",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/forgot-password",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/help",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/help/alex-johnson-studio",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/in/pricing",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/login",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com https://challenges.cloudflare.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com https://challenges.cloudflare.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/pricing",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/privacy",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/refund-policy",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/reset-password",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/service-delivery",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/signup",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com https://challenges.cloudflare.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com https://challenges.cloudflare.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/terms",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/unsubscribe",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/unsubscribe/onboarding",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/verify-email",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "s-maxage=31536000",
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/.well-known/assetlinks.json",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/api/account/google",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/account/whatsapp",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/admin/blog",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/admin/payments-health",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/admin/plans",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/admin/push-health",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/admin/support",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/admin/support/audit-id",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/appointments",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/appointments/export",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/appointments/history",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/appointments/slots",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/availability",
+   "prod": 400,
+   "staging": 400,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/availability/month",
+   "prod": 400,
+   "staging": 400,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/calendar/audit-token",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/api/clients/export",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/crm/leads",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/customer/appointments/audit-id/calendar",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/customer/appointments/audit-id/slots",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/customer/google",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/expenses",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/features",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/flags",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/api/geo/rate",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": "public, max-age=3600, s-maxage=3600",
+     "staging": "public, max-age=3600"
+    }
+   ]
+  },
+  {
+   "path": "/api/health",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/api/icon",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/api/notifications",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/onboarding",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/onboarding/slug",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/queue",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/region",
+   "prod": 200,
+   "staging": 200,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  },
+  {
+   "path": "/api/settings",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/settings/calendar",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/settings/gateways",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/settings/notifications",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/settings/token-sessions",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/settings/whatsapp",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/staff",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/support",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/support/audit-id",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/team",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/time-off",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/today",
+   "prod": 401,
+   "staging": 401,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/token-availability",
+   "prod": 400,
+   "staging": 400,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    },
+    {
+     "k": "cache-control",
+     "prod": null,
+     "staging": "public, max-age=0, must-revalidate"
+    }
+   ]
+  },
+  {
+   "path": "/api/track/AUDIT0000",
+   "prod": 404,
+   "staging": 404,
+   "statusDiff": false,
+   "headerDiffs": [
+    {
+     "k": "content-security-policy",
+     "prod": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://calvy.io https://*.calvy.io https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self' https://calvy.io https://*.calvy.io",
+     "staging": "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://*.public.blob.vercel-storage.com; font-src 'self' data:; frame-src 'self' https://www.google.com https://*.cashfree.com https://www.facebook.com https://web.facebook.com; connect-src 'self' https://*.public.blob.vercel-storage.com https://*.cashfree.com https://*.facebook.com https://*.facebook.net https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self'; manifest-src 'self'; media-src 'self' https://*.public.blob.vercel-storage.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in; frame-ancestors 'self'"
+    }
+   ]
+  }
+ ]
+}

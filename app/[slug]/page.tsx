@@ -35,6 +35,7 @@ import { OfferBanner, GallerySection, FaqSection, TeamCards, ServiceCards } from
 import "./site.css";
 import { headers } from "next/headers";
 import { siteBase, publicSiteUrl } from "@/lib/siteBase";
+import { CANONICAL_ROOT_DOMAIN } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,8 @@ const getBusiness = cache(async (slug: string) => {
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "calvy.io";
 const publicUrlFor = (slug: string) => publicSiteUrl(slug, ROOT_DOMAIN);
+/** Canonical and Open Graph address: always the production domain, even when the page is served from staging. */
+const canonicalUrlFor = (slug: string) => publicSiteUrl(slug, CANONICAL_ROOT_DOMAIN);
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const params = await props.params;
@@ -62,7 +65,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     defaultWebsiteConfig(business.name, business.businessType, business);
   const title = cfg.metaTitle || `${business.name} — Book online`;
   const description = cfg.metaDescription || business.description || `Book ${t(business, "appointment", { plural: true })} with ${business.name} online. Pick a ${t(business, "service")}, choose a time, and confirm in seconds.`;
-  const url = publicUrlFor(params.slug);
+  const url = canonicalUrlFor(params.slug);
   return {
     title,
     description,
@@ -118,7 +121,7 @@ export default async function TenantWebsitePage(props: { params: Promise<{ slug:
   const bookingUrl = `${siteBase(host, business.slug, ROOT_DOMAIN)}/book`;
 
   // ── SEO: schema.org structured data (LocalBusiness + service offers) ──
-  const publicUrl = publicUrlFor(business.slug);
+  const publicUrl = canonicalUrlFor(business.slug);
   const currency = business.currency ?? "INR";
   const prices = business.services.map(s => s.price).filter(p => p > 0);
   const jsonLd = {
