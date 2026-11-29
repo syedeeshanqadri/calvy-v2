@@ -6,6 +6,7 @@ import { canAccessOwnerArea, isCustomerToken } from "@/lib/customerAccess";
 import { ALWAYS_OPEN, ROUTE_PERMISSIONS } from "@/lib/permissions";
 import { accountBucket, csrfBlocked, ipBucket, skipsRateLimit } from "@/lib/apiGuard";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
+import { BOUNCE_COOKIE, BOUNCE_WINDOW_S, SESSION_COOKIE_RE, SIGNED_OUT_HINT_COOKIE, decideLoginBounce } from "@/lib/loginBounce";
 import { verifyGateForApi, unverifiedResponse } from "@/lib/verification";
 
 function tooMany(retryAfter: number, requestId: string) {
@@ -133,10 +134,24 @@ export default async function middleware(req: NextRequest) {
   if (pathname === "/login" || pathname === "/signup") {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
     if (token) {
+      // A session the server pages reject (revoked) would bounce /dashboard -> /login -> /dashboard forever: after a few quick bounces, drop the dead cookie.
+      const decision = decideLoginBounce(req.cookies.get(BOUNCE_COOKIE)?.value, Date.now());
+      if (decision.action === "clear") {
+        const back = req.nextUrl.clone();
+        back.pathname = "/login"; back.search = "?session=ended";
+        const res = NextResponse.redirect(back);
+        // The login page shows why, and pre-fills the address for the sign-in link (a short-lived cookie, so the email never goes into a URL or a log).
+        if (typeof token.email === "string") res.cookies.set(SIGNED_OUT_HINT_COOKIE, encodeURIComponent(token.email), { path: "/login", maxAge: 600, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+        for (const c of req.cookies.getAll()) if (SESSION_COOKIE_RE.test(c.name)) res.cookies.set(c.name, "", { path: "/", maxAge: 0, httpOnly: true, secure: c.name.startsWith("__Secure-"), sameSite: "lax" });
+        res.cookies.set(BOUNCE_COOKIE, "", { path: "/", maxAge: 0 });
+        return res;
+      }
       const url = req.nextUrl.clone();
       url.pathname = isCustomerToken(token) ? "/account" : "/dashboard";
       url.search = "";
-      return NextResponse.redirect(url);
+      const res = NextResponse.redirect(url);
+      res.cookies.set(BOUNCE_COOKIE, decision.cookie, { path: "/", maxAge: BOUNCE_WINDOW_S, httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+      return res;
     }
     return NextResponse.next();
   }

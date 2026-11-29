@@ -6,6 +6,8 @@ import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { resetPasswordSchema } from "@/lib/validation/auth";
 import { hashToken, isUsableResetToken } from "@/lib/auth-tokens";
 import { readJsonBody, parseWith, tooManyRequests } from "@/lib/auth-http";
+import { SIGNUP_DEVICE_COOKIE, isSignupDevice } from "@/lib/signupDevice";
+import { rotateSessionCookie } from "@/lib/sessionRotate";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +47,11 @@ async function POST_handler(req: NextRequest) {
   });
   if (!done) return invalid();
 
-  return NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true });
+  // The browser that created this account keeps its session: the sign-up-ticket session is rotated into a normal one (otherwise setting the password
+  // would sign the owner out of the dashboard they are using). Any other device's ticket session still ends (lib/auth.ts).
+  if (isSignupDevice(req.cookies?.get(SIGNUP_DEVICE_COOKIE)?.value, rec.userId, process.env.NEXTAUTH_SECRET ?? "")) await rotateSessionCookie(req, res, rec.userId);
+  return res;
 }
 
 export const POST = safeRoute(POST_handler);
