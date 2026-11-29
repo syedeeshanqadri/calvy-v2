@@ -9,26 +9,26 @@ Raw data: `docs/audit/step-43/data/*.json`. Scripts: `scripts/audit-migration*.m
 | # | Check | Result |
 |---|---|---|
 | 1a | calvy.io, www.calvy.io resolve, valid HTTPS | PASS |
-| 1b | random subdomain resolves with valid HTTPS | PASS (TLS) / **FAIL (serves 503)** |
+| 1b | random subdomain resolves with valid HTTPS | PASS. Was FAIL (503); **fixed** with the wildcard router (finding 1). Unknown subdomains are now a real 404 (this branch) |
 | 1c | http to https redirect | PASS (301 on all hosts) |
 | 1d | www behaviour | DIFF: www serves the same site (200), no redirect to the apex. Its canonical points to https://calvy.io |
 | 1e | HSTS | PASS on calvy.io and www (max-age 2y, includeSubDomains, preload). Missing on the 503 page of unknown subdomains |
 | 2 | Route parity (85 routes) | PASS on status codes (0 differences); DIFF on headers (below) |
-| 3 | Tenants (10) | **FAIL**: every `<slug>.calvy.io` returns 503. Path URL and booking page PASS |
+| 3 | Tenants (10) | PASS after the fix: `<slug>.calvy.io`, `calvy.io/<slug>` and the booking page all 200 with the right title. Was FAIL (every subdomain 503) |
 | 4 | Assets | PASS, with 2 notes |
 | 5 | Auth | PASS for sign-in, cookies, callback URLs and magic link; **BLOCKED** for email sign-up (Turnstile refuses automation) |
-| 6 | Client IP | **INCONCLUSIVE, likely FAIL** (nothing records the IP; see below) |
+| 6 | Client IP | **Resolved by config** (`TRUST_CLOUDFLARE_IP` is set on the app); still not provable from a record, see below |
 | 7 | No vercel.app in production HTML | PASS (0 occurrences on 9 pages) |
 | 8 | Cron without a secret | PASS (401 on both hosts, both endpoints) |
 | 9 | Staging SEO | **FAIL, fixed in this branch** |
 | 10 | Performance | DIFF: production is slower from this Mac |
-| 11 | E2E smoke on calvy.io | 37 passed, 9 failed (all 9 = one Cloudflare script blocked by the CSP) |
+| 11 | E2E smoke on calvy.io | 37 passed, 9 failed (all 9 = one Cloudflare script blocked by the CSP; pending finding 3) |
 
 ## Findings that need action (most important first)
 
-1. **Tenant subdomains are down in production (FAIL, critical).** `https://alex-johnson-studio.calvy.io/` (and all 10 slugs, and a random one) returns **503 "Site not available"**. TLS is fine (Cloudflare serves `*.calvy.io`), so DNS and the Cloudflare edge are right, but the origin answers 503 for any host other than the apex and www. Most likely the Coolify app has no `https://*.calvy.io` domain, or the wildcard router/cert is not active (docs/selfhost.md sections 2 and 3). Consequences: every business's own site URL is dead, and the tenant `<link rel="canonical">`, Open Graph URL and JSON-LD all point at `https://<slug>.calvy.io`, so search engines are told the canonical page is a 503. The path form `https://calvy.io/<slug>` works. Not changed here (server/Coolify config).
-2. **Client IP behind Cloudflare (section 6).** See below. Fix: set `TRUST_CLOUDFLARE_IP=1` in Coolify, and make sure the origin only accepts traffic from Cloudflare (otherwise anyone who finds the origin IP can forge `cf-connecting-ip`).
-3. **Cloudflare Web Analytics beacon is blocked by our CSP (FAIL, low impact).** Cloudflare injects `https://static.cloudflareinsights.com/beacon.min.js` into every page; `script-src` does not allow it, so every page logs a CSP error and our own e2e CSP tests fail on production. Either turn off the automatic Web Analytics injection in Cloudflare (my recommendation, we do not use it), or add `https://static.cloudflareinsights.com` to `script-src` and `https://cloudflareinsights.com` to `connect-src`. Not changed (CSP is outside the "ship only the noindex fix" scope).
+1. **Tenant subdomains were down in production: RESOLVED.** `<slug>.calvy.io` returned Coolify's own "Site not available" 503 page (the proxy's catch-all, not our code): the app only had routers for `calvy.io` and `www.calvy.io`, and the Coolify UI rejects a wildcard domain. Fix (this app only, no global proxy change, no DNS-challenge cert): readonly container labels turned off and a `calvy-wildcard` Traefik router added through custom labels (`HostRegexp(^[a-z0-9-]+\.calvy\.io$)`, entrypoint https, `tls=true`, priority 10, gzip middleware, port 3000), then a restart. Cloudflare (proxied, SSL Full) terminates TLS, so no cert resolver is needed. Details, undo and the label files: `docs/server-changes.md`, `docs/server-changes/`. Test results after the restart: all 10 sample tenants return 200 through Cloudflare with the right business title (also directly on the origin with `curl -k --resolve`); `/book`, `/book-now`, `/api/health`, `/robots.txt`, `/manifest.json`, static assets, gzip and HSTS work on a tenant host; apex, www and `/<slug>` unchanged; tenant canonicals now point at working URLs; 0 broken images; the only CSP violation is finding 3. **Follow-up fixed in this branch:** an unknown subdomain or `/slug` used to answer HTTP 200 with a "Not Found" page (a soft 404 that search engines can index). `app/[slug]/layout.tsx` now checks the business exists above the page's loading boundary and calls `notFound()`, so unknown tenants are a real 404 with `noindex`. Caveat: Coolify's readonly labels are now OFF, so later domain or port changes in Coolify need manual label edits.
+2. **Client IP behind Cloudflare: RESOLVED by configuration.** The env name `TRUST_CLOUDFLARE_IP` exists on the Coolify app (name checked via the API, value not read), so the app uses `cf-connecting-ip` as the visitor address. Traefik's static config has no `forwardedHeaders.trustedIPs`, so `X-Forwarded-For` carries Cloudflare's address; that is why the flag is required. Still true: no record stores the IP, so this can only be confirmed with a second network or a temporary log line. Open pre-launch item (docs/PLAN.md): restrict the Traefik routers to Cloudflare's IP ranges so the header cannot be forged by calling the origin directly.
+3. **Cloudflare Web Analytics beacon is blocked by our CSP: PENDING.** Cloudflare injects `https://static.cloudflareinsights.com/beacon.min.js` into every page; `script-src` does not allow it, so every page logs a CSP error and our own e2e CSP tests fail on production. Decision: the owner is turning off the automatic Web Analytics injection in Cloudflare (no CSP change). After that, re-run `BASE_URL=https://calvy.io npx playwright test tests/e2e/csp.spec.ts tests/e2e/auth-screens.spec.ts --project=desktop-1440 --grep-invert "real login|open redirect|signed-in pages|Razorpay"`; the 9 failures should disappear.
 4. **Staging was indexable and its canonicals pointed at vercel.app (FAIL, fixed in this branch, section 9).**
 5. **Email sign-up could not be verified** (section 5): the invisible Turnstile check refuses both a headless and a headed automated Chromium on calvy.io, so the sign-up API answered "We could not confirm you are not a robot". That is expected for automation, but it also means nobody has confirmed that a real browser passes it on calvy.io. Please sign up once by hand and check that the Turnstile widget's hostname list includes calvy.io.
 
@@ -76,7 +76,7 @@ Raw data: `docs/audit/step-43/data/*.json`. Scripts: `scripts/audit-migration*.m
 | Icons | PASS: `/icon.svg`, `/icons/icon-192.png`, `/apple-icon.png`, `/api/icon?size=192` (PNG from the Node runtime), `/opengraph-image` |
 | `/favicon.ico` and `/icon` | DIFF (same on staging, not a migration problem): there is no such file, so the tenant route answers a "not found" page with status 200 (soft 404) |
 | robots.txt | PASS: `Allow: /`, disallows the private areas, `Sitemap: https://calvy.io/sitemap.xml` |
-| sitemap.xml | PASS: 42 URLs, every one on calvy.io. Note: tenant entries use the subdomain form, which is broken (finding 1) |
+| sitemap.xml | PASS: 42 URLs, every one on calvy.io. Note: tenant entries use the subdomain form, which works since finding 1 was fixed |
 
 ## 5. Auth (test owner `e2e-audit-<timestamp>@calvy.test`)
 
@@ -104,7 +104,7 @@ By configuration it is likely wrong: with the proxy on, Cloudflare appends my IP
 |---|---|---|
 | `/`, tenant page, `/<slug>/book-now`, `/pricing`, `/login`, `/blog`, robots.txt, sitemap.xml, manifest | **0 on all 9** | 6 to 8 per page (before the fix) |
 
-Production canonicals: `https://calvy.io`, `https://calvy.io/pricing`, `https://calvy.io/<slug>/book`; the tenant page's canonical is `https://<slug>.calvy.io` (broken host, finding 1). There is no email-preview route.
+Production canonicals: `https://calvy.io`, `https://calvy.io/pricing`, `https://calvy.io/<slug>/book`; the tenant page's canonical is `https://<slug>.calvy.io` (works since the wildcard fix, finding 1). There is no email-preview route.
 
 ## 8. Cron without a secret
 
@@ -158,4 +158,4 @@ Side effects I cannot rule out: sign-up attempts that Turnstile rejected wrote n
 
 ## Fixes made in this branch
 
-Only the section 9 change (files: `next.config.mjs`, `app/robots.ts`, `lib/site.ts`, `app/[slug]/page.tsx`, `app/sitemap.ts`, `tests/staging-noindex.test.ts`), plus the report and the read-only audit scripts. Nothing under payments, subscriptions or billing was touched. Lint 0 errors, `tsc` clean, 2569 tests pass.
+Section 9 (staging noindex and calvy.io canonicals) and the tenant 404 change (finding 1 follow-up: `app/[slug]/layout.tsx`, `tests/tenant-404.test.ts`, `tests/e2e/tenant-404.spec.ts`, added to the CI smoke job), plus the server change documented in `docs/server-changes.md`. Section 9 files ( `next.config.mjs`, `app/robots.ts`, `lib/site.ts`, `app/[slug]/page.tsx`, `app/sitemap.ts`, `tests/staging-noindex.test.ts`), plus the report and the read-only audit scripts. Nothing under payments, subscriptions or billing was touched. Lint 0 errors, `tsc` clean, 2569 tests pass.
