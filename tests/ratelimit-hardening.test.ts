@@ -179,15 +179,38 @@ describe("production without Redis", () => {
 
 describe("clientIp hardening", () => {
   const ip = (h: Record<string, string>) => clientIp(new Request("http://x", { headers: h }));
+  afterEach(() => vi.unstubAllEnvs());
 
-  it("prefers x-vercel-forwarded-for", () => {
-    expect(ip({ "x-vercel-forwarded-for": "8.8.8.8", "x-forwarded-for": "1.1.1.1" })).toBe("8.8.8.8");
+  it("a single hop (Vercel, or Traefik with no client header) is the client", () => {
+    expect(ip({ "x-forwarded-for": "8.8.8.8" })).toBe("8.8.8.8");
   });
 
-  it("skips empty and invalid entries", () => {
-    expect(ip({ "x-forwarded-for": ",1.2.3.4" })).toBe("1.2.3.4");
-    expect(ip({ "x-forwarded-for": "garbage, 999.1.1.1, 5.6.7.8" })).toBe("5.6.7.8");
+  it("a forged x-forwarded-for from the client is ignored: the entry the proxy appended wins", () => {
+    expect(ip({ "x-forwarded-for": "6.6.6.6, 203.0.113.9" })).toBe("203.0.113.9");
+    expect(ip({ "x-forwarded-for": "1.1.1.1, 2.2.2.2, 203.0.113.9" })).toBe("203.0.113.9");
+  });
+
+  it("a forged x-vercel-forwarded-for is no longer trusted", () => {
+    expect(ip({ "x-vercel-forwarded-for": "6.6.6.6", "x-forwarded-for": "203.0.113.9" })).toBe("203.0.113.9");
+  });
+
+  it("TRUSTED_PROXY_HOPS counts from the right; too few entries falls back to the first", () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "2");
+    expect(ip({ "x-forwarded-for": "6.6.6.6, 198.51.100.7, 172.16.0.1" })).toBe("198.51.100.7");
+    expect(ip({ "x-forwarded-for": "198.51.100.7" })).toBe("198.51.100.7");
+  });
+
+  it("cf-connecting-ip is ignored unless TRUST_CLOUDFLARE_IP=1", () => {
+    const h = { "cf-connecting-ip": "6.6.6.6", "x-forwarded-for": "203.0.113.9" };
+    expect(ip(h)).toBe("203.0.113.9");
+    vi.stubEnv("TRUST_CLOUDFLARE_IP", "1");
+    expect(ip(h)).toBe("6.6.6.6");
+    expect(ip({ "cf-connecting-ip": "garbage", "x-forwarded-for": "203.0.113.9" })).toBe("203.0.113.9");
+  });
+
+  it("an invalid last entry falls back to x-real-ip, then unknown", () => {
     expect(ip({ "x-forwarded-for": "garbage", "x-real-ip": "9.9.9.9" })).toBe("9.9.9.9");
     expect(ip({ "x-forwarded-for": "," })).toBe("unknown");
+    expect(ip({})).toBe("unknown");
   });
 });

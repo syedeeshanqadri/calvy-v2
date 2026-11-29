@@ -270,11 +270,11 @@ describe("key collisions", () => {
 describe("clientIp", () => {
   const ip = (h: Record<string, string>) => clientIp(new Request("http://x", { headers: h }));
 
-  it("takes the first (client-supplied, spoofable) entry and trims whitespace", () => {
-    expect(ip({ "x-forwarded-for": "  1.1.1.1 ,  2.2.2.2 ,3.3.3.3" })).toBe("1.1.1.1");
+  it("takes the last entry (the one our proxy appended) and trims whitespace", () => {
+    expect(ip({ "x-forwarded-for": "  1.1.1.1 ,  2.2.2.2 ,3.3.3.3" })).toBe("3.3.3.3");
   });
   it("IPv6", () => {
-    expect(ip({ "x-forwarded-for": "2001:db8::1, 10.0.0.1" })).toBe("2001:db8::1");
+    expect(ip({ "x-forwarded-for": "10.0.0.1, 2001:db8::1" })).toBe("2001:db8::1");
     expect(ip({ "x-real-ip": "::1" })).toBe("::1");
   });
   it("prefers x-forwarded-for over x-real-ip", () => {
@@ -291,8 +291,8 @@ describe("clientIp", () => {
   it("leading comma in x-forwarded-for does not yield an empty key", () => {
     expect(ip({ "x-forwarded-for": ",1.2.3.4" })).not.toBe("");
   });
-  it("spoofing: each distinct leading value is a different bucket (known limitation)", () => {
-    expect(ip({ "x-forwarded-for": "6.6.6.6, 1.1.1.1" })).not.toBe(ip({ "x-forwarded-for": "7.7.7.7, 1.1.1.1" }));
+  it("spoofing: a forged leading value no longer changes the bucket", () => {
+    expect(ip({ "x-forwarded-for": "6.6.6.6, 1.1.1.1" })).toBe(ip({ "x-forwarded-for": "7.7.7.7, 1.1.1.1" }));
   });
 });
 

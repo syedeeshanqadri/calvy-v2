@@ -54,7 +54,7 @@ Under the route-specific limits below, every `/api/*` request passes through: pe
 
 ## Client IP
 
-`clientIp(req)` order: `x-vercel-forwarded-for`, then the first non-empty entry of `x-forwarded-for` that parses as an IPv4 or IPv6 address (empty or garbage entries are skipped), then a valid `x-real-ip`, else `"unknown"` (a shared bucket for all such requests).
+`clientIp(req)` order (step 42): with `TRUST_CLOUDFLARE_IP=1`, a valid `cf-connecting-ip`; otherwise the entry of `x-forwarded-for` that is `TRUSTED_PROXY_HOPS` (default 1) from the RIGHT, i.e. the address our own proxy appended, so a client-forged header cannot choose its bucket; then a valid `x-real-ip`, else `"unknown"`. `x-vercel-forwarded-for` is no longer read. See docs/selfhost.md.
 
 **Trust caveat.** This is only trustworthy behind Vercel's edge, which sets these headers itself. On preview deployments, with a custom proxy, or when the app is reachable directly, a client can send its own `x-forwarded-for` and evade or spoof per-IP limits. If a CDN or proxy is ever put in front of Vercel, re-check which header carries the real client IP before relying on per-IP limits.
 

@@ -1,5 +1,5 @@
 import { safeRoute } from "@/lib/api";
-import { isCronAuthorized } from "@/lib/cronAuth";
+import { cronGate } from "@/lib/cronAuth";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { expirePlanOverrides } from "@/lib/planOverride";
@@ -26,9 +26,8 @@ const step = (name: string, run: () => Promise<number>) =>
 // Called every 2 minutes by cron-job.org, daily by Vercel as a backstop (docs/notifications-setup.md).
 // Order: expire unpaid holds (so they get no reminder), queue due reminders and morning summaries, then send.
 async function GET_handler(req: NextRequest) {
-  if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const gate = cronGate(req);
+  if (gate) return gate;
   const expiredHolds = await step("hold sweep", () => releaseExpiredHolds());
   const expiredOverrides = await step("plan overrides", () => expirePlanOverrides(prisma));
   const subscriptions = await processDueSubscriptions().catch((err) => { logger.error("[Cron] subscriptions failed", { err }); return null; });

@@ -313,24 +313,28 @@ function looksLikeIp(v: string): boolean {
   return v.length <= 45 && /^[0-9a-f:.]+$/i.test(v) && v.split(":").length >= 3;
 }
 
-function firstValidIp(header: string | null): string | undefined {
-  if (!header) return undefined;
-  for (const part of header.split(",")) {
-    const v = part.trim();
-    if (v && looksLikeIp(v)) return v;
-  }
-  return undefined;
+function validIp(v: string | null | undefined): string | undefined {
+  const t = v?.trim();
+  return t && looksLikeIp(t) ? t : undefined;
 }
 
 /**
- * Client IP for rate limiting. Only trustworthy behind Vercel's edge, which
- * sets x-vercel-forwarded-for / x-forwarded-for itself. See docs/rate-limiting.md.
+ * Client IP for rate limits, audit logs and Turnstile.
+ * - TRUST_CLOUDFLARE_IP=1 (only when Cloudflare proxies the site, orange cloud): cf-connecting-ip wins when present and valid.
+ * - Otherwise x-forwarded-for, read from the RIGHT: each trusted proxy appends the address it saw, so the entry TRUSTED_PROXY_HOPS from the end
+ *   (default 1 = the one Traefik itself appended; on Vercel, which overwrites the header, the only entry) is the real client. Anything a client
+ *   put to the left of it is ignored, so a forged x-forwarded-for cannot pick the key. If there are fewer entries than hops, the first is used.
+ * - Then x-real-ip, then "unknown".
+ * x-vercel-forwarded-for is no longer trusted (a client could send it to a self-hosted server). See docs/rate-limiting.md and docs/selfhost.md.
  */
 export function clientIp(req: Request): string {
-  return (
-    firstValidIp(req.headers.get("x-vercel-forwarded-for")) ??
-    firstValidIp(req.headers.get("x-forwarded-for")) ??
-    firstValidIp(req.headers.get("x-real-ip")) ??
-    "unknown"
-  );
+  if (process.env.TRUST_CLOUDFLARE_IP === "1") {
+    const cf = validIp(req.headers.get("cf-connecting-ip"));
+    if (cf) return cf;
+  }
+  const hops = Math.max(1, Math.floor(Number(process.env.TRUSTED_PROXY_HOPS)) || 1);
+  const parts = (req.headers.get("x-forwarded-for") ?? "").split(",");
+  const fromRight = validIp(parts[Math.max(0, parts.length - hops)]);
+  if (fromRight) return fromRight;
+  return validIp(req.headers.get("x-real-ip")) ?? "unknown";
 }

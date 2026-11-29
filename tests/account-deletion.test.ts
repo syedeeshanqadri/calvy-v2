@@ -234,9 +234,9 @@ describe("wiring (source checks)", () => {
     expect(src).not.toMatch(/tx\.user\.|tx\.business\.|tx\.teamMember\.|tx\.pushDevice\./);
   });
   it("the cron is scheduled and protected like the other cron", () => {
-    expect(JSON.parse(read("vercel.json")).crons.map((c: { path: string }) => c.path)).toContain("/api/cron/account-deletions");
+    expect(read("docs/selfhost.md")).toContain("/api/cron/account-deletions");
     const route = read("app/api/cron/account-deletions/route.ts");
-    expect(route).toContain("isCronAuthorized(req)");
+    expect(route).toContain("cronGate(req)");
     expect(route).toContain("processDueDeletions");
   });
   it("admin process and cancel are audited with a reason, and the audit holds ids, never email or phone", () => {

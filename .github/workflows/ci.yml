@@ -174,3 +174,18 @@ jobs:
             test-results/
             server.log
           retention-days: 7
+
+  # Build-only: a broken Dockerfile (the self-hosted Coolify image) fails the PR. Nothing is pushed to any registry.
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
