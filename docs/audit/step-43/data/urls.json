@@ -1,0 +1,254 @@
+{
+ "prod /": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/",
+  "vercelApp": [],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy.io\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy.io\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy.io/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "prod /alex-johnson-studio": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/alex-johnson-studio",
+  "vercelApp": [],
+  "canonical": "<link rel=\"canonical\" href=\"https://alex-johnson-studio.calvy.io\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://alex-johnson-studio.calvy.io\"/>",
+   "<meta property=\"og:image\" content=\"https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&amp;fit=crop&amp;w=1600&amp;h=1200&amp;q=80\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "prod /alex-johnson-studio/book-now": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/alex-johnson-studio/book-now",
+  "vercelApp": [],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy.io/alex-johnson-studio/book\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy.io\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy.io/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "prod /pricing": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/pricing",
+  "vercelApp": [],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy.io/pricing\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy.io/pricing\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "prod /login": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/login",
+  "vercelApp": [],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy.io/login\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy.io\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy.io/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": "<meta name=\"robots\" content=\"noindex, follow\"/>"
+ },
+ "prod /blog": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/blog",
+  "vercelApp": [],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy.io/blog\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy.io/blog\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "prod /robots.txt": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/robots.txt",
+  "vercelApp": [],
+  "canonical": null,
+  "og": [],
+  "robotsMeta": null
+ },
+ "prod /sitemap.xml": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/sitemap.xml",
+  "vercelApp": [],
+  "canonical": null,
+  "og": [],
+  "robotsMeta": null
+ },
+ "prod /manifest.webmanifest": {
+  "status": 200,
+  "finalUrl": "https://calvy.io/manifest.webmanifest",
+  "vercelApp": [],
+  "canonical": null,
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy.io\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy.io/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": "<meta name=\"robots\" content=\"noindex\"/>"
+ },
+ "staging /": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/",
+  "vercelApp": [
+   "calvy-v2.vercel.app",
+   "calvy-v2.vercel.app",
+   "calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6",
+   "calvy-v2.vercel.app/#organization",
+   "calvy-v2.vercel.app",
+   "calvy-v2.vercel.app/api/icon?size=512",
+   "calvy-v2.vercel.app/#software"
+  ],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy-v2.vercel.app\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy-v2.vercel.app\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "staging /alex-johnson-studio": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/alex-johnson-studio",
+  "vercelApp": [
+   "calvy-v2.vercel.app/alex-johnson-studio\\",
+   "calvy-v2.vercel.app/alex-johnson-studio\\",
+   "calvy-v2.vercel.app/alex-johnson-studio",
+   "calvy-v2.vercel.app/alex-johnson-studio",
+   "calvy-v2.vercel.app/alex-johnson-studio#business\\",
+   "calvy-v2.vercel.app/alex-johnson-studio\\",
+   "calvy-v2.vercel.app/alex-johnson-studio/book\\",
+   "calvy-v2.vercel.app/?ref=alex-johnson-studio\\u0026utm_source=tenant_site\\"
+  ],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy-v2.vercel.app/alex-johnson-studio\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy-v2.vercel.app/alex-johnson-studio\"/>",
+   "<meta property=\"og:image\" content=\"https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&amp;fit=crop&amp;w=1600&amp;h=1200&amp;q=80\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "staging /alex-johnson-studio/book-now": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/alex-johnson-studio/book-now",
+  "vercelApp": [
+   "calvy-v2.vercel.app/alex-johnson-studio/book\\",
+   "calvy-v2.vercel.app\\",
+   "calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69\\",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6\\",
+   "calvy-v2.vercel.app/alex-johnson-studio/book",
+   "calvy-v2.vercel.app",
+   "calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6"
+  ],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy-v2.vercel.app/alex-johnson-studio/book\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy-v2.vercel.app\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "staging /pricing": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/pricing",
+  "vercelApp": [
+   "calvy-v2.vercel.app/pricing",
+   "calvy-v2.vercel.app/pricing",
+   "calvy-v2.vercel.app/pricing",
+   "calvy-v2.vercel.app/in/pricing",
+   "calvy-v2.vercel.app/pricing",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6",
+   "calvy-v2.vercel.app",
+   "calvy-v2.vercel.app/pricing"
+  ],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy-v2.vercel.app/pricing\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy-v2.vercel.app/pricing\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "staging /login": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/login",
+  "vercelApp": [
+   "calvy-v2.vercel.app/login",
+   "calvy-v2.vercel.app",
+   "calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6",
+   "calvy-v2.vercel.app/login\\",
+   "calvy-v2.vercel.app\\",
+   "calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69\\",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6\\"
+  ],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy-v2.vercel.app/login\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy-v2.vercel.app\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": "<meta name=\"robots\" content=\"noindex, follow\"/>"
+ },
+ "staging /blog": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/blog",
+  "vercelApp": [
+   "calvy-v2.vercel.app/blog",
+   "calvy-v2.vercel.app/blog",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6",
+   "calvy-v2.vercel.app/blog\\",
+   "calvy-v2.vercel.app/blog\\",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6\\"
+  ],
+  "canonical": "<link rel=\"canonical\" href=\"https://calvy-v2.vercel.app/blog\"/>",
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy-v2.vercel.app/blog\"/>"
+  ],
+  "robotsMeta": null
+ },
+ "staging /robots.txt": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/robots.txt",
+  "vercelApp": [
+   "calvy-v2.vercel.app/sitemap.xml"
+  ],
+  "canonical": null,
+  "og": [],
+  "robotsMeta": null
+ },
+ "staging /sitemap.xml": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/sitemap.xml",
+  "vercelApp": [
+   "calvy-v2.vercel.app/",
+   "calvy-v2.vercel.app/pricing",
+   "calvy-v2.vercel.app/in/pricing",
+   "calvy-v2.vercel.app/blog",
+   "calvy-v2.vercel.app/help",
+   "calvy-v2.vercel.app/privacy",
+   "calvy-v2.vercel.app/terms",
+   "calvy-v2.vercel.app/refund-policy"
+  ],
+  "canonical": null,
+  "og": [],
+  "robotsMeta": null
+ },
+ "staging /manifest.webmanifest": {
+  "status": 200,
+  "finalUrl": "https://calvy-v2.vercel.app/manifest.webmanifest",
+  "vercelApp": [
+   "calvy-v2.vercel.app\\",
+   "calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69\\",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6\\",
+   "calvy-v2.vercel.app",
+   "calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69",
+   "calvy-v2.vercel.app/twitter-image?b823104ac4eebaa6"
+  ],
+  "canonical": null,
+  "og": [
+   "<meta property=\"og:url\" content=\"https://calvy-v2.vercel.app\"/>",
+   "<meta property=\"og:image\" content=\"https://calvy-v2.vercel.app/opengraph-image?54eb37f69e813a69\"/>"
+  ],
+  "robotsMeta": "<meta name=\"robots\" content=\"noindex\"/>"
+ }
+}

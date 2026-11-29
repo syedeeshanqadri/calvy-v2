@@ -59,6 +59,9 @@ export function buildCsp({ ancestors = "public", extra = {} } = {}) {
 // Cloudflare Turnstile (the invisible sign-up bot check): script and frame from that one host, on the sign-up and login pages only.
 const TURNSTILE = ["https://challenges.cloudflare.com"];
 
+/** Matches any *.vercel.app host (a regular expression, as Next.js `has` expects). */
+export const NOINDEX_HOST = ".*\\.vercel\\.app";
+
 const privateSources = ["/dashboard/:path*", "/admin/:path*", "/crm/:path*", "/account/:path*", "/onboarding/:path*"];
 // The sign-up and login pages are private too, with Turnstile added (their own rule below, so each source has exactly one policy).
 const turnstileSources = ["/login", "/signup"];
@@ -132,6 +135,8 @@ const nextConfig = {
       { source: "/dashboard/billing", headers: [csp(buildCsp({ ancestors: "private", extra: { script: RAZORPAY.script, frame: RAZORPAY.frame, connect: RAZORPAY.connect, img: RAZORPAY.img } })), framing] },
       ...turnstileSources.map((source) => ({ source, headers: [csp(buildCsp({ ancestors: "private", extra: { script: TURNSTILE, frame: TURNSTILE } })), framing] })),
       ...noReferrerSources.map((source) => ({ source, headers: noReferrer })),
+      // Staging and previews (*.vercel.app) share the production database: search engines must never index them (robots.ts disallows everything there too).
+      { source: "/:path*", has: [{ type: "host", value: NOINDEX_HOST }], headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
 };

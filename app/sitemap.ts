@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, CANONICAL_ROOT_DOMAIN } from "@/lib/site";
 import { publicSiteUrl } from "@/lib/siteBase";
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
@@ -6,7 +6,6 @@ import { HELP_ARTICLES } from "@/lib/helpArticles";
 import { FOR_PAGES } from "@/lib/forPages";
 
 const APP_URL = SITE_URL;
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "calvy.io";
 
 export const revalidate = 3600;
 
@@ -63,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // DB unavailable at build — skip
   }
   const businessRoutes: MetadataRoute.Sitemap = businesses.map(b => ({
-    url: publicSiteUrl(b.slug, ROOT_DOMAIN),
+    url: publicSiteUrl(b.slug, CANONICAL_ROOT_DOMAIN),
     lastModified: b.updatedAt,
     changeFrequency: "weekly",
     priority: 0.6,

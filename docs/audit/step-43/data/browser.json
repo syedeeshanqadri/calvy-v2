@@ -1,0 +1,743 @@
+{
+ "tenants": [
+  {
+   "slug": "alex-johnson-studio",
+   "name": "Alex Johnson Studio",
+   "subdomain": {
+    "url": "https://alex-johnson-studio.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://alex-johnson-studio.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/alex-johnson-studio",
+    "status": 200,
+    "err": null,
+    "title": "Alex Johnson Studio",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/alex-johnson-studio/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — Alex Johnson Studio",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "clinic",
+   "name": "Clinic",
+   "subdomain": {
+    "url": "https://clinic.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://clinic.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/clinic",
+    "status": 200,
+    "err": null,
+    "title": "Clinic",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/clinic/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — Clinic",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "clinic-2",
+   "name": "Clinic",
+   "subdomain": {
+    "url": "https://clinic-2.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://clinic-2.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/clinic-2",
+    "status": 200,
+    "err": null,
+    "title": "Clinic",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/clinic-2/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — Clinic",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "city-care-clinic",
+   "name": "City Care Clinic",
+   "subdomain": {
+    "url": "https://city-care-clinic.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://city-care-clinic.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/city-care-clinic",
+    "status": 200,
+    "err": null,
+    "title": "City Care Clinic",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/city-care-clinic/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — City Care Clinic",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "sharma-legal-associates",
+   "name": "Sharma Legal Associates",
+   "subdomain": {
+    "url": "https://sharma-legal-associates.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://sharma-legal-associates.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/sharma-legal-associates",
+    "status": 200,
+    "err": null,
+    "title": "Sharma Legal Associates",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/sharma-legal-associates/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — Sharma Legal Associates",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "fitzone-training",
+   "name": "FitZone Training",
+   "subdomain": {
+    "url": "https://fitzone-training.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://fitzone-training.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/fitzone-training",
+    "status": 200,
+    "err": null,
+    "title": "FitZone Training",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/fitzone-training/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — FitZone Training",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "bright-studio-services",
+   "name": "Bright Studio Services",
+   "subdomain": {
+    "url": "https://bright-studio-services.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://bright-studio-services.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/bright-studio-services",
+    "status": 200,
+    "err": null,
+    "title": "Bright Studio Services",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/bright-studio-services/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — Bright Studio Services",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "priya-menon-consulting",
+   "name": "Priya Menon Consulting",
+   "subdomain": {
+    "url": "https://priya-menon-consulting.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://priya-menon-consulting.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/priya-menon-consulting",
+    "status": 200,
+    "err": null,
+    "title": "Priya Menon Consulting",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/priya-menon-consulting/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — Priya Menon Consulting",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "test-2",
+   "name": "TEST 2",
+   "subdomain": {
+    "url": "https://test-2.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://test-2.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/test-2",
+    "status": 200,
+    "err": null,
+    "title": "TEST 2",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/test-2/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — TEST 2",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  },
+  {
+   "slug": "ets-business",
+   "name": "et's Business",
+   "subdomain": {
+    "url": "https://ets-business.calvy.io/",
+    "status": 503,
+    "err": null,
+    "title": "Site not available",
+    "nameOk": false,
+    "images": 0,
+    "badImgs": [],
+    "fonts": 0,
+    "fontStatuses": [],
+    "cspViolations": [],
+    "otherFailures": [
+     "503 https://ets-business.calvy.io/"
+    ],
+    "vercelApp": false
+   },
+   "path": {
+    "url": "https://calvy.io/ets-business",
+    "status": 200,
+    "err": null,
+    "title": "et's Business",
+    "nameOk": true,
+    "images": 3,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   },
+   "book": {
+    "url": "https://calvy.io/ets-business/book",
+    "status": 200,
+    "err": null,
+    "title": "Book an appointment — et's Business",
+    "nameOk": true,
+    "images": 1,
+    "badImgs": [],
+    "fonts": 5,
+    "fontStatuses": [
+     200
+    ],
+    "cspViolations": [
+     "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    ],
+    "otherFailures": [],
+    "vercelApp": false
+   }
+  }
+ ],
+ "assets": {
+  "home": {
+   "url": "https://calvy.io/",
+   "status": 200,
+   "err": null,
+   "title": "Free Website & Online Booking Page for Clinics, Salons, Lawyers | Calvy",
+   "nameOk": true,
+   "images": 3,
+   "badImgs": [],
+   "fonts": 3,
+   "fontStatuses": [
+    200
+   ],
+   "cspViolations": [
+    "script-src-elem https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+   ],
+   "otherFailures": [],
+   "vercelApp": false
+  },
+  "manifestHref": "/manifest.json",
+  "nextImage": {
+   "url": "/_next/image?url=%2Fmarketing%2Fphotos%2F1-hero-doctor.webp&w=384&q=75",
+   "status": 200,
+   "type": "image/jpeg",
+   "bytes": 8624,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=14400, must-revalidate",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "/favicon.ico": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "bytes": 27324,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "private, no-cache, no-store, max-age=0, must-revalidate",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "/icon": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "bytes": 27310,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "private, no-cache, no-store, max-age=0, must-revalidate",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "/apple-icon.png": {
+   "status": 200,
+   "type": "image/png",
+   "bytes": 3195,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=14400, must-revalidate",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "/api/icon?size=192": {
+   "status": 200,
+   "type": "image/png",
+   "bytes": 3604,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=31536000, immutable",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "/opengraph-image": {
+   "status": 200,
+   "type": "image/png",
+   "bytes": 110411,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=0, must-revalidate",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "/sw.js": {
+   "status": 200,
+   "type": "application/javascript; charset=UTF-8",
+   "bytes": 702,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=14400",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "swHead": "// RETIRED. The business app's service worker is /app-sw.js and controls only /dashboard.\n// Devices that installed the ",
+  "/manifest.json": {
+   "status": 200,
+   "type": "application/json; charset=UTF-8",
+   "bytes": 1627,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=0",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "manifest": {
+   "start_url": "/dashboard",
+   "scope": "/",
+   "id": "/dashboard",
+   "icons": [
+    {
+     "src": "/icons/icon-192.png",
+     "status": 200,
+     "type": "image/png"
+    },
+    {
+     "src": "/icons/icon-512.png",
+     "status": 200,
+     "type": "image/png"
+    },
+    {
+     "src": "/icons/icon-192.png",
+     "status": 200,
+     "type": "image/png"
+    },
+    {
+     "src": "/icons/icon-512.png",
+     "status": 200,
+     "type": "image/png"
+    }
+   ]
+  },
+  "/robots.txt": {
+   "status": 200,
+   "type": "text/plain",
+   "bytes": 176,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=14400, must-revalidate",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "robotsText": "User-Agent: *\nAllow: /\nDisallow: /dashboard/\nDisallow: /admin/\nDisallow: /api/\nDisallow: /crm/\nDisallow: /onboarding\nDisallow: /account/\n\nSitemap: https://calvy.io/sitemap.xml\n",
+  "/sitemap.xml": {
+   "status": 200,
+   "type": "application/xml",
+   "bytes": 5183,
+   "h": {
+    "service-worker-allowed": null,
+    "cache-control": "public, max-age=0, must-revalidate",
+    "location": null,
+    "x-robots-tag": null
+   }
+  },
+  "sitemap": {
+   "urls": 42,
+   "hosts": [
+    "calvy.io"
+   ],
+   "sample": [
+    "https://calvy.io/",
+    "https://calvy.io/pricing",
+    "https://calvy.io/in/pricing"
+   ]
+  },
+  "swRegistration": [],
+  "fontsOnHome": {
+   "count": 3,
+   "statuses": [
+    200
+   ]
+  }
+ }
+}
