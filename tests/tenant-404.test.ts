@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const db = vi.hoisted(() => ({ business: { findUnique: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
@@ -27,9 +27,34 @@ describe("tenant segment layout", () => {
     for (const s of ["favicon.ico", "manifest.webmanifest", "wp-login.php"]) await expect(render(s)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
+  it("a file-like slug (favicon.ico, apple-touch-icon.png) is a 404 without touching the database", async () => {
+    for (const s of ["favicon.ico", "apple-touch-icon.png", "icon.png", "sitemap.xml.bak"]) await expect(render(s)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    expect(db.business.findUnique).not.toHaveBeenCalled();
+  });
+
   it("the check is above the page's loading boundary (the layout owns it, loading.tsx does not)", () => {
     expect(existsSync("app/[slug]/layout.tsx")).toBe(true);
     expect(existsSync("app/[slug]/loading.tsx")).toBe(true);
+  });
+});
+
+describe("root asset files exist as real files, so no tenant lookup ever sees them", () => {
+  // Served from app/ (metadata files) or public/ before the dynamic [slug] segment; the proxy matcher also skips these extensions.
+  it.each([
+    ["/favicon.ico", "app/favicon.ico"],
+    ["/apple-touch-icon.png", "public/apple-touch-icon.png"],
+    ["/apple-touch-icon-precomposed.png", "public/apple-touch-icon-precomposed.png"],
+    ["/icon.png", "public/icon.png"],
+    ["/icon.svg", "public/icon.svg"],
+    ["/manifest.json", "public/manifest.json"],
+    ["/sw.js", "public/sw.js"],
+    ["/robots.txt", "app/robots.ts"],
+    ["/sitemap.xml", "app/sitemap.ts"],
+  ])("%s is served from %s", (_url, file) => { expect(existsSync(file)).toBe(true); });
+  it("favicon.ico is a real ICO with 16, 32 and 48 px images", () => {
+    const b = readFileSync("app/favicon.ico");
+    expect([b.readUInt16LE(0), b.readUInt16LE(2), b.readUInt16LE(4)]).toEqual([0, 1, 3]);
+    expect([0, 1, 2].map((i) => b[6 + i * 16])).toEqual([16, 32, 48]);
   });
 });
 

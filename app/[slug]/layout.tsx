@@ -15,6 +15,8 @@ export const tenantExists = cache(async (slug: string): Promise<boolean> => {
 
 export default async function TenantLayout(props: { children: ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
-  if (!(await tenantExists(slug))) notFound();
+  // A slug is only lowercase letters, digits and hyphens (lib/slugs.ts), so anything with a dot is a file name (favicon.ico, apple-touch-icon.png ...),
+  // never a business: answer 404 without a database lookup. Real root files live in app/ or public/ and are served before this segment.
+  if (slug.includes(".") || !(await tenantExists(slug))) notFound();
   return props.children;
 }
