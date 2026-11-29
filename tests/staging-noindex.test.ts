@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 const hdrs = vi.hoisted(() => ({ host: "calvy.io" as string | null }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(hdrs.host ? { host: hdrs.host } : {}) }));
 
-import { canonicalSiteUrl, isVercelHost } from "@/lib/site";
+import { canonicalSiteUrl, isVercelHost, SITE_URL } from "@/lib/site";
 import robots from "@/app/robots";
 import nextConfig, { NOINDEX_HOST } from "../next.config.mjs";
 
@@ -27,7 +27,7 @@ describe("staging (*.vercel.app) is never indexed", () => {
     expect(await robots()).toEqual({ rules: { userAgent: "*", disallow: "/" } });
     hdrs.host = "calvy.io";
     const r = await robots();
-    expect(r.sitemap).toBe("https://calvy.io/sitemap.xml");
+    expect(r.sitemap).toBe(`${SITE_URL}/sitemap.xml`); // SITE_URL follows the environment (localhost in CI, calvy.io in production)
     expect(JSON.stringify(r.rules)).toContain('"allow":"/"');
   });
   it("every response on a *.vercel.app host carries X-Robots-Tag: noindex, nofollow, and no other host does", async () => {
