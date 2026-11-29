@@ -9,6 +9,8 @@
 export const BOUNCE_COOKIE = "calvy_login_bounce";
 export const BOUNCE_WINDOW_S = 10;
 export const BOUNCE_LIMIT = 3;
+/** Read by the login page (so not httpOnly): the address of the session that was just dropped, to pre-fill "Send me a sign-in link". */
+export const SIGNED_OUT_HINT_COOKIE = "calvy_signed_out_hint";
 /** Every cookie that can carry the NextAuth session (plain, secure-prefixed, and chunked variants). */
 export const SESSION_COOKIE_RE = /^(__Secure-)?next-auth\.session-token(\.\d+)?$/;
 

@@ -22,9 +22,16 @@ export default function LoginPage() {
   const [emailError, setEmailError] = useState("");
   const [magicBusy, setMagicBusy] = useState(false);
   const [magicMsg, setMagicMsg] = useState("");
+  const [signedOut, setSignedOut] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("session") === "ended") {
+      setSignedOut(true);
+      const m = document.cookie.match(/(?:^|; )calvy_signed_out_hint=([^;]*)/);
+      if (m) { try { setEmail(decodeURIComponent(decodeURIComponent(m[1]))); } catch { /* leave it empty */ } }
+      document.cookie = "calvy_signed_out_hint=; Max-Age=0; Path=/login";
+    }
     if (params.get("verified") === "1") setSuccess("Email verified! You can now sign in.");
     if (params.get("reset") === "1") setSuccess("Your password was changed. Sign in with your new password.");
     if (params.get("error") === "GoogleLinkRequired") {
@@ -97,6 +104,13 @@ export default function LoginPage() {
     <AuthShell>
       <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">Welcome back</h1>
       <p className="text-[#6b6b80] text-sm mb-7">Sign in to your business dashboard</p>
+
+      {signedOut && (
+        <div role="status" className="mb-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm px-4 py-3 space-y-3">
+          <p>For your security we signed you out because your email was verified on another device.</p>
+          <button type="button" onClick={handleMagic} disabled={magicBusy} aria-busy={magicBusy || undefined} className={secondaryBtn}>{magicBusy ? "Sending…" : "Send me a sign-in link"}</button>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
