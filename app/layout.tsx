@@ -66,7 +66,7 @@ export const viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${plusJakartaSans.variable} ${dmSans.variable} ${bricolage.variable}`}>
-      <body><Providers>{children}<SentryClient /><RefCapture /></Providers><Analytics /></body>
+      <body><Providers>{children}<SentryClient /><RefCapture /></Providers>{process.env.VERCEL ? <Analytics /> : null}</body>
     </html>
   );
 }

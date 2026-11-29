@@ -1,0 +1,17 @@
+.env*
+.git
+.github
+.claude
+.vscode
+node_modules
+.next
+out
+coverage
+docs/audit
+playwright-report
+test-results
+tests
+*.log
+.DS_Store
+Dockerfile
+.dockerignore

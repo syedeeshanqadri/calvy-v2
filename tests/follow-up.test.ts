@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 // Free follow-ups: one per completed appointment, same doctor + service + person, inside the business's window.
@@ -107,12 +107,24 @@ describe("the follow-up ticket", () => {
     db.appointment.findFirst.mockResolvedValue(appt({ followUp: { id: "f1" } }));
     expect((await spend()).followUpOfId).toBeNull();
   });
-  it("the booking page only shows the offer while the window is open", async () => {
-    db.staff.findFirst.mockResolvedValue({ name: "Dr Rao" });
-    const t = signFollowUpTicket("c1", "a1");
-    expect(await followUpFromQuery(t, business)).toMatchObject({ staffId: "dr1", serviceId: "svc1", doctorName: "Dr Rao", until: "2026-11-24", email: "riya@mail.test" });
-    expect(await followUpFromQuery(t, { ...business, followUpDays: 0 })).toBeNull();
-    expect(await followUpFromQuery("garbage", business)).toBeNull();
+  // The offer depends on "today" in the business's timezone, so the clock is pinned (Date only; the ticket is signed and read at the pinned time).
+  describe("the booking page only shows the offer while the window is open", () => {
+    const at = (iso: string) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(iso)); };
+    afterEach(() => vi.useRealTimers());
+    const offer = (b = business) => { db.staff.findFirst.mockResolvedValue({ name: "Dr Rao" }); return followUpFromQuery(signFollowUpTicket("c1", "a1"), b); };
+
+    it("open mid-window; off with 0 days; garbage ticket ignored", async () => {
+      at("2026-11-15T06:30:00Z");
+      expect(await offer()).toMatchObject({ staffId: "dr1", serviceId: "svc1", doctorName: "Dr Rao", until: "2026-11-24", email: "riya@mail.test" });
+      expect(await offer({ ...business, followUpDays: 0 })).toBeNull();
+      expect(await followUpFromQuery("garbage", business)).toBeNull();
+    });
+    it("the last day counts in the business's timezone (23:30 IST on the 24th is open, 00:30 IST on the 25th is closed)", async () => {
+      at("2026-11-24T18:00:00Z");
+      expect(await offer()).not.toBeNull();
+      at("2026-11-24T19:00:00Z");
+      expect(await offer()).toBeNull();
+    });
   });
 });
 

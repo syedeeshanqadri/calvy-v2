@@ -147,9 +147,9 @@ describe("lazy redis construction", () => {
 });
 
 describe("clientIp", () => {
-  it("uses the first x-forwarded-for entry", () => {
+  it("uses the last x-forwarded-for entry (appended by our proxy)", () => {
     const req = new Request("http://x", { headers: { "x-forwarded-for": "1.2.3.4, 5.6.7.8" } });
-    expect(clientIp(req)).toBe("1.2.3.4");
+    expect(clientIp(req)).toBe("5.6.7.8");
   });
 
   it("falls back to x-real-ip then 'unknown'", () => {
