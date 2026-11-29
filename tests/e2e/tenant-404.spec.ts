@@ -13,6 +13,14 @@ test("a real business is 200, an unknown slug is a real 404 with noindex", async
   expect((await request.get(`/${SALON}/book`)).status()).toBe(200);
 });
 
+test("root icon files are real files, not tenant pages", async ({ request }) => {
+  for (const [path, type] of [["/favicon.ico", /image\/(x-icon|vnd\.microsoft\.icon)/], ["/apple-touch-icon.png", /image\/png/], ["/icon.png", /image\/png/], ["/icon.svg", /image\/svg/]] as const) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()["content-type"], path).toMatch(type);
+  }
+});
+
 test("reserved paths are unaffected", async ({ request }) => {
   expect((await request.get("/login")).status()).toBe(200);
   expect((await request.get("/pricing")).status()).toBe(200);
