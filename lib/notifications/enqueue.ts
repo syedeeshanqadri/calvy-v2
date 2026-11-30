@@ -6,6 +6,7 @@ import { idempotencyKey, normalizeRecipient, type NotifChannelName } from "@/lib
 import { skipReasons } from "@/lib/notifications/prefs";
 import { encryptSecret } from "@/lib/notifications/secret";
 import { withWhatsApp } from "@/lib/whatsapp/derive";
+import { heldOfflineBusinessIds, HELD_OFFLINE_REASON } from "@/lib/botCheckDb";
 
 export interface NotificationInput {
   event: string;
@@ -39,9 +40,12 @@ export async function enqueue(db: Prisma.TransactionClient, input: NotificationI
   // Customer emails also become WhatsApp rows where the business has WhatsApp and the client consented (lib/whatsapp/derive.ts).
   const items = await withWhatsApp(db, input);
   const skips = await skipReasons(db, items.map((n) => ({ businessId: n.businessId ?? null, event: n.event, recipient: n.recipient })));
+  // A business whose owner signed up through the bot-check fallback and has not verified their email sends nothing to its customers (email or WhatsApp).
+  const held = await heldOfflineBusinessIds(db, items.filter((n) => n.audience === "CUSTOMER" && n.businessId).map((n) => n.businessId as string));
   const rows = items.map((n, i) => {
     const channel = n.channel ?? "EMAIL";
-    const skip = n.skipReason ?? (channel === "EMAIL" && !n.recipient.trim() ? "no email address" : skips.get(i));
+    const skip = n.skipReason ?? (channel === "EMAIL" && !n.recipient.trim() ? "no email address" : skips.get(i))
+      ?? (n.audience === "CUSTOMER" && n.businessId && held.has(n.businessId) ? HELD_OFFLINE_REASON : undefined);
     return {
       idempotencyKey: idempotencyKey({ event: n.event, subjectId: n.subjectId, version: n.version, recipient: n.recipient, channel }),
       businessId: n.businessId ?? null,

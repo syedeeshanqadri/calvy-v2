@@ -73,7 +73,7 @@ describe("every API route is protected or on the reviewed public list", () => {
     "auth/[...nextauth]", "team/accept", "admin/logout", "auth/forgot-password", "auth/magic-link", "unsubscribe/onboarding", "auth/resend-verification", "auth/reset-password", "auth/verify-email",
     "availability", "availability/month", "token-availability", "bookings",
     "customer/forgot-password", "customer/resend-verification", "customer/reset-password", "customer/signup", "customer/verify-email",
-    "flags", "geo/rate", "region", "health", "leads", "signup", "client-errors/turnstile", "track/[code]", "calendar/[token]",
+    "flags", "geo/rate", "region", "health", "leads", "signup", "track/[code]", "calendar/[token]",
     "payments/status", "payments/mock/complete", "payments/cashfree/webhook", "payments/webhook/[key]", "subscriptions/webhook", "billing/razorpay/webhook", "rewards/preview", "coupons/preview", "customer/member-link", "customer/member-link/open", "customer/device/forget", "customer/deletion/cancel", "client-errors/payment-script", "data-deletion", "payments/return", "whatsapp/webhook", "whatsapp/webhook/[key]", "unsubscribe",
   ]);
 

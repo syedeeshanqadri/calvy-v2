@@ -38,6 +38,10 @@ model User {
   signupTicketUsedAt  DateTime?
   /// Set when a verified sign-in took over this (unverified) account from whoever signed up with the address. Shown in Admin for review.
   ownershipTransferredAt DateTime?
+  /// How the sign-up bot check passed: "turnstile" (Cloudflare verified), "fallback" (the script was blocked in the browser, so honeypot + fill time + stricter
+  /// rate limits stood in). A fallback account stays offline (site not published, no customer emails/WhatsApp, no payments) until the email is verified.
+  botCheck            String?
+  emailCode           EmailVerifyCode?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   business            Business?
@@ -1493,4 +1497,15 @@ model CustomerDeletionRequest {
   customer        Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@index([status, executeAfter])
+}
+
+/// The 6-digit code a fallback sign-up types to verify its email. One row per user (a new code replaces the old); only the hash is stored.
+model EmailVerifyCode {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

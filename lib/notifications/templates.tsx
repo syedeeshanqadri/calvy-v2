@@ -4,7 +4,7 @@ import {
   BookingCancellationEmail, QueueNextEmail, BookingConfirmationEmail, BookingReminderEmail, BookingRescheduleEmail, BusinessAlertEmail, BusinessLiveEmail,
   BillingLinksModeEmail, CustomerAccountSetupEmail, DeletionRequestedEmail, LevelUpEmail, MemberLinkEmail, CustomerResetEmail, CustomerVerifyEmail, DailySummaryEmail, EmailVerificationEmail, InvoiceEmail, LeadAcknowledgmentEmail, MeetingLinkEmail,
   SubscriptionNoticeEmail, subscriptionNoticeLines, subscriptionNoticeSubject,
-  PasswordResetEmail, OwnerAccountSetupEmail, TeamInviteEmail, QueueClosedEmail, QueueMovedBackEmail, ReviewRequestEmail, StatusChangeEmail, WelcomeEmail, businessAlertHeadline,
+  PasswordResetEmail, OwnerAccountSetupEmail, OwnerVerifyCodeEmail, TeamInviteEmail, QueueClosedEmail, QueueMovedBackEmail, ReviewRequestEmail, StatusChangeEmail, WelcomeEmail, businessAlertHeadline,
   type SubscriptionNoticeProps, type BookingProps, type BusinessAlertProps, type DailySummaryProps, type InvoiceProps,
   rewardLine,
   OwnerMagicLinkEmail, EmailVerifiedEmail, OnboardingReminderEmail, onboardingReminderSubject, onboardingReminderLead,
@@ -221,6 +221,11 @@ export const TEMPLATES = {
     subject: () => "Verify your email and set your Calvy password",
     Email: (p) => <OwnerAccountSetupEmail name={p.name} setupUrl={p.secret} />,
     text: (p) => lines(`Hi ${first(p.name)}, welcome to Calvy. Confirm your email and choose a password:`, p.secret, "This link expires in 7 days. If you did not sign up, ignore this message."),
+  }),
+  owner_verify_code: define<AuthPayload>({
+    subject: () => "Your Calvy verification code",
+    Email: (p) => <OwnerVerifyCodeEmail name={p.name} code={p.secret} />,
+    text: (p) => lines(`Hi ${first(p.name)}, your Calvy verification code is:`, p.secret, "It expires in 15 minutes. If you did not sign up, ignore this message."),
   }),
   password_reset: define<AuthPayload>({
     subject: () => "Reset your Calvy password",

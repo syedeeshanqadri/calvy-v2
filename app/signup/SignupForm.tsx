@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import SocialAuthButtons from "@/components/auth/SocialAuthButtons";
 import AuthShell, { inputClass, primaryBtn, linkClass } from "@/components/auth/AuthShell";
-import { useTurnstile, reportTurnstileFailure } from "@/components/auth/TurnstileField";
+import { useTurnstile } from "@/components/auth/TurnstileField";
 import { TURNSTILE_MESSAGES, failureCode } from "@/lib/turnstileMessages";
 import { detectRegion } from "@/lib/onboarding";
 import { Check } from "lucide-react";
@@ -27,7 +27,7 @@ function SignupAside() {
 
 /** Passwordless sign-up: name, business name, email, phone (required in India). No password and no email step: the owner is signed in at once. */
 export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | null }) {
-  const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile, isReady: turnstileReady, interactive: turnstileInteractive } = useTurnstile(turnstileSiteKey);
+  const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile, isReady: turnstileReady, interactive: turnstileInteractive, blocked: turnstileBlocked } = useTurnstile(turnstileSiteKey);
   const router = useRouter();
   const [form, setForm] = useState({ name: "", businessName: "", email: "", phone: "" });
   const [phoneRequired, setPhoneRequired] = useState(false);
@@ -36,6 +36,13 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
   const [checking, setChecking] = useState(false); // waiting for the bot check ("Checking you're human…")
   const [retryable, setRetryable] = useState(false); // the last failure was the bot check: show Retry
   const [done, setDone] = useState(false); // account made, but the automatic sign-in failed: fall back to "check your email"
+
+  const openedAt = useRef(Date.now()); // the fallback path needs the form to have been open for a few seconds (a bot submits at once)
+  const [honeypot, setHoneypot] = useState("");
+  const [brave, setBrave] = useState(false);
+  useEffect(() => {
+    (navigator as unknown as { brave?: { isBrave?: () => Promise<boolean> } }).brave?.isBrave?.().then(setBrave).catch(() => {});
+  }, []);
 
   useEffect(() => {
     setPhoneRequired(detectRegion(Intl.DateTimeFormat().resolvedOptions().timeZone) === "IN");
@@ -58,15 +65,10 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
     if (!turnstileReady()) setChecking(true);
     const outcome = await getTurnstileToken();
     setChecking(false);
-    if ("failure" in outcome) {
-      reportTurnstileFailure(outcome.failure, "signup");
-      resetTurnstile();
-      setLoading(false);
-      setRetryable(true);
-      setError(TURNSTILE_MESSAGES[failureCode({ client: outcome.failure })]);
-      return;
-    }
-    const turnstileToken = outcome.token;
+    // No token: the sign-up is still sent, with what the browser saw. The server writes the one [turnstile] log line, lets a BLOCKED script through the
+    // fallback path (email verified by code before the site goes live), and refuses a failed or timed-out challenge with the retry message.
+    const turnstileToken = "token" in outcome ? outcome.token : null;
+    const turnstileClient = "failure" in outcome ? { reason: outcome.failure.reason, ...(outcome.failure.code && /^\d{3,8}$/.test(outcome.failure.code) ? { code: outcome.failure.code } : {}), ...(typeof outcome.failure.waitedMs === "number" ? { waitedMs: Math.min(120_000, Math.max(0, Math.round(outcome.failure.waitedMs))) } : {}) } : null;
 
     let res: Response;
     let data: { error?: string; ticket?: string; code?: string } = {};
@@ -74,7 +76,7 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
       res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, ...(turnstileToken ? { turnstileToken } : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+        body: JSON.stringify({ ...form, ...(turnstileToken ? { turnstileToken } : {}), ...(turnstileClient ? { turnstileClient, hp_company_url: honeypot, formMs: Date.now() - openedAt.current } : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       });
       data = await res.json().catch(() => ({}));
     } catch {
@@ -148,6 +150,15 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
         </div>
         <div role="status" aria-live="polite" className="sr-only">{checking ? "Checking you're human…" : ""}</div>
 
+        {/* Honeypot: invisible to people and to screen readers, skipped by Tab; a bot that fills every input gives itself away. */}
+        <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+          <label>Leave this empty<input type="text" name="hp_company_url" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} /></label>
+        </div>
+        {turnstileBlocked && (
+          <p role="status" data-testid="turnstile-blocked-note" className="text-sm text-[#0f0f1a] bg-[#f4f7fb] rounded-xl px-4 py-3">
+            {brave ? "Brave Shields blocked our security check" : "Your browser or an extension blocked our security check"} — you can continue, we&apos;ll verify your email instead.
+          </p>
+        )}
         <div ref={turnstileHost} data-testid="turnstile-slot" className={turnstileInteractive ? "flex justify-center min-h-[65px] max-w-full overflow-hidden" : undefined} />
         {turnstileInteractive && <p className="text-xs text-[#6b6b80] text-center -mt-2">Tick the box to continue.</p>}
 

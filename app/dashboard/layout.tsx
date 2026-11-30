@@ -11,6 +11,8 @@ import { FlagsProvider } from "@/components/providers/FlagsProvider";
 import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
 import { TermsProvider } from "@/components/providers/TermsProvider";
 import { VerifyEmailBanner } from "@/components/auth/VerifyEmail";
+import { VerifyCodeStep } from "@/components/auth/VerifyCodeStep";
+import { isHeldOffline } from "@/lib/botCheck";
 
 export const metadata: Metadata = { ...appManifestMetadata };
 
@@ -62,13 +64,21 @@ export default async function DashboardRootLayout({ children }: { children: Reac
 
   const viewAs = session?.user?.viewAs;
 
+  // An owner who signed up through the bot-check fallback is held offline until the 6-digit email code is entered (the token flag is only a hint; the database decides).
+  let heldEmail: string | null = null;
+  if (!viewAs && session?.user?.id && session.user.kind !== "customer" && session.user.emailVerified === false) {
+    const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { botCheck: true, emailVerified: true, email: true } }).catch(() => null);
+    if (isHeldOffline(me)) heldEmail = me!.email;
+  }
+
   return (
     <FlagsProvider flags={getFlags()}>
       <AccessProvider value={{ isOwner: access?.isOwner ?? true, permissions: access?.permissions ?? [] }}>
         <CurrencyProvider currency={currency}>
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
-            {!viewAs && <VerifyEmailBanner />}
+            {heldEmail && <VerifyCodeStep email={heldEmail} />}
+            {!viewAs && !heldEmail && <VerifyEmailBanner />}
             {suspended && !viewAs && (
               <div role="status" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm px-4 py-2 text-center">
                 Your account is temporarily suspended: new bookings are paused. Existing bookings and reminders carry on. Please contact Calvy support.

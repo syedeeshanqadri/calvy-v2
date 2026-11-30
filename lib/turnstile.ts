@@ -29,7 +29,7 @@ async function warnMissingKeys(now = new Date()) {
   }
 }
 
-export type TurnstileResult = { ok: true; skipped?: "no-keys-dev" | "no-keys-prod" } | { ok: false; reason: "missing-token" | "failed" };
+export type TurnstileResult = { ok: true; skipped?: "no-keys-dev" | "no-keys-prod" } | { ok: false; reason: "missing-token" | "failed" | "client-blocked" };
 
 /** Pure decision for "are the keys there": the check runs only when both are set. */
 export function turnstileConfigured(env: Record<string, string | undefined> = process.env): boolean {
@@ -41,11 +41,11 @@ export type { TurnstileClientReport, TurnstileFailureCode } from "@/lib/turnstil
 
 export type TurnstileCheck =
   | { ok: true; skipped?: "no-keys-dev" | "no-keys-prod" }
-  | { ok: false; reason: "missing-token" | "failed"; code: TurnstileFailureCode; errorCodes?: string[]; hostname?: string };
+  | { ok: false; reason: "missing-token" | "failed" | "client-blocked"; code: TurnstileFailureCode; errorCodes?: string[]; hostname?: string };
 
 /**
- * The same check as verifyTurnstile, with the detail needed to understand a failure. Logs (never the secret, the token or any key): the token-present
- * flag, Cloudflare's error-codes and hostname, the address we sent as remoteip is NOT logged (only whether one was sent), and what the browser reported.
+ * The same check as verifyTurnstile, with the detail needed to understand a failure. Logs (never the secret, the token or any key): the proof-present
+ * flag (named so the logger's token redaction does not hide it), Cloudflare's error-codes and hostname, the address we sent as remoteip is NOT logged (only whether one was sent), and what the browser reported.
  */
 export async function checkTurnstile(token: string | null | undefined, ip: string | null, opts: { fetcher?: typeof fetch; client?: TurnstileClientReport } = {}): Promise<TurnstileCheck> {
   const fetcher = opts.fetcher ?? fetch;
@@ -55,7 +55,9 @@ export async function checkTurnstile(token: string | null | undefined, ip: strin
   }
   if (!token) {
     const code = failureCode({ client: opts.client });
-    logger.warn("[turnstile] sign-up refused: the browser sent no token", { tokenPresent: false, client: opts.client ?? null, shownAs: code });
+    // The script itself was blocked or never loaded (not a failed challenge): the caller decides on the fallback path and writes the one log line.
+    if (code === "blocked") return { ok: false, reason: "client-blocked", code };
+    logger.warn("[turnstile] sign-up refused: the browser sent no token", { proofPresent: false, client: opts.client ?? null, shownAs: code });
     return { ok: false, reason: "missing-token", code };
   }
   try {
@@ -66,11 +68,11 @@ export async function checkTurnstile(token: string | null | undefined, ip: strin
     const json = (await res.json().catch(() => ({}))) as { success?: boolean; hostname?: string; "error-codes"?: string[]; action?: string };
     const errorCodes = Array.isArray(json["error-codes"]) ? json["error-codes"].filter((c) => typeof c === "string").slice(0, 10) : [];
     if (json.success === true) {
-      logger.info("[turnstile] verified", { tokenPresent: true, hostname: json.hostname ?? null });
+      logger.info("[turnstile] verified", { proofPresent: true, hostname: json.hostname ?? null });
       return { ok: true };
     }
     const code = failureCode({ errorCodes });
-    logger.warn("[turnstile] siteverify refused the token", { tokenPresent: true, httpStatus: res.status, errorCodes, hostname: json.hostname ?? null, remoteipSent: !!ip, shownAs: code });
+    logger.warn("[turnstile] siteverify refused the token", { proofPresent: true, httpStatus: res.status, errorCodes, hostname: json.hostname ?? null, remoteipSent: !!ip, shownAs: code });
     return { ok: false, reason: "failed", code, errorCodes, ...(json.hostname ? { hostname: json.hostname } : {}) };
   } catch (err) {
     // Cloudflare unreachable: do not lock people out of sign-up; the rate limit still applies.

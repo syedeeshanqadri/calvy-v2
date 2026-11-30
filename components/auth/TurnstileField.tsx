@@ -22,6 +22,7 @@ export type TurnstileOutcome = { token: string | null } | { failure: TurnstileFa
 export function useTurnstile(siteKey: string | null) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [ready, setReady] = useState(false);
+  const [blocked, setBlocked] = useState(false); // the Turnstile script could not load (Brave Shields, an ad-blocker): sign-up takes the fallback path
   const [interactive, setInteractive] = useState(false); // the "Verify you are human" checkbox is on screen
   const interactiveRef = useRef(false);
   const interactiveEndedAt = useRef(0);
@@ -64,7 +65,7 @@ export function useTurnstile(siteKey: string | null) {
         },
       });
     };
-    const fail = () => { failure.current = { reason: "script-failed" }; settle({ failure: failure.current }); };
+    const fail = () => { failure.current = { reason: "script-failed" }; setBlocked(true); settle({ failure: failure.current }); };
     if (window.turnstile) mount();
     else {
       let s = document.getElementById("cf-turnstile-api") as HTMLScriptElement | null;
@@ -112,15 +113,5 @@ export function useTurnstile(siteKey: string | null) {
   const reset = useCallback(() => { failure.current = null; retried.current = false; resetWidget(); }, [resetWidget]);
 
   /** A callback ref: put it on an empty <div> where the widget should live (just above the submit button). */
-  return { host: setHost, getToken, reset, isReady, ready, interactive };
-}
-
-/** Tell the server why the browser got no token, so a failed sign-up can be explained from the logs. Fire and forget; never throws. */
-export function reportTurnstileFailure(f: TurnstileFailure, page: "signup" | "login"): void {
-  try {
-    const body: Record<string, unknown> = { reason: f.reason, page };
-    if (f.code && /^\d{3,8}$/.test(f.code)) body.code = f.code;
-    if (typeof f.waitedMs === "number") body.waitedMs = Math.min(120_000, Math.max(0, Math.round(f.waitedMs)));
-    void fetch("/api/client-errors/turnstile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
-  } catch { /* diagnostics must never break the form */ }
+  return { host: setHost, getToken, reset, isReady, ready, interactive, blocked };
 }
