@@ -88,6 +88,20 @@ describe("client: background check, 15 s wait, auto refresh, Retry", () => {
     expect(field).toContain('"refresh-expired": "auto"');
     expect(field).toMatch(/useEffect\(\(\) => \{\s*if \(!siteKey\) return;/); // mounts on load, not on submit
   });
+  it("Managed mode: interaction-only widget just above the submit button, no timeout while the checkbox is visible", () => {
+    expect(field).toContain('appearance: "interaction-only"');
+    expect(field).toContain('"before-interactive-callback"');
+    expect(field).toContain('"after-interactive-callback"');
+    expect(field).toMatch(/if \(interactiveRef\.current\) \{ timer = window\.setTimeout\(check, 500\)/); // no give-up while the visitor is ticking the box
+    expect(form.indexOf("turnstile-slot")).toBeGreaterThan(form.indexOf('role="status"'));
+    expect(form.indexOf("turnstile-slot")).toBeLessThan(form.indexOf('type="submit"'));
+    expect(form).not.toContain('aria-hidden="true" />\n\n        <div role="alert"');
+  });
+  it("the privacy page names Cloudflare Turnstile and links the Turnstile Privacy Addendum", () => {
+    const privacy = readFileSync("app/privacy/page.tsx", "utf8");
+    expect(privacy).toContain("https://www.cloudflare.com/turnstile-privacy-policy/");
+    expect(privacy).toContain("Cloudflare Turnstile");
+  });
   it("a blocked script and a widget error are reported with their reason; one quiet retry first", () => {
     expect(field).toContain('reason: "script-failed"');
     expect(field).toContain('reason: "widget-error"');
