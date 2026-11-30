@@ -14,7 +14,7 @@ export type TurnstileFailure = { reason: "timeout" | "script-failed" | "not-load
 export type TurnstileOutcome = { token: string | null } | { failure: TurnstileFailure };
 
 /**
- * The invisible Cloudflare Turnstile check. It starts the moment the page mounts (so the token is usually ready long before the visitor finishes typing),
+ * The Cloudflare Turnstile check (Managed mode, rendered interaction-only: hidden for most visitors, the "Verify you are human" checkbox appears only when Cloudflare needs interaction). It starts the moment the page mounts (so the token is usually ready long before the visitor finishes typing),
  * renews itself before the token expires, and retries once by itself after a widget error. `getToken()` returns the token at once when it is ready,
  * otherwise waits up to TURNSTILE_WAIT_MS, then says why it could not get one (timeout, blocked script, widget error code) so the page can tell the
  * visitor what to do.
@@ -22,6 +22,9 @@ export type TurnstileOutcome = { token: string | null } | { failure: TurnstileFa
 export function useTurnstile(siteKey: string | null) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [ready, setReady] = useState(false);
+  const [interactive, setInteractive] = useState(false); // the "Verify you are human" checkbox is on screen
+  const interactiveRef = useRef(false);
+  const interactiveEndedAt = useRef(0);
   const widget = useRef<string | null>(null);
   const token = useRef<string | null>(null);
   const failure = useRef<TurnstileFailure | null>(null);
@@ -49,6 +52,8 @@ export function useTurnstile(siteKey: string | null) {
           refreshTimer.current = window.setTimeout(resetWidget, TURNSTILE_REFRESH_MS); // a fresh token before this one expires
           settle({ token: t });
         },
+        "before-interactive-callback": () => { interactiveRef.current = true; setInteractive(true); },
+        "after-interactive-callback": () => { interactiveRef.current = false; interactiveEndedAt.current = Date.now(); setInteractive(false); },
         "expired-callback": () => { token.current = null; setReady(false); },
         "timeout-callback": () => { failure.current = { reason: "timeout" }; resetWidget(); },
         "error-callback": (code: unknown) => {
@@ -83,24 +88,31 @@ export function useTurnstile(siteKey: string | null) {
     return new Promise((resolve) => {
       const started = Date.now();
       let done = false;
+      let timer = 0;
       const finish = (o: TurnstileOutcome) => { if (done) return; done = true; window.clearTimeout(timer); resolve(o); };
       waiting.current.push(finish);
       // A failure already on record (blocked script, an error before the submit): try once more now instead of waiting for nothing.
       if (failure.current && failure.current.reason !== "script-failed") resetWidget();
       else if (failure.current?.reason === "script-failed") return finish({ failure: failure.current });
-      const timer = window.setTimeout(() => {
+      // The wait is only for the non-interactive case: while the checkbox is on screen the visitor is doing the check, so no timeout
+      // runs; after they finish, the full wait starts again for the token to arrive.
+      const check = () => {
+        if (interactiveRef.current) { timer = window.setTimeout(check, 500); return; }
+        const sinceStart = Date.now() - Math.max(started, interactiveEndedAt.current);
+        if (sinceStart < maxMs) { timer = window.setTimeout(check, maxMs - sinceStart); return; }
         const waitedMs = Date.now() - started;
         const f = failure.current;
         finish({ failure: f ? { ...f, waitedMs } : { reason: window.turnstile ? "timeout" : "not-loaded", waitedMs } });
-      }, maxMs);
+      };
+      timer = window.setTimeout(check, maxMs);
     });
   }, [siteKey, resetWidget]);
 
   /** After a failed submit (or a Retry): the token is spent, get a fresh one. */
   const reset = useCallback(() => { failure.current = null; retried.current = false; resetWidget(); }, [resetWidget]);
 
-  /** A callback ref: put it on an empty <div> where the (invisible) widget should live. */
-  return { host: setHost, getToken, reset, isReady, ready };
+  /** A callback ref: put it on an empty <div> where the widget should live (just above the submit button). */
+  return { host: setHost, getToken, reset, isReady, ready, interactive };
 }
 
 /** Tell the server why the browser got no token, so a failed sign-up can be explained from the logs. Fire and forget; never throws. */

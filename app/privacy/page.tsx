@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalLayout
       title="Privacy Policy"
-      lastUpdated="November 18, 2026"
+      lastUpdated="November 30, 2026"
       intro="This Privacy Policy explains how Calvy (“we”, “us”, “our”) collects, uses, discloses, and safeguards your information when you use our appointment booking platform at calvy.io and related services (the “Service”). By using the Service, you agree to the practices described here."
     >
       <h2>1. Information We Collect</h2>
@@ -47,6 +47,7 @@ export default function PrivacyPolicyPage() {
         <li><strong>The business&apos;s own payment gateway</strong> — a business on a paid plan connects its own account with one of these providers, which then processes the customer&apos;s payment for that business&apos;s services: Razorpay, Cashfree, PhonePe, PayU, CCAvenue and Paytm in India, and Stripe and PayPal outside India, with more added over time. The business connects these accounts itself in its Calvy settings (or we integrate them for the business at its request). The payer&apos;s name, email, phone number and the amount are sent to that provider, which is responsible for the payment under its own terms and privacy policy. Calvy does not receive or hold the money, and keeps only the order reference, amount and status. A business&apos;s gateway keys are stored encrypted and are never shown again.</li>
         <li><strong>Meta (WhatsApp Business Platform)</strong> — delivers WhatsApp booking confirmations and reminders. It receives the recipient&apos;s phone number and the message text. Message charges on paid plans are billed by Meta to the business&apos;s own WhatsApp Business account.</li>
         <li><strong>Google</strong> — provides the optional &ldquo;Sign in with Google&rdquo; and, if a business adds one, the Google review link and map shown on its website.</li>
+        <li><strong>Cloudflare</strong> — provides our network protection and Cloudflare Turnstile, which checks that a sign-up is made by a person and not a bot. Turnstile may show a short &ldquo;Verify you are human&rdquo; check and receives technical information from your browser and device. See the <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">Cloudflare Turnstile Privacy Addendum</a>.</li>
         <li><strong>Resend</strong> — sends our email (verification, confirmations, reminders, receipts).</li>
         <li><strong>Vercel and Neon</strong> — host the application and its database.</li>
         <li><strong>Push services of your browser or phone maker</strong> — deliver phone alerts you have turned on.</li>

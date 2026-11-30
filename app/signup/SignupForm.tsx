@@ -27,7 +27,7 @@ function SignupAside() {
 
 /** Passwordless sign-up: name, business name, email, phone (required in India). No password and no email step: the owner is signed in at once. */
 export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | null }) {
-  const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile, isReady: turnstileReady } = useTurnstile(turnstileSiteKey);
+  const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile, isReady: turnstileReady, interactive: turnstileInteractive } = useTurnstile(turnstileSiteKey);
   const router = useRouter();
   const [form, setForm] = useState({ name: "", businessName: "", email: "", phone: "" });
   const [phoneRequired, setPhoneRequired] = useState(false);
@@ -137,7 +137,6 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
           <label htmlFor="signup-business" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Business name</label>
           <input id="signup-business" type="text" required autoComplete="organization" value={form.businessName} onChange={(e) => set("businessName", e.target.value)} placeholder="Glow Salon" className={inputClass} />
         </div>
-        <div ref={turnstileHost} aria-hidden="true" />
 
         <div role="alert">
           {error && (
@@ -148,6 +147,9 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
           )}
         </div>
         <div role="status" aria-live="polite" className="sr-only">{checking ? "Checking you're human…" : ""}</div>
+
+        <div ref={turnstileHost} data-testid="turnstile-slot" className={turnstileInteractive ? "flex justify-center min-h-[65px] max-w-full overflow-hidden" : undefined} />
+        {turnstileInteractive && <p className="text-xs text-[#6b6b80] text-center -mt-2">Tick the box to continue.</p>}
 
         <button type="submit" disabled={loading} className={primaryBtn}>{checking ? "Checking you're human…" : loading ? "Creating your account…" : "Get started"}</button>
       </form>
