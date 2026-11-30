@@ -9,7 +9,8 @@ import { prisma } from "@/lib/prisma";
  * here is thrown before anything is flushed. Static routes (/login, /dashboard, /api/..., /pricing ...) never reach this segment.
  */
 export const tenantExists = cache(async (slug: string): Promise<boolean> => {
-  const row = await prisma.business.findUnique({ where: { slug }, select: { id: true } });
+  // A business whose owner signed up through the bot-check fallback is not published until the owner verifies their email (a real 404 until then).
+  const row = await prisma.business.findFirst({ where: { slug, NOT: { owner: { botCheck: "fallback", emailVerified: null } } }, select: { id: true } });
   return !!row;
 });
 

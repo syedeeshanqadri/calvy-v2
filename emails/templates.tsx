@@ -516,6 +516,17 @@ export function OwnerAccountSetupEmail({ name, setupUrl }: { name: string; setup
   );
 }
 
+export function OwnerVerifyCodeEmail({ name, code }: { name: string; code: string }) {
+  return (
+    <EmailLayout preview={`Your Calvy verification code is ${code}`}>
+      <H>Your verification code</H>
+      <P>Hi {name.split(" ")[0]}, type this code on Calvy to verify your email and publish your site:</P>
+      <p style={{ fontSize: 32, fontWeight: 700, letterSpacing: 8, margin: "16px 0" }}>{code}</p>
+      <P>The code expires in 15 minutes. If you did not sign up, ignore this email.</P>
+    </EmailLayout>
+  );
+}
+
 export function PasswordResetEmail({ name, resetUrl }: { name: string; resetUrl: string }) {
   return (
     <EmailLayout preview="Reset your Calvy password">

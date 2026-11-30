@@ -19,7 +19,7 @@ describe("server: why a check failed ends up in the logs (no keys, no token)", (
   it("a refused token logs the error-codes, hostname, token-present flag and shows the right message", async () => {
     const r = await checkTurnstile("TOKEN-abc", "1.2.3.4", { fetcher: answer({ success: false, "error-codes": ["invalid-input-response"], hostname: "calvy.io" }) as never });
     expect(r).toMatchObject({ ok: false, reason: "failed", code: "challenge", errorCodes: ["invalid-input-response"], hostname: "calvy.io" });
-    expect(logger.warn).toHaveBeenCalledWith("[turnstile] siteverify refused the token", expect.objectContaining({ tokenPresent: true, errorCodes: ["invalid-input-response"], hostname: "calvy.io", remoteipSent: true, httpStatus: 200 }));
+    expect(logger.warn).toHaveBeenCalledWith("[turnstile] siteverify refused the token", expect.objectContaining({ proofPresent: true, errorCodes: ["invalid-input-response"], hostname: "calvy.io", remoteipSent: true, httpStatus: 200 }));
     expect(logged()).not.toContain(SECRET);
     expect(logged()).not.toContain("TOKEN-abc");
     expect(logged()).not.toContain("0x4SITEKEY");
@@ -34,18 +34,18 @@ describe("server: why a check failed ends up in the logs (no keys, no token)", (
 
   it("a hostname mismatch is visible in the log (hostname + error-codes)", async () => {
     await checkTurnstile("t", null, { fetcher: answer({ success: false, "error-codes": ["invalid-input-response"], hostname: "www.calvy.io" }) as never });
-    expect(logger.warn.mock.calls[0][1]).toMatchObject({ hostname: "www.calvy.io", tokenPresent: true });
+    expect(logger.warn.mock.calls[0][1]).toMatchObject({ hostname: "www.calvy.io", proofPresent: true });
   });
 
   it("success logs the hostname and passes", async () => {
     expect(await checkTurnstile("t", null, { fetcher: answer({ success: true, hostname: "calvy.io" }) as never })).toEqual({ ok: true });
-    expect(logger.info).toHaveBeenCalledWith("[turnstile] verified", { tokenPresent: true, hostname: "calvy.io" });
+    expect(logger.info).toHaveBeenCalledWith("[turnstile] verified", { proofPresent: true, hostname: "calvy.io" });
   });
 
-  it("no token: logs tokenPresent=false with what the browser reported, and picks the message from it", async () => {
+  it("no token: logs proofPresent=false with what the browser reported, and picks the message from it", async () => {
     const r = await checkTurnstile(undefined, "1.1.1.1", { client: { reason: "widget-error", code: "600010" } });
     expect(r).toMatchObject({ ok: false, reason: "missing-token", code: "challenge" });
-    expect(logger.warn).toHaveBeenCalledWith("[turnstile] sign-up refused: the browser sent no token", expect.objectContaining({ tokenPresent: false, client: { reason: "widget-error", code: "600010" }, shownAs: "challenge" }));
+    expect(logger.warn).toHaveBeenCalledWith("[turnstile] sign-up refused: the browser sent no token", expect.objectContaining({ proofPresent: false, client: { reason: "widget-error", code: "600010" }, shownAs: "challenge" }));
   });
 
   it("Cloudflare unreachable still fails open (unchanged)", async () => {
@@ -106,12 +106,11 @@ describe("client: background check, 15 s wait, auto refresh, Retry", () => {
     expect(field).toContain('reason: "script-failed"');
     expect(field).toContain('reason: "widget-error"');
     expect(field).toContain("retried.current");
-    expect(field).toContain("/api/client-errors/turnstile");
   });
   it("the form shows 'Checking you're human…' only while waiting, uses a distinct message and offers Retry", () => {
     expect(form).toContain("Checking you're human…");
     expect(form).toContain("if (!turnstileReady()) setChecking(true)");
-    expect(form).toContain("TURNSTILE_MESSAGES[failureCode({ client: outcome.failure })]");
+    expect(form).toContain("turnstileClient");
     expect(form).toMatch(/>Retry</);
     expect(form).toContain('data.code.startsWith("turnstile-")');
   });
@@ -120,22 +119,8 @@ describe("client: background check, 15 s wait, auto refresh, Retry", () => {
 describe("POST /api/signup answers with the specific message and code", () => {
   it("is wired to checkTurnstile and the message table", () => {
     const route = readFileSync("app/api/signup/route.ts", "utf8");
-    expect(route).toContain("checkTurnstile(turnstileToken, ip)");
+    expect(route).toContain("checkTurnstile(turnstileToken, ip, { client: turnstileClient })");
     expect(route).toContain("TURNSTILE_MESSAGES[bot.code]");
     expect(route).toContain("`turnstile-${bot.code}`");
-  });
-});
-
-describe("POST /api/client-errors/turnstile", () => {
-  vi.mock("@/lib/ratelimit", () => ({ rateLimit: vi.fn(async () => ({ ok: true, retryAfter: 0 })), clientIp: () => "9.9.9.9" }));
-  const post = async (body: unknown) => {
-    const { POST } = await import("@/app/api/client-errors/turnstile/route");
-    return POST(new (await import("next/server")).NextRequest("https://calvy.io/api/client-errors/turnstile", { method: "POST", headers: { "content-type": "application/json", "user-agent": "Brave/1.0" }, body: JSON.stringify(body) }));
-  };
-  it("logs the reason, code and the message it maps to; nothing else is accepted", async () => {
-    expect((await post({ reason: "widget-error", code: "600010", waitedMs: 8000, page: "signup" })).status).toBe(200);
-    expect(logger.warn).toHaveBeenCalledWith("[turnstile] the browser could not get a token", expect.objectContaining({ page: "signup", client: { reason: "widget-error", code: "600010", waitedMs: 8000 }, shownAs: "challenge", userAgent: "Brave/1.0" }));
-    expect((await post({ reason: "bogus", page: "signup" })).status).toBe(400);
-    expect((await post({ reason: "timeout", code: "not-a-code", page: "signup" })).status).toBe(400);
   });
 });

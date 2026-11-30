@@ -265,9 +265,9 @@ describe("customer unsubscribe", () => {
     expect(await enqueue(db, [EVENTS["booking.completed"]()!])).toHaveLength(1);
   });
 
-  it("transactional-only batches cost no extra queries", async () => {
+  it("transactional-only batches cost no extra queries beyond the one held-offline lookup (fallback sign-ups)", async () => {
     await enqueue(db, TRANSACTIONAL.map((n) => EVENTS[n]()!));
-    expect(fake.business.findMany).not.toHaveBeenCalled();
+    expect(fake.business.findMany.mock.calls.length).toBeLessThanOrEqual(1);
     expect(fake.notificationOptOut.findMany).not.toHaveBeenCalled();
   });
 

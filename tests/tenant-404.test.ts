@@ -1,35 +1,35 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
-const db = vi.hoisted(() => ({ business: { findUnique: vi.fn() } }));
+const db = vi.hoisted(() => ({ business: { findFirst: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 import TenantLayout from "@/app/[slug]/layout";
 
 // A tenant that does not exist must be a real 404 (not a streamed 200 "not found" page); real tenants are untouched.
 describe("tenant segment layout", () => {
-  beforeEach(() => db.business.findUnique.mockReset());
+  beforeEach(() => db.business.findFirst.mockReset());
   const render = (slug: string) => TenantLayout({ children: "CHILD" as never, params: Promise.resolve({ slug }) });
 
   it("a real slug renders its children (200)", async () => {
-    db.business.findUnique.mockResolvedValue({ id: "b1" });
+    db.business.findFirst.mockResolvedValue({ id: "b1" });
     expect(await render("alex-johnson-studio")).toBe("CHILD");
-    expect(db.business.findUnique).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio" }, select: { id: true } });
+    expect(db.business.findFirst).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio", NOT: { owner: { botCheck: "fallback", emailVerified: null } } }, select: { id: true } });
   });
 
   it("an unknown slug (path or rewritten subdomain) throws Next's not-found, which the server answers with HTTP 404 + noindex", async () => {
-    db.business.findUnique.mockResolvedValue(null);
+    db.business.findFirst.mockResolvedValue(null);
     await expect(render("audit-xyz-nope")).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
   it("junk that is not a business (favicon.ico, manifest.webmanifest) is a 404 too", async () => {
-    db.business.findUnique.mockResolvedValue(null);
+    db.business.findFirst.mockResolvedValue(null);
     for (const s of ["favicon.ico", "manifest.webmanifest", "wp-login.php"]) await expect(render(s)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
   it("a file-like slug (favicon.ico, apple-touch-icon.png) is a 404 without touching the database", async () => {
     for (const s of ["favicon.ico", "apple-touch-icon.png", "icon.png", "sitemap.xml.bak"]) await expect(render(s)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
-    expect(db.business.findUnique).not.toHaveBeenCalled();
+    expect(db.business.findFirst).not.toHaveBeenCalled();
   });
 
   it("the check is above the page's loading boundary (the layout owns it, loading.tsx does not)", () => {

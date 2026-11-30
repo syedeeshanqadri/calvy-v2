@@ -34,6 +34,15 @@ export const signupSchema = z.object({
   timezone,
   /** The invisible bot check's token (absent when the keys are not configured). */
   turnstileToken: z.string().max(4096).optional(),
+  /** What the browser reports when it got no token: sent with the sign-up so the server writes the one [turnstile] line and decides on the fallback. */
+  turnstileClient: z.object({
+    reason: z.enum(["timeout", "script-failed", "not-loaded", "widget-error"]),
+    code: z.string().regex(/^\d{3,8}$/).optional(),
+    waitedMs: z.number().int().min(0).max(120_000).optional(),
+  }).optional(),
+  /** Fallback-path signals: a hidden field (must stay empty) and the time in ms the form was open. */
+  hp_company_url: z.string().max(200).optional(),
+  formMs: z.number().int().min(0).max(86_400_000).optional(),
 }).superRefine((v, ctx) => {
   if (detectRegion(v.timezone) === "IN" && !v.phone) {
     ctx.addIssue({ code: "custom", path: ["phone"], message: "Please enter your phone number." });

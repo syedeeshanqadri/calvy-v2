@@ -10,6 +10,7 @@ import { parseBody } from "@/lib/validation/common";
 import { signupSchema } from "@/lib/validation/public";
 import { detectRegion, detectCountry, currencyFor } from "@/lib/onboarding";
 import { checkTurnstile, TURNSTILE_MESSAGES } from "@/lib/turnstile";
+import { BOT_CHECK_FALLBACK, BOT_CHECK_TURNSTILE, FALLBACK_LIMITS, emailDomain, fallbackFormRefusal } from "@/lib/botCheck";
 import { SIGNUP_DEVICE_COOKIE, signupDeviceCookieOptions, signupDeviceValue } from "@/lib/signupDevice";
 import { upsertSignupLead } from "@/lib/leads";
 import { signTicket } from "@/lib/signedTicket";
@@ -22,6 +23,19 @@ export const dynamic = 'force-dynamic';
  * straight into onboarding; the email stays unverified until they use a link (the "set your password" email sent when onboarding finishes, a sign-in
  * link, or Google). An invisible Turnstile check and the rate limit stand in front of it.
  */
+/** The fallback gates: hidden field + fill time, then the stricter limits (per address, per day, per email domain). Returns why it is refused, or null. */
+async function fallbackRefusal(p: { ip: string; email: string; honeypot?: string; formMs?: number }): Promise<"honeypot" | "too-fast" | "no-timing" | "rate-limited" | null> {
+  const form = fallbackFormRefusal({ honeypot: p.honeypot, formMs: p.formMs });
+  if (form) return form;
+  const L = FALLBACK_LIMITS;
+  const [a, b, c] = await Promise.all([
+    rateLimit(`signup-fallback:${p.ip}`, L.ip.limit, L.ip.windowMs),
+    rateLimit(`signup-fallback-day:${p.ip}`, L.ipDay.limit, L.ipDay.windowMs),
+    rateLimit(`signup-fallback-domain:${emailDomain(p.email)}`, L.domain.limit, L.domain.windowMs),
+  ]);
+  return a.ok && b.ok && c.ok ? null : "rate-limited";
+}
+
 async function POST_handler(req: NextRequest) {
   const ip = clientIp(req);
   const rl = await rateLimit(`signup:${ip}`, 5, 60_000);
@@ -34,9 +48,21 @@ async function POST_handler(req: NextRequest) {
 
   const parsed = await parseBody(req, signupSchema);
   if (!parsed.ok) return parsed.res;
-  const { name, businessName, email, phone, timezone, turnstileToken } = parsed.data;
-  const bot = await checkTurnstile(turnstileToken, ip);
-  if (!bot.ok) return NextResponse.json({ error: TURNSTILE_MESSAGES[bot.code], code: `turnstile-${bot.code}` }, { status: 400 });
+  const { name, businessName, email, phone, timezone, turnstileToken, turnstileClient, hp_company_url, formMs } = parsed.data;
+  const bot = await checkTurnstile(turnstileToken, ip, { client: turnstileClient });
+  let botCheck: string | null = bot.ok && !bot.skipped ? BOT_CHECK_TURNSTILE : null;
+  if (!bot.ok && bot.reason === "client-blocked") {
+    // The Turnstile script never ran in this browser (blocked): the fallback path, with its own gates. This is the attempt's one [turnstile] line.
+    const refusal = await fallbackRefusal({ ip, email, honeypot: hp_company_url, formMs });
+    if (refusal) {
+      logger.warn("[turnstile] fallback refused", { why: refusal, client: turnstileClient ?? null });
+      return NextResponse.json({ error: refusal === "rate-limited" ? "Too many sign-ups from this connection. Please try again later." : "We could not confirm you are not a robot. Please reload the page and try again.", code: "turnstile-fallback-refused" }, { status: refusal === "rate-limited" ? 429 : 400 });
+    }
+    logger.warn("[turnstile] fallback", { client: turnstileClient ?? null, domain: emailDomain(email) });
+    botCheck = BOT_CHECK_FALLBACK;
+  } else if (!bot.ok) {
+    return NextResponse.json({ error: TURNSTILE_MESSAGES[bot.code], code: `turnstile-${bot.code}` }, { status: 400 });
+  }
   const region = detectRegion(timezone);
   const country = detectCountry(timezone);
 
@@ -47,7 +73,7 @@ async function POST_handler(req: NextRequest) {
 
   // Came from a business's "Bookings by Calvy" link? The cookie (set by components/RefCapture) says which site; first touch wins.
   const referral = parseRefCookie(req.cookies.get("calvy_ref")?.value);
-  const user = await prisma.user.create({ data: { name, email, ...(referral ? { signupRef: referral.ref, signupSource: referral.source } : {}) } }); // no password yet, email not verified yet
+  const user = await prisma.user.create({ data: { name, email, ...(botCheck ? { botCheck } : {}), ...(referral ? { signupRef: referral.ref, signupSource: referral.source } : {}) } }); // no password yet, email not verified yet
   await createBusinessForUser({
     ownerId: user.id,
     ownerName: name,
