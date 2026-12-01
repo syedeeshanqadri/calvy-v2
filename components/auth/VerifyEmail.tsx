@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { MailWarning, X } from "lucide-react";
+import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
 
 /** False only when the session says the owner's email is unverified. Older sessions (no flag) and customers count as fine. */
 export function useEmailVerified(): boolean {
@@ -9,26 +10,11 @@ export function useEmailVerified(): boolean {
   return data?.user?.emailVerified !== false;
 }
 
-async function resend(): Promise<{ ok: boolean; message: string }> {
-  try {
-    const res = await fetch("/api/account/verify/resend", { method: "POST" });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok) return { ok: true, message: json.alreadyVerified ? "Your email is already verified. Reload the page." : "We sent a link to your email. Open it to verify." };
-    return { ok: false, message: json.error ?? "Could not send the email. Try again." };
-  } catch {
-    return { ok: false, message: "We could not reach the server. Try again." };
-  }
-}
-
-function ResendButton({ className }: { className?: string }) {
-  const [state, setState] = useState<{ busy: boolean; message: string; ok: boolean }>({ busy: false, message: "", ok: true });
-  async function go() { setState({ busy: true, message: "", ok: true }); const r = await resend(); setState({ busy: false, ...r }); }
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" onClick={go} disabled={state.busy} aria-busy={state.busy || undefined} className={className ?? "text-sm font-semibold underline underline-offset-2"}>{state.busy ? "Sending…" : "Resend verification email"}</button>
-      <span role="status" className={`text-xs ${state.ok ? "text-green-700" : "text-red-600"}`}>{state.message}</span>
-    </span>
-  );
+/** Signed-in owners verify with the same 6-digit code everywhere (no link, no navigation). After it, reload so the pages and gates see the verified flag. */
+function CodeVerify() {
+  const { data } = useSession();
+  const email = data?.user?.email ?? "your email";
+  return <VerifyCodeBox email={email} tone="amber" onVerified={() => window.setTimeout(() => window.location.reload(), 600)} />;
 }
 
 /** Inline, in place of a locked control: "Verify your email to continue" with a resend button. Not a redirect. */
@@ -36,8 +22,8 @@ export function VerifyEmailInline({ what }: { what?: string }) {
   return (
     <div role="status" data-testid="verify-inline" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
       <p className="font-semibold flex items-center gap-2"><MailWarning size={16} aria-hidden />Verify your email to continue</p>
-      <p className="mt-1 text-amber-800">{what ? `${what} needs a verified email address.` : "This needs a verified email address."} We emailed you a link when you signed up.</p>
-      <div className="mt-2"><ResendButton /></div>
+      <p className="mt-1 text-amber-800">{what ? `${what} needs a verified email address.` : "This needs a verified email address."} We will email you a 6-digit code.</p>
+      <div className="mt-2"><CodeVerify /></div>
     </div>
   );
 }
@@ -60,8 +46,8 @@ export function VerifyEmailBanner() {
     <div role="status" data-testid="verify-banner" className="flex items-start gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
       <MailWarning size={16} className="mt-0.5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
-        <span className="font-semibold">Verify your email.</span> <span>It keeps your account safe and unlocks payments, WhatsApp and exports.</span>{" "}
-        <ResendButton />
+        <span className="font-semibold">Verify your email.</span> <span>It keeps your account safe and unlocks payments, WhatsApp and exports.</span>
+        <div className="mt-2"><CodeVerify /></div>
       </div>
       <button type="button" onClick={dismiss} aria-label="Dismiss" className="shrink-0 min-h-11 min-w-11 -my-2 inline-flex items-center justify-center text-amber-700 hover:text-amber-900"><X size={16} aria-hidden /></button>
     </div>

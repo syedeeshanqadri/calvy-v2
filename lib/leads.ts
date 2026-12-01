@@ -39,8 +39,25 @@ export async function touchSignupLead(db: Db, user: { id: string; name: string; 
   });
 }
 
-/** Onboarding finished: the lead is converted, with the plan the owner picked. */
-export async function convertSignupLead(db: Db, user: { id: string; name: string; email: string }, plan: string | null, now = new Date()) {
+export type PlanOutcome = "converted_free" | "converted_paid" | "payment_abandoned";
+
+/**
+ * Pure: what onboarding's plan step came to. Free is converted_free. A paid plan picked but not (yet) active is payment_abandoned, the provisional
+ * value that stays if the owner never pays (closed the tab, cancelled, failed); it flips to converted_paid once the paid plan is active.
+ */
+export function planOutcomeFor(chosen: string | null | undefined, activePlan: string | null | undefined): PlanOutcome {
+  const paid = (p: string | null | undefined) => p === "professional" || p === "business";
+  if (paid(activePlan)) return "converted_paid";
+  return paid(chosen) ? "payment_abandoned" : "converted_free";
+}
+
+/** Onboarding finished: the lead is converted, with the plan the owner picked and what came of it. */
+export async function convertSignupLead(db: Db, user: { id: string; name: string; email: string }, plan: string | null, now = new Date(), outcome?: PlanOutcome) {
   const lead = await upsertSignupLead(db, user, { step: 7 }, now);
-  return db.lead.update({ where: { id: lead.id }, data: { status: "converted", convertedAt: lead.convertedAt ?? now, onboardingStep: 7, plan: plan ?? lead.plan, lastActivityAt: now } });
+  return db.lead.update({ where: { id: lead.id }, data: { status: "converted", convertedAt: lead.convertedAt ?? now, onboardingStep: 7, plan: plan ?? lead.plan, ...(outcome ? { planOutcome: outcome } : {}), lastActivityAt: now } });
+}
+
+/** A paid plan is active for this owner: the lead's outcome is converted_paid (idempotent; no-op for an owner with no lead). */
+export async function markLeadPaid(db: Db, userId: string, plan: string) {
+  await db.lead.updateMany({ where: { userId, NOT: { planOutcome: "converted_paid" } }, data: { planOutcome: "converted_paid", plan } });
 }

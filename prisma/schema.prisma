@@ -580,6 +580,8 @@ model Lead {
   lastReminderAt  DateTime?
   unsubscribedAt  DateTime?
   plan            String?
+  /// What came of the plan chosen in onboarding: converted_free | converted_paid | payment_abandoned (set when onboarding finishes; flips to converted_paid once a paid plan is active).
+  planOutcome     String?
   convertedAt     DateTime?
 
   @@index([status, createdAt])
