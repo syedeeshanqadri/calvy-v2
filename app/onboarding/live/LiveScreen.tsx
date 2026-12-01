@@ -68,7 +68,7 @@ export default function LiveScreen({ name, slug, paidPlanName }: { name: string;
 
           <div className="mt-6 space-y-2">
             <a href={`/${slug}`} target="_blank" rel="noreferrer" className={`${secondaryBtn} gap-1.5`}><ExternalLink size={14} aria-hidden />View my site</a>
-            <Link href="/dashboard" className={`${primaryBtn} block text-center leading-[2.75rem]`}>Go to dashboard</Link>
+            <Link href="/dashboard" className={`${primaryBtn} flex items-center justify-center`}>Go to dashboard</Link>
           </div>
         </div>
       </div>
