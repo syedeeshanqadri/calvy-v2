@@ -23,5 +23,8 @@ export default async function OnboardingLivePage() {
   const plan = normalizePlanId(b.plan);
   const paid = plan === "professional" || plan === "business";
   if (paid) await markLeadPaid(prisma, owner.user.id, plan).catch(() => undefined);
-  return <LiveScreen name={b.name} slug={b.slug} paidPlanName={paid ? planName(plan) : null} />;
+  // "Secure your account" is offered only while neither a password nor Google is set (and the email is verified, which is what makes the inline password safe).
+  const u = await prisma.user.findUnique({ where: { id: owner.user.id }, select: { password: true, googleId: true, emailVerified: true } });
+  const secure = !!u?.emailVerified && !u.password && !u.googleId;
+  return <LiveScreen name={b.name} slug={b.slug} paidPlanName={paid ? planName(plan) : null} secure={secure} />;
 }

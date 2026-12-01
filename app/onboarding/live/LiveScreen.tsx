@@ -7,11 +7,12 @@ import { Logo } from "@/components/ui/Logo";
 import { publicSiteUrl } from "@/lib/siteBase";
 import { ONBOARDING_UPGRADE_COOKIE } from "@/lib/onboardingUpgrade";
 import { secondaryBtn, primaryBtn } from "@/components/auth/AuthShell";
+import { SecureAccount } from "@/components/auth/SecureAccount";
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
 
 /** "You're live 🎉": the booking link (copy, Share, WhatsApp), a QR code to download, View my site, Go to dashboard, and a small "Pro active" line for paid owners. */
-export default function LiveScreen({ name, slug, paidPlanName }: { name: string; slug: string; paidPlanName: string | null }) {
+export default function LiveScreen({ name, slug, paidPlanName, secure = false }: { name: string; slug: string; paidPlanName: string | null; secure?: boolean }) {
   const siteUrl = publicSiteUrl(slug, ROOT_DOMAIN);
   const bookingUrl = siteUrl ? `${siteUrl}/book` : "";
   const [copied, setCopied] = useState(false);
@@ -65,6 +66,8 @@ export default function LiveScreen({ name, slug, paidPlanName }: { name: string;
               <a ref={dl} href={qr || undefined} download={`${slug}-booking-qr.png`} aria-disabled={!qr} className={`${secondaryBtn} gap-1.5 !px-3 ${qr ? "" : "pointer-events-none opacity-50"}`}><Download size={14} aria-hidden />Download PNG</a>
             </div>
           </div>
+
+          {secure && <div className="mt-5"><SecureAccount callbackUrl="/onboarding/live" /></div>}
 
           <div className="mt-6 space-y-2">
             <a href={`/${slug}`} target="_blank" rel="noreferrer" className={`${secondaryBtn} gap-1.5`}><ExternalLink size={14} aria-hidden />View my site</a>

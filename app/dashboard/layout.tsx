@@ -13,7 +13,10 @@ import { TermsProvider } from "@/components/providers/TermsProvider";
 import { VerifyEmailBanner } from "@/components/auth/VerifyEmail";
 import { VerifyCodeStep } from "@/components/auth/VerifyCodeStep";
 import { isHeldOffline } from "@/lib/botCheck";
+import { SecureAccountCard } from "@/components/auth/SecureAccount";
 
+const SECURE_CARD_DAYS = 7;
+const withinSecureWindow = (completedAt: Date) => Date.now() - completedAt.getTime() < SECURE_CARD_DAYS * 86_400_000;
 export const metadata: Metadata = { ...appManifestMetadata };
 
 export default async function DashboardRootLayout({ children }: { children: React.ReactNode }) {
@@ -24,6 +27,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   let bookingMode: string | undefined;
   let onboardingPending = false;
   let suspended = false;
+  let completedAt: Date | null = null;
 
   const access = await resolveAccess(session);
   if (session?.user?.businessId || (access && !access.isOwner)) {
@@ -35,6 +39,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       bookingMode = biz?.bookingMode;
       onboardingPending = !!biz && !biz.onboardingCompletedAt && !(access && !access.isOwner) && !session?.user?.viewAs;
       suspended = !!biz?.suspendedAt;
+      completedAt = biz?.onboardingCompletedAt ?? null;
     } catch {
       // DB cold-start — fall back to USD, page will still render
     }
@@ -57,12 +62,20 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     termsOverride = biz.termsOverride;
     bookingMode = biz.bookingMode;
     suspended = !!biz.suspendedAt;
+    completedAt = biz.onboardingCompletedAt;
   }
 
   // redirect() throws, so it stays outside the try/catch above. Team members never see the wizard.
   if (onboardingPending) redirect("/onboarding");
 
   const viewAs = session?.user?.viewAs;
+
+  // "Secure your account" card: for 7 days after onboarding, while the email is verified and neither a password nor Google is set. Optional and dismissible.
+  let secureCard = false;
+  if (!viewAs && completedAt && withinSecureWindow(completedAt) && session?.user?.id && session.user.kind !== "customer" && session.user.emailVerified !== false) {
+    const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true, googleId: true, emailVerified: true } }).catch(() => null);
+    secureCard = !!me?.emailVerified && !me.password && !me.googleId;
+  }
 
   // An owner who signed up through the bot-check fallback is held offline until the 6-digit email code is entered (the token flag is only a hint; the database decides).
   let heldEmail: string | null = null;
@@ -78,6 +91,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
             {heldEmail && <VerifyCodeStep email={heldEmail} />}
+            {secureCard && <SecureAccountCard />}
             {!viewAs && !heldEmail && <VerifyEmailBanner />}
             {suspended && !viewAs && (
               <div role="status" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm px-4 py-2 text-center">
