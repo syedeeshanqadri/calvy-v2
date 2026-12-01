@@ -10,24 +10,29 @@ import { billingGateway, intlBillingEnabled } from "@/lib/subscriptions/razorpay
 import { currentSubscription, reconcileSubscription } from "@/lib/subscriptions/service";
 import BillingClient, { type BillingData } from "./BillingClient";
 import { parsePlanParam } from "@/lib/planCopy";
+import { cookies } from "next/headers";
+import { inOnboardingUpgrade, ONBOARDING_UPGRADE_COOKIE } from "@/lib/onboardingUpgrade";
+import { markLeadPaid } from "@/lib/leads";
 
 export const dynamic = "force-dynamic";
 
 /** The owner's plan page: current plan, next bill, payment method, invoices, upgrade / downgrade / cancel. India: rupees via Cashfree. International: dollars via Razorpay (when switched on). */
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ subscription_id?: string; plan?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ subscription_id?: string; plan?: string; from?: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.businessId) redirect("/login");
   const businessId = session.user.businessId;
 
   // Back from Cashfree's authorisation page: ask Cashfree where it stands, so the plan activates even before the webhook arrives.
-  const { subscription_id: returned, plan: planParam } = await searchParams;
+  const { subscription_id: returned, plan: planParam, from } = await searchParams;
+  // The final step of onboarding (?from=onboarding, or the cookie the wizard set, because Cashfree returns without our query): the same checkout in an onboarding frame.
+  const onboardingMode = inOnboardingUpgrade(from, (await cookies()).get(ONBOARDING_UPGRADE_COOKIE)?.value);
   let returnState: string | null = null;
   if (returned && /^calvy_sub_/.test(returned)) {
     const owned = await prisma.subscription.findFirst({ where: { cashfreeSubscriptionId: returned, businessId }, select: { id: true } });
     if (owned) returnState = await reconcileSubscription(returned).catch(() => "pending");
   }
 
-  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { plan: true, planStatus: true, currency: true, planOverridePlan: true, planOverrideUntil: true } });
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { plan: true, planStatus: true, currency: true, planOverridePlan: true, planOverrideUntil: true, intendedPlan: true } });
   if (!business) redirect("/login");
   const sub = await currentSubscription(prisma, businessId);
   const invoices = await prisma.subscriptionInvoice.findMany({ where: { businessId }, orderBy: { issuedAt: "desc" }, take: 36 });
@@ -35,6 +40,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const above = plansAboveNoAfaLimit();
   const gateway = billingGateway(business);
   const priceList = REGION_PRICING[gateway === "RAZORPAY" ? "INTL" : "IN"];
+
+  const activePlan = normalizePlanId(business.plan);
+  const paidActive = activePlan === "professional" || activePlan === "business";
+  // A paid plan that is active is the lead's converted_paid, whichever way it got activated (return handler, confirm, webhook).
+  if (paidActive) await markLeadPaid(prisma, session.user.id, activePlan).catch(() => undefined);
+  const intended = parsePlanParam(planParam) ?? parsePlanParam(business.intendedPlan);
 
   const data: BillingData = {
     isIndia: gateway === "CASHFREE",
@@ -48,7 +59,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     planLabel: planName(normalizePlanId(business.plan)),
     override: overrideActive(business, now) ? { planLabel: planName(business.planOverridePlan ?? ""), until: business.planOverrideUntil?.toISOString() ?? null } : null,
     returnState,
-    preselectPlan: parsePlanParam(planParam),
+    preselectPlan: onboardingMode ? intended : parsePlanParam(planParam),
+    onboarding: onboardingMode ? { plan: intended, paid: paidActive } : null,
     subscription: sub && sub.state !== "PENDING" ? {
       state: sub.state, planId: sub.planId, planLabel: planName(sub.planId), interval: sub.interval, amountMinor: sub.amountMinor,
       periodEnd: sub.currentPeriodEnd?.toISOString() ?? null, method: sub.paymentMethodLabel,

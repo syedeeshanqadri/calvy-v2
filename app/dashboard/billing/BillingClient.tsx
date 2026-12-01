@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { formatCurrencyAmount } from "@/lib/currency";
 import { loadPaymentScript, notStarted } from "@/lib/loadPaymentScript";
+import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
+import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
+import { planName } from "@/lib/planCopy";
 
 type Interval = "MONTHLY" | "YEARLY";
 export interface BillingData {
@@ -27,6 +30,8 @@ export interface BillingData {
   plans: { id: "professional" | "business"; name: string; blurb: string; features: string[]; prices: Record<Interval, number> }[];
   invoices: { id: string; number: string; kind: string; issuedAt: string; amountMinor: number; planLabel: string; interval: string }[];
   extraAuthPlans: string[];
+  /** Set when Billing is the final step of onboarding: the plan the owner picked, and whether a paid plan is already active. */
+  onboarding: { plan: "professional" | "business" | null; paid: boolean } | null;
 }
 interface Quote { kind: string; grossMinor: number; creditMinor: number; couponMinor?: number; coupon?: { code: string; name: string } | null; couponError?: string | null; dueMinor: number; mandate: { needsExtraAuth: boolean; note: string | null } }
 
@@ -131,6 +136,96 @@ export default function BillingClient({ data }: { data: BillingData }) {
     } finally { setBusy(false); }
   }
 
+  const checkoutSection = pick && quote ? (
+      <section className={`${card} space-y-3`} aria-label="Checkout">
+        <h2 className="font-syne font-bold text-lg">{quote.kind === "downgrade" ? "Change at the end of your period" : "Checkout"}</h2>
+        <p className="text-sm">{data.plans.find((p) => p.id === pick.planId)?.name} · {pick.interval === "YEARLY" ? "yearly" : "monthly"}</p>
+        {quote.kind === "downgrade" ? (
+          <>
+            <p className="text-sm text-[#3d3d4d]">Your plan changes at the end of the period you already paid for. Until then you keep everything. Nothing is charged now.</p>
+            <button type="button" disabled={busy} onClick={() => change("downgrade", pick.planId, pick.interval)} className={`${btn} bg-[#0f0f1a] text-white`}>Schedule the change</button>
+          </>
+        ) : (
+          <>
+            <dl className="text-sm space-y-1">
+              <div className="flex justify-between"><dt>Plan price{intl ? "" : " (GST included)"}</dt><dd>{rs(quote.grossMinor)}</dd></div>
+              {quote.creditMinor > 0 && <div className="flex justify-between text-emerald-700"><dt>Credit for the unused part of your current plan</dt><dd>- {rs(quote.creditMinor)}</dd></div>}
+              {!!quote.couponMinor && <div className="flex justify-between text-emerald-700"><dt>Coupon {quote.coupon?.code} (−{rs(quote.couponMinor)})</dt><dd>- {rs(quote.couponMinor)}</dd></div>}
+              <div className="flex justify-between font-bold border-t border-[#e8e6e0] pt-1"><dt>Due now</dt><dd>{rs(quote.dueMinor)}</dd></div>
+            </dl>
+            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void openQuote(pick.planId, code.trim()); }}>
+              <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} placeholder="Coupon code" aria-label="Coupon code" className="h-10 rounded-xl border border-[#e8e6e0] px-3 text-sm uppercase" />
+              <button type="submit" disabled={busy || !code.trim()} className={`${btn} border border-[#e8e6e0]`}>Apply</button>
+              {quote.couponError && <span role="alert" className="text-xs text-red-700">{quote.couponError}</span>}
+            </form>
+            <p className="text-xs text-[#6b6b80]">Your plan starts now. A coupon takes money off the first payment only. After this, {rs(quote.grossMinor)} is charged every {pick.interval === "YEARLY" ? "year" : "month"} {intl ? "to your card" : "automatically"}. Cancel any time; you keep access to the end of the period.</p>
+            {!intl && <fieldset className="flex flex-wrap gap-2" aria-label="Payment method">
+              <button type="button" onClick={() => setMethod("upi_card")} aria-pressed={method === "upi_card"} className={`${btn} border ${method === "upi_card" ? "border-[#0f0f1a] bg-[#f6f5f1]" : "border-[#e8e6e0]"}`}>UPI Autopay or card</button>
+              <button type="button" onClick={() => setMethod("enach")} aria-pressed={method === "enach"} className={`${btn} border ${method === "enach" ? "border-[#0f0f1a] bg-[#f6f5f1]" : "border-[#e8e6e0]"}`}>Bank e-mandate</button>
+            </fieldset>}
+            {!intl && method === "enach" && <p className="text-xs text-[#6b6b80]">With a bank e-mandate nothing is taken while you set it up; the first payment is collected a day later.</p>}
+            {quote.mandate.note && <p className="text-xs rounded-lg bg-amber-50 text-amber-900 px-3 py-2">{quote.mandate.note}</p>}
+            <button type="button" disabled={busy} onClick={pay} className={`${btn} bg-[#0f0f1a] text-white`}>{busy ? "Opening…" : `Pay ${!intl && method === "enach" ? "later" : rs(quote.dueMinor)} and start`}</button>
+          </>
+        )}
+        <button type="button" onClick={() => { setPick(null); setQuote(null); setDeclined(true); }} className="text-sm underline text-[#6b6b80] ml-3">Cancel</button>
+      </section>
+  ) : null;
+  const ob = data.onboarding;
+  const [declined, setDeclined] = useState(false); // onboarding mode: the owner backed out of the checkout
+  const liveHref = "/onboarding/live";
+
+  if (ob) {
+    const activated = ob.paid || data.returnState === "activated";
+    const waiting = !activated && (data.returnState === "authorised" || data.returnState === "pending");
+    const failed = !activated && !waiting && (data.returnState === "failed" || declined);
+    const unavailable = !activated && !waiting && !failed && (!data.paymentsOn || (!data.isIndia && !data.intlOn));
+    const chosen = ob.plan ? planName(ob.plan) : "your plan";
+    const tryAgain = () => { setDeclined(false); setError(""); if (data.returnState) router.replace(`/dashboard/billing?plan=${ob.plan === "business" ? "business" : "pro"}&from=onboarding`); else if (ob.plan) void openQuote(ob.plan); };
+    const freeBtn = "block w-full min-h-11 text-sm text-[#6b6b80] hover:text-[#0f0f1a]";
+    return (
+      <OnboardingFrame title={activated ? `Welcome to ${data.planLabel} 🎉` : failed ? "Payment didn't go through" : unavailable ? "Plan payments" : `Final step: Activate ${chosen}`} back={activated || waiting ? undefined : { href: "/onboarding?step=plan", label: "Back to plans" }}>
+        <div className="space-y-4">
+          {activated && (
+            <>
+              <p role="status" data-testid="ob-success" className="text-sm rounded-xl bg-emerald-50 text-emerald-800 px-4 py-3">Your {data.planLabel} plan is active. Thank you! Your site is live.</p>
+              <a href={liveHref} className="block w-full min-h-11 rounded-xl bg-[#0f0f1a] text-white text-sm font-semibold text-center leading-[2.75rem]">Continue</a>
+            </>
+          )}
+          {waiting && (
+            <>
+              <p role="status" data-testid="ob-waiting" className="text-sm rounded-xl bg-sky-50 text-[#3d3d4d] px-4 py-3">{data.returnState === "authorised" ? "Payment method set up. Your first payment is being collected, and your plan switches on as soon as it clears." : "We are waiting for your bank to confirm. Your plan switches on as soon as it does."} You can carry on now.</p>
+              <a href={liveHref} className="block w-full min-h-11 rounded-xl bg-[#0f0f1a] text-white text-sm font-semibold text-center leading-[2.75rem]">Continue</a>
+            </>
+          )}
+          {failed && (
+            <>
+              <p role="alert" data-testid="ob-failed" className="text-sm rounded-xl bg-red-50 text-red-700 px-4 py-3">You have not been charged. You can try again, or carry on with Free and upgrade any time. Your site goes live either way.</p>
+              <button type="button" onClick={tryAgain} className="w-full min-h-11 rounded-xl bg-[#0f0f1a] text-white text-sm font-semibold">Try again</button>
+              <a href={liveHref} data-testid="ob-continue-free" className={`${freeBtn} text-center leading-[2.75rem]`}>Continue on Free for now</a>
+            </>
+          )}
+          {unavailable && (
+            <>
+              <p role="status" data-testid="ob-unavailable" className="text-sm rounded-xl bg-amber-50 text-amber-900 px-4 py-3">{PAYMENTS_BEING_SET_UP}</p>
+              <a href={liveHref} data-testid="ob-continue-free" className="block w-full min-h-11 rounded-xl bg-[#0f0f1a] text-white text-sm font-semibold text-center leading-[2.75rem]">Continue on Free for now</a>
+            </>
+          )}
+          {!activated && !waiting && !failed && !unavailable && (
+            <>
+              {error && <p role="alert" className="text-sm rounded-xl bg-red-50 text-red-700 px-3 py-2">{error}</p>}
+              <div role="group" aria-label="Billing period" className="flex gap-1 bg-[#f6f5f1] rounded-xl p-1 w-fit">
+                {(["MONTHLY", "YEARLY"] as const).map((i) => <button key={i} type="button" onClick={() => { setIntervalChoice(i); if (ob.plan) void openQuote(ob.plan); }} aria-pressed={interval === i} className={`h-9 px-3 rounded-lg text-sm font-semibold ${interval === i ? "bg-white shadow-sm" : "text-[#6b6b80]"}`}>{i === "MONTHLY" ? "Monthly" : "Yearly"}</button>)}
+              </div>
+              {checkoutSection ?? <p role="status" className="text-sm text-[#6b6b80]">{busy ? "Loading your price…" : "Loading checkout…"}</p>}
+              <a href={liveHref} data-testid="ob-continue-free" className={`${freeBtn} text-center leading-[2.75rem]`}>Continue on Free for now</a>
+            </>
+          )}
+        </div>
+      </OnboardingFrame>
+    );
+  }
+
   if (!data.isIndia && !data.intlOn) {
     return (
       <DashboardLayout title="Your plan" subtitle="Plan and billing">
@@ -201,41 +296,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
           </section>
         ) : <p className="text-sm rounded-xl bg-amber-50 text-amber-900 px-3 py-2">Plan payments are not switched on yet. Email support to change your plan.</p>}
 
-        {pick && quote && (
-          <section className={`${card} space-y-3`} aria-label="Checkout">
-            <h2 className="font-syne font-bold text-lg">{quote.kind === "downgrade" ? "Change at the end of your period" : "Checkout"}</h2>
-            <p className="text-sm">{data.plans.find((p) => p.id === pick.planId)?.name} · {pick.interval === "YEARLY" ? "yearly" : "monthly"}</p>
-            {quote.kind === "downgrade" ? (
-              <>
-                <p className="text-sm text-[#3d3d4d]">Your plan changes at the end of the period you already paid for. Until then you keep everything. Nothing is charged now.</p>
-                <button type="button" disabled={busy} onClick={() => change("downgrade", pick.planId, pick.interval)} className={`${btn} bg-[#0f0f1a] text-white`}>Schedule the change</button>
-              </>
-            ) : (
-              <>
-                <dl className="text-sm space-y-1">
-                  <div className="flex justify-between"><dt>Plan price{intl ? "" : " (GST included)"}</dt><dd>{rs(quote.grossMinor)}</dd></div>
-                  {quote.creditMinor > 0 && <div className="flex justify-between text-emerald-700"><dt>Credit for the unused part of your current plan</dt><dd>- {rs(quote.creditMinor)}</dd></div>}
-                  {!!quote.couponMinor && <div className="flex justify-between text-emerald-700"><dt>Coupon {quote.coupon?.code} (−{rs(quote.couponMinor)})</dt><dd>- {rs(quote.couponMinor)}</dd></div>}
-                  <div className="flex justify-between font-bold border-t border-[#e8e6e0] pt-1"><dt>Due now</dt><dd>{rs(quote.dueMinor)}</dd></div>
-                </dl>
-                <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void openQuote(pick.planId, code.trim()); }}>
-                  <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} placeholder="Coupon code" aria-label="Coupon code" className="h-10 rounded-xl border border-[#e8e6e0] px-3 text-sm uppercase" />
-                  <button type="submit" disabled={busy || !code.trim()} className={`${btn} border border-[#e8e6e0]`}>Apply</button>
-                  {quote.couponError && <span role="alert" className="text-xs text-red-700">{quote.couponError}</span>}
-                </form>
-                <p className="text-xs text-[#6b6b80]">Your plan starts now. A coupon takes money off the first payment only. After this, {rs(quote.grossMinor)} is charged every {pick.interval === "YEARLY" ? "year" : "month"} {intl ? "to your card" : "automatically"}. Cancel any time; you keep access to the end of the period.</p>
-                {!intl && <fieldset className="flex flex-wrap gap-2" aria-label="Payment method">
-                  <button type="button" onClick={() => setMethod("upi_card")} aria-pressed={method === "upi_card"} className={`${btn} border ${method === "upi_card" ? "border-[#0f0f1a] bg-[#f6f5f1]" : "border-[#e8e6e0]"}`}>UPI Autopay or card</button>
-                  <button type="button" onClick={() => setMethod("enach")} aria-pressed={method === "enach"} className={`${btn} border ${method === "enach" ? "border-[#0f0f1a] bg-[#f6f5f1]" : "border-[#e8e6e0]"}`}>Bank e-mandate</button>
-                </fieldset>}
-                {!intl && method === "enach" && <p className="text-xs text-[#6b6b80]">With a bank e-mandate nothing is taken while you set it up; the first payment is collected a day later.</p>}
-                {quote.mandate.note && <p className="text-xs rounded-lg bg-amber-50 text-amber-900 px-3 py-2">{quote.mandate.note}</p>}
-                <button type="button" disabled={busy} onClick={pay} className={`${btn} bg-[#0f0f1a] text-white`}>{busy ? "Opening…" : `Pay ${!intl && method === "enach" ? "later" : rs(quote.dueMinor)} and start`}</button>
-              </>
-            )}
-            <button type="button" onClick={() => { setPick(null); setQuote(null); }} className="text-sm underline text-[#6b6b80] ml-3">Cancel</button>
-          </section>
-        )}
+        {checkoutSection}
 
         <section className={card} aria-label="Invoices">
           <h2 className="font-syne font-bold text-lg mb-3">Invoices</h2>

@@ -35,9 +35,11 @@ test("sign-up with no email gate, onboarding, then a sign-in link verifies the a
   await next();
   await next(); // services
   await next(); // hours
-  await next(); // plan: Free
+  await page.getByRole("button", { name: "Continue free — upgrade anytime" }).click(); // plan: Free
+  await expect(page).toHaveURL(/\/onboarding\/live/, { timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: /You're live/ })).toBeVisible();
   await expect(page.getByText("Step 7 of 7")).toBeVisible();
-  await page.getByRole("button", { name: "Go to dashboard" }).click();
+  await page.getByRole("link", { name: "Go to dashboard" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
   expect((await page.request.get(`/${slug}`)).status()).toBe(200);
 

@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Check, ChevronLeft, Copy, ExternalLink, Plus, Share2, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, Plus, Trash2 } from "lucide-react";
+import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
+import { ONBOARDING_UPGRADE_COOKIE, ONBOARDING_UPGRADE_MAX_AGE_S, PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
 import { Logo } from "@/components/ui/Logo";
 import { PackPicker } from "@/components/packs/PackPicker";
 import { getPack } from "@/lib/packs";
@@ -25,7 +27,9 @@ type Svc = { id?: string; name: string; duration: number; price: number };
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const TITLES = ["What kind of business is it?", "The basics", "How do customers book?", "Your services", "Working hours", "Choose a plan", "You're live"];
+const TITLES = ["What kind of business is it?", "The basics", "How do customers book?", "Your services", "Working hours", "Choose your plan"];
+/** The wizard itself has six screens; the seventh, "You're live", is its own page (/onboarding/live) shown after the plan step. */
+const WIZARD_VIEWS = 6;
 
 function hoursFromState(json: string): Hours {
   if (!json || json === "{}") return HOURS_PRESETS[0].hours;
@@ -39,11 +43,14 @@ function hoursFromState(json: string): Hours {
   return out as Hours;
 }
 
-export default function OnboardingClient({ initial, ownerName }: { initial: WizardState; ownerName: string }) {
+export type PlanContext = { email: string; emailVerified: boolean; paymentsOn: boolean; intlOn: boolean };
+
+export default function OnboardingClient({ initial, ownerName, plans }: { initial: WizardState; ownerName: string; plans: PlanContext }) {
   const router = useRouter();
   const { update } = useSession();
   const [st, setSt] = useState<WizardState>(initial);
-  const [view, setView] = useState(Math.min(Math.max(initial.step, 1), STEPS.length));
+  const [view, setView] = useState(Math.min(Math.max(initial.step, 1), WIZARD_VIEWS)); // a saved step 7 (plan saved, not finished) reopens the plan step
+  const [verified, setVerified] = useState(plans.emailVerified);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -63,7 +70,6 @@ export default function OnboardingClient({ initial, ownerName }: { initial: Wiza
   const [services, setServices] = useState<Svc[]>(initial.services);
   const [hours, setHours] = useState<Hours>(() => hoursFromState(initial.availabilityJson));
   const [plan, setPlan] = useState(initial.intendedPlan);
-  const [copied, setCopied] = useState(false);
 
   const pack = getPack(packId);
   const svcN = pack.terms.service.plural.toLowerCase();
@@ -117,7 +123,6 @@ export default function OnboardingClient({ initial, ownerName }: { initial: Wiza
       if (name === "mode") data = { bookingMode: mode };
       if (name === "services") data = { services };
       if (name === "hours") data = { hours };
-      if (name === "plan") data = { plan };
     }
     const res = await send(name, skip ? { skip: true } : { data });
     if (!res) return;
@@ -126,32 +131,30 @@ export default function OnboardingClient({ initial, ownerName }: { initial: Wiza
     setView(view + 1);
   }
 
-  // Pro or Business: the business is created on Free; the owner then lands on the existing Billing page with that plan selected.
+  // The plan step. Free: finish and show "You're live". Pro or Business: verify the email here first (6-digit code, same screen), then hand over to the
+  // existing Billing checkout in its "final step" mode. If online plan payments are not switched on, say so and continue on Free.
   const upgradeTo = plan === "professional" || plan === "business" ? plan : null;
-  async function finish(dest?: string) {
+  const paymentsReady = plans.paymentsOn && (st.region === "IN" || plans.intlOn);
+  async function finish(dest: string, chosen: "free" | "professional" | "business") {
+    const saved = await send("plan", { data: { plan: chosen } });
+    if (!saved) return;
     setBusy(true); setError("");
     const r = await fetch("/api/onboarding/complete", { method: "POST" });
     if (!r.ok) { setBusy(false); setError("Could not finish. Try again."); return; }
-    await update(); // pick up the businessId in the session token
-    router.push(dest ?? (upgradeTo ? `/dashboard/billing?plan=${planQuery(upgradeTo)}` : "/dashboard"));
+    if (chosen !== "free" && dest.startsWith("/dashboard/billing")) document.cookie = `${ONBOARDING_UPGRADE_COOKIE}=1; Path=/; Max-Age=${ONBOARDING_UPGRADE_MAX_AGE_S}; SameSite=Lax`;
+    await update(); // pick up the businessId (and the verified flag) in the session token
+    router.push(dest);
     router.refresh();
   }
-
-  const siteUrl = publicSiteUrl(st.slug, ROOT_DOMAIN);
-  const bookingUrl = siteUrl ? `${siteUrl}/book` : "";
-  async function copy(text: string) {
-    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ }
-  }
-  async function share() {
-    if (navigator.share) { try { await navigator.share({ title: st.name, url: bookingUrl }); return; } catch { return; } }
-    copy(bookingUrl);
-  }
+  const continueFree = () => finish("/onboarding/live", "free");
+  const continuePaid = () => finish(`/dashboard/billing?plan=${planQuery(upgradeTo as "professional" | "business")}&from=onboarding`, upgradeTo as "professional" | "business");
+  const continueFreeForNow = () => finish("/onboarding/live", upgradeTo ?? "free"); // the chosen plan stays recorded, so the "Complete your upgrade" banner follows
 
   const pricing = getRegionPricing(st.region);
   const money = (n: number) => formatMoney(n, pricing);
   const canNext = view === 2 ? slugState.status !== "bad" && basics.name.trim().length > 0 && (country !== "IN" || basics.phone.trim().length > 0) : view === 4 ? services.length > 0 && services.every((s) => s.name.trim()) : true;
   const skippable = SKIPPABLE.has(STEPS[view - 1]);
-  const total = STEPS.length;
+  const total = STEPS.length; // 7: the last one is the /onboarding/live page
 
   return (
     <div className="min-h-dvh bg-[#0f0f1a] flex items-start sm:items-center justify-center px-4 safe-pt-4 safe-pb-4 py-6">
@@ -161,7 +164,7 @@ export default function OnboardingClient({ initial, ownerName }: { initial: Wiza
           <div className="mb-5">
             <div className="flex items-center justify-between text-xs text-[#6b6b80] mb-2">
               <span>Step {view} of {total}</span>
-              {view > 1 && view < total && (
+              {view > 1 && (
                 <button type="button" onClick={() => { setError(""); setView(view - 1); }} className="inline-flex items-center gap-1 min-h-11 px-2 -mr-2 hover:text-[#0f0f1a]">
                   <ChevronLeft size={14} aria-hidden /> Back
                 </button>
@@ -288,13 +291,13 @@ export default function OnboardingClient({ initial, ownerName }: { initial: Wiza
 
           {view === 6 && (
             <div className="mt-4 space-y-3">
-              <p className="text-sm text-[#6b6b80]">Every account starts free. {PRICING_NOTE}</p>
+              <p className="text-sm text-[#6b6b80]">{PRICING_NOTE}</p>
               <div role="radiogroup" aria-label="Plan" className="space-y-3">
                 {pricing.plans.map((p) => (
-                  <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} onClick={() => setPlan(p.id)}
+                  <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} onClick={() => { setPlan(p.id); setError(""); }}
                     className={`w-full text-left rounded-2xl border-2 p-4 transition-colors ${plan === p.id ? "border-[#0284c7] bg-sky-50/50" : "border-[#e8e6e0] hover:border-[#c9c6bd]"}`}>
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-syne font-bold text-[#0f0f1a]">{p.name}{plan === p.id && <span className="ml-2 text-[10px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Selected for you</span>}</span>
+                      <span className="font-syne font-bold text-[#0f0f1a]">{p.name}{plan === p.id && <span className="ml-2 text-[10px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Selected</span>}</span>
                       <span className="font-syne font-bold text-[#0f0f1a]">{money(p.monthly)}<span className="text-xs font-medium text-[#6b6b80]">{p.monthly === 0 ? " forever" : "/mo"}</span></span>
                     </div>
                     <ul className="mt-2 space-y-1">
@@ -305,41 +308,40 @@ export default function OnboardingClient({ initial, ownerName }: { initial: Wiza
                   </button>
                 ))}
               </div>
-              <p role="status" data-testid="plan-note" className="text-sm text-[#3d3d4d] bg-sky-50 rounded-xl px-4 py-3">{upgradeTo
-                ? `You will start on the Free plan and finish upgrading to ${planName(upgradeTo)} on the next screen. Nothing is charged until you confirm there.`
-                : "You are starting on the Free plan. No card needed; upgrade any time from Billing."}</p>
               <p className="text-xs text-[#6b6b80]">Prices shown for {st.region === "IN" ? "India" : "International"}.</p>
-            </div>
-          )}
 
-          {view === 7 && (
-            <div className="mt-4 space-y-4">
-              <p className="text-sm text-[#6b6b80]">{st.name} is ready to take bookings. Share your link with customers.</p>
-              <div className="rounded-2xl border border-[#e8e6e0] overflow-hidden">
-                <div className="px-3 py-2 bg-[#f8f7f4] text-xs text-[#6b6b80] truncate">{siteUrl}</div>
-                <iframe title={`Preview of ${st.name}`} src={`/${st.slug}`} className="w-full h-64 bg-white pointer-events-none" loading="lazy" />
-              </div>
-              <div className="rounded-xl bg-[#f8f7f4] px-3 py-3 text-sm break-all" data-testid="booking-link">{bookingUrl}</div>
-              <div className="grid grid-cols-3 gap-2">
-                <button type="button" onClick={() => copy(bookingUrl)} className={`${secondaryBtn} gap-1.5 !px-2`}><Copy size={14} aria-hidden />{copied ? "Copied" : "Copy"}</button>
-                <button type="button" onClick={share} className={`${secondaryBtn} gap-1.5 !px-2`}><Share2 size={14} aria-hidden />Share</button>
-                <a href={`/${st.slug}`} target="_blank" rel="noreferrer" className={`${secondaryBtn} gap-1.5 !px-2`}><ExternalLink size={14} aria-hidden />View</a>
-              </div>
+              {upgradeTo && !paymentsReady && (
+                <p role="status" data-testid="payments-setup" className="text-sm text-amber-900 bg-amber-50 rounded-xl px-4 py-3">{PAYMENTS_BEING_SET_UP}</p>
+              )}
+              {upgradeTo && paymentsReady && !verified && (
+                <div data-testid="verify-inline" className="rounded-xl border border-sky-200 bg-sky-50/60 px-4 py-3">
+                  <p className="text-sm font-semibold text-[#0f0f1a]">First, verify your email</p>
+                  <p className="text-sm text-[#3d3d4d] mt-0.5 mb-3">Paying for {planName(upgradeTo)} needs a verified email. We will send a 6-digit code to {plans.email}. Your setup stays right here.</p>
+                  <VerifyCodeBox email={plans.email} tone="plain" onVerified={() => setVerified(true)} />
+                </div>
+              )}
+              {upgradeTo && paymentsReady && verified && (
+                <p role="status" data-testid="plan-note" className="text-sm text-[#3d3d4d] bg-sky-50 rounded-xl px-4 py-3">Next you will see the {planName(upgradeTo)} checkout, with a coupon field. Nothing is charged until you confirm there. Your site goes live either way.</p>
+              )}
             </div>
           )}
 
           <div role="alert">{error && <p className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 mt-4">{error}</p>}</div>
 
           <div className="mt-6 space-y-2">
-            {view < total ? (
-              <button type="button" onClick={() => next(false)} disabled={busy || !canNext} className={primaryBtn}>{busy ? "Saving…" : view === total - 1 ? "Finish" : "Continue"}</button>
+            {view < WIZARD_VIEWS ? (
+              <button type="button" onClick={() => next(false)} disabled={busy || !canNext} className={primaryBtn}>{busy ? "Saving…" : "Continue"}</button>
+            ) : upgradeTo && paymentsReady ? (
+              <>
+                <button type="button" onClick={continuePaid} disabled={busy || !verified} className={primaryBtn}>{busy ? "Opening…" : `Continue to ${planName(upgradeTo)} checkout`}</button>
+                <button type="button" onClick={continueFree} disabled={busy} data-testid="continue-free" className={`${secondaryBtn} w-full`}>Continue free — upgrade anytime</button>
+              </>
+            ) : upgradeTo ? (
+              <button type="button" onClick={continueFreeForNow} disabled={busy} data-testid="continue-free" className={primaryBtn}>{busy ? "Opening…" : "Continue on Free for now"}</button>
             ) : (
-              <button type="button" onClick={() => finish()} disabled={busy} className={primaryBtn}>{busy ? "Opening…" : upgradeTo ? `Continue to upgrade to ${planName(upgradeTo)}` : "Go to dashboard"}</button>
+              <button type="button" onClick={continueFree} disabled={busy} data-testid="continue-free" className={primaryBtn}>{busy ? "Opening…" : "Continue free — upgrade anytime"}</button>
             )}
-            {view === total && upgradeTo && (
-              <button type="button" onClick={() => finish("/dashboard")} disabled={busy} className="block w-full min-h-11 text-sm text-[#6b6b80] hover:text-[#0f0f1a]">Go to dashboard for now</button>
-            )}
-            {view < total && skippable && (
+            {view < WIZARD_VIEWS && skippable && (
               <button type="button" onClick={() => next(true)} disabled={busy} className="block w-full min-h-11 text-sm text-[#6b6b80] hover:text-[#0f0f1a]">Skip for now</button>
             )}
           </div>
