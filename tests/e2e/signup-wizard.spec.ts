@@ -109,8 +109,10 @@ test("sign-up, onboarding, Pro, inline 6-digit code, then Billing in onboarding 
   const { devCode } = await (await sent).json();
   test.skip(!devCode, "start the server with AUTH_TEST_RETURN_TOKEN=1 to read the emailed code");
   await box.getByLabel("6-digit code").fill(devCode);
+  const checked = page.waitForResponse((r) => r.url().includes("/api/account/verify/code") && r.request().method() === "PUT");
   await box.getByRole("button", { name: "Verify" }).click();
-  await expect(page.getByTestId("verify-done")).toBeVisible();
+  expect((await checked).status()).toBe(200);
+  await expect(box).toHaveCount(0); // verified: the inline box gives way to the checkout note (its "Email verified." line is only a flash)
   await expect(page).toHaveURL(/\/onboarding/);
   await expect(page.getByTestId("plan-note")).toBeVisible();
 
