@@ -164,6 +164,26 @@ jobs:
       - name: Smoke tests
         run: npm run test:e2e:smoke
 
+      # The sign-up wizard (tests/e2e/signup-wizard.spec.ts) needs two server switches the tests above must not have:
+      # AUTH_TEST_RETURN_TOKEN=1 (the responses carry the emailed sign-in token / 6-digit code; lib/auth-http.ts allows it in a production
+      # build only inside GitHub Actions, never on a deployment) and FEATURE_ONLINE_PAYMENTS=1 (the Pro checkout path; the Cashfree
+      # checkout is stubbed in the spec, and with no Cashfree keys the INR booking smokes above would refuse bookings). So: same build,
+      # restarted with both, then only that spec.
+      - name: Restart the app for the sign-up wizard
+        if: ${{ !cancelled() }}
+        run: |
+          pkill -f "next start" || true
+          pkill -f "next-server" || true
+          npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
+          AUTH_TEST_RETURN_TOKEN=1 FEATURE_ONLINE_PAYMENTS=1 npm start > server-wizard.log 2>&1 &
+          npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
+
+      - name: Sign-up wizard tests
+        if: ${{ !cancelled() }}
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-wizard
+        run: npm run test:e2e:wizard -- --output=test-results-wizard
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -171,8 +191,11 @@ jobs:
           name: playwright-report
           path: |
             playwright-report/
+            playwright-report-wizard/
             test-results/
+            test-results-wizard/
             server.log
+            server-wizard.log
           retention-days: 7
 
   # Build-only: a broken Dockerfile (the self-hosted Coolify image) fails the PR. Nothing is pushed to any registry.

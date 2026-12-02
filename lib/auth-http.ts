@@ -34,12 +34,16 @@ export function tooManyRequests(retryAfter: number) {
 }
 
 /**
- * Test-only hook: when AUTH_TEST_RETURN_TOKEN=1 and NODE_ENV is not
- * "production", the auth routes add the raw token to their JSON response so
- * end-to-end checks can run without a mailbox. Never active in production.
+ * Test-only hook: when AUTH_TEST_RETURN_TOKEN=1, the auth routes add the raw
+ * token (or 6-digit code) to their JSON response so end-to-end checks can run
+ * without a mailbox. Active in development, and in a production build only
+ * inside GitHub Actions (the CI smoke job runs `npm start` against a throwaway
+ * Postgres). Never on Vercel, and no deployment sets AUTH_TEST_RETURN_TOKEN.
  */
-export function testTokenHookEnabled(): boolean {
-  return process.env.AUTH_TEST_RETURN_TOKEN === "1" && process.env.NODE_ENV !== "production";
+export function testTokenHookEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  if (env.AUTH_TEST_RETURN_TOKEN !== "1") return false;
+  if (env.NODE_ENV !== "production") return true;
+  return env.GITHUB_ACTIONS === "true" && !env.VERCEL && !env.VERCEL_ENV;
 }
 
 export function appBaseUrl(req: Request): string {
