@@ -1,6 +1,7 @@
 import { cache, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { isHeldOffline } from "@/lib/botCheck";
 
 /**
  * Unknown business -> a real HTTP 404 (with the not-found page's noindex), on a subdomain (slug.calvy.io, rewritten to /slug by proxy.ts) and on a path
@@ -10,8 +11,10 @@ import { prisma } from "@/lib/prisma";
  */
 export const tenantExists = cache(async (slug: string): Promise<boolean> => {
   // A business whose owner signed up through the bot-check fallback is not published until the owner verifies their email (a real 404 until then).
-  const row = await prisma.business.findFirst({ where: { slug, NOT: { owner: { botCheck: "fallback", emailVerified: null } } }, select: { id: true } });
-  return !!row;
+  // Decided in code, not with a NOT filter: NOT { botCheck: "fallback", ... } is NULL in SQL for an owner whose botCheck is NULL, which hid every
+  // unverified owner without a bot-check mark (Google, older accounts, sign-ups without Turnstile keys) behind a 404.
+  const row = await prisma.business.findUnique({ where: { slug }, select: { owner: { select: { botCheck: true, emailVerified: true } } } });
+  return !!row && !isHeldOffline(row.owner);
 });
 
 export default async function TenantLayout(props: { children: ReactNode; params: Promise<{ slug: string }> }) {

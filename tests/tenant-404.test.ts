@@ -1,35 +1,46 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
-const db = vi.hoisted(() => ({ business: { findFirst: vi.fn() } }));
+const db = vi.hoisted(() => ({ business: { findUnique: vi.fn() } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 import TenantLayout from "@/app/[slug]/layout";
 
 // A tenant that does not exist must be a real 404 (not a streamed 200 "not found" page); real tenants are untouched.
 describe("tenant segment layout", () => {
-  beforeEach(() => db.business.findFirst.mockReset());
+  beforeEach(() => db.business.findUnique.mockReset());
   const render = (slug: string) => TenantLayout({ children: "CHILD" as never, params: Promise.resolve({ slug }) });
 
   it("a real slug renders its children (200)", async () => {
-    db.business.findFirst.mockResolvedValue({ id: "b1" });
+    db.business.findUnique.mockResolvedValue({ owner: { botCheck: "turnstile", emailVerified: null } });
     expect(await render("alex-johnson-studio")).toBe("CHILD");
-    expect(db.business.findFirst).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio", NOT: { owner: { botCheck: "fallback", emailVerified: null } } }, select: { id: true } });
+    expect(db.business.findUnique).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio" }, select: { owner: { select: { botCheck: true, emailVerified: true } } } });
+  });
+
+  // Regression: the old NOT { owner: { botCheck: "fallback", emailVerified: null } } filter is NULL in SQL when botCheck is NULL, so every
+  // unverified owner without a bot-check mark (Google, older accounts, sign-ups without Turnstile keys) got a 404 site.
+  it("an unverified owner with no bot-check mark is live; only a fallback sign-up waits for verification", async () => {
+    db.business.findUnique.mockResolvedValue({ owner: { botCheck: null, emailVerified: null } });
+    expect(await render("new-owner")).toBe("CHILD");
+    db.business.findUnique.mockResolvedValue({ owner: { botCheck: "fallback", emailVerified: new Date() } });
+    expect(await render("verified-fallback")).toBe("CHILD");
+    db.business.findUnique.mockResolvedValue({ owner: { botCheck: "fallback", emailVerified: null } });
+    await expect(render("held-fallback")).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
   it("an unknown slug (path or rewritten subdomain) throws Next's not-found, which the server answers with HTTP 404 + noindex", async () => {
-    db.business.findFirst.mockResolvedValue(null);
+    db.business.findUnique.mockResolvedValue(null);
     await expect(render("audit-xyz-nope")).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
   it("junk that is not a business (favicon.ico, manifest.webmanifest) is a 404 too", async () => {
-    db.business.findFirst.mockResolvedValue(null);
+    db.business.findUnique.mockResolvedValue(null);
     for (const s of ["favicon.ico", "manifest.webmanifest", "wp-login.php"]) await expect(render(s)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
   it("a file-like slug (favicon.ico, apple-touch-icon.png) is a 404 without touching the database", async () => {
     for (const s of ["favicon.ico", "apple-touch-icon.png", "icon.png", "sitemap.xml.bak"]) await expect(render(s)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
-    expect(db.business.findFirst).not.toHaveBeenCalled();
+    expect(db.business.findUnique).not.toHaveBeenCalled();
   });
 
   it("the check is above the page's loading boundary (the layout owns it, loading.tsx does not)", () => {

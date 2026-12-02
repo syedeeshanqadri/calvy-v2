@@ -9,6 +9,7 @@ import { notify } from "@/lib/notifications/enqueue";
 import { ownerVerifyCodeEmail } from "@/lib/notifications/events";
 import { issueCode, consumeCode, codeIsWellFormed } from "@/lib/emailCode";
 import { logger } from "@/lib/logger";
+import { testTokenHookEnabled } from "@/lib/auth-http";
 import { parseBody } from "@/lib/validation/common";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ async function POST_handler() {
     logger.error("[verify] code email not queued", { err });
     return NextResponse.json({ error: "Could not send the email. Try again." }, { status: 502 });
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, ...(testTokenHookEnabled() ? { devCode: code } : {}) });
 }
 
 const MESSAGES = {
