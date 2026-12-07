@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { MailWarning, X } from "lucide-react";
 import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
+import { UNVERIFIED_BANNER_LINE } from "@/lib/publicSite";
 
 /** False only when the session says the owner's email is unverified. Older sessions (no flag) and customers count as fine. */
 export function useEmailVerified(): boolean {
@@ -46,7 +47,7 @@ export function VerifyEmailBanner() {
     <div role="status" data-testid="verify-banner" className="flex items-start gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
       <MailWarning size={16} className="mt-0.5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
-        <span className="font-semibold">Verify your email.</span> <span>It keeps your account safe and unlocks payments, WhatsApp and exports.</span>
+        <span className="font-semibold">{UNVERIFIED_BANNER_LINE}.</span>
         <div className="mt-2"><CodeVerify /></div>
       </div>
       <button type="button" onClick={dismiss} aria-label="Dismiss" className="shrink-0 min-h-11 min-w-11 -my-2 inline-flex items-center justify-center text-amber-700 hover:text-amber-900"><X size={16} aria-hidden /></button>

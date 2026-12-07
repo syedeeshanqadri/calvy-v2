@@ -26,7 +26,7 @@ const biz = (slug: string, owner: { botCheck: string | null; emailVerified: Date
 beforeEach(() => { vi.clearAllMocks(); db.post.findMany.mockResolvedValue([]); });
 
 describe("readSitemapData: only public sites with services", () => {
-  it("lists live sites; leaves out held (fallback, unverified), unpublished (onboarding not finished) and suspended ones", async () => {
+  it("lists indexable sites only; leaves out unverified owners, held, unpublished and suspended ones", async () => {
     db.business.findMany.mockResolvedValue([
       biz("live-one", { botCheck: "turnstile", emailVerified: null }),
       biz("no-mark", { botCheck: null, emailVerified: null }),
@@ -36,7 +36,8 @@ describe("readSitemapData: only public sites with services", () => {
       biz("setup-pending", { botCheck: "turnstile", emailVerified: at }, null, null),
     ]);
     const d = await readSitemapData();
-    expect(d.businesses.map((b) => b.slug)).toEqual(["live-one", "no-mark", "verified-fallback"]);
+    // Live but the owner's email is not verified ("live-one", "no-mark"): visible, but not listed until verified (lib/publicSite.ts isIndexable).
+    expect(d.businesses.map((b) => b.slug)).toEqual(["verified-fallback"]);
     expect(d.businesses[0].updatedAt).toBe("2026-12-01T10:00:00.000Z");
     expect(db.business.findMany.mock.calls[0][0].where).toEqual({ services: { some: { isActive: true } } });
   });

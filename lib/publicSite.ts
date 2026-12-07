@@ -60,3 +60,18 @@ export function pendingLinkNote(state: PublicSiteState): string {
   if (state === "suspended") return "not public while the account is suspended";
   return "";
 }
+
+/**
+ * Search visibility, on top of "live" (who can see the site does not change): a live site is indexed only once its owner's email is verified.
+ * Until then it is served with noindex (meta + X-Robots-Tag) and left out of the sitemap. Verifying (code, link, Google) makes it indexable;
+ * every verify path calls announceSiteLiveIfReady, which refreshes the sitemap.
+ */
+export const isIndexable = (b: PublicSiteInput): boolean => isPubliclyLive(b) && !!b.owner?.emailVerified;
+
+/** Live but not indexable yet: the one case that gets noindex while visitors still see the site. */
+export const liveButHiddenFromSearch = (b: PublicSiteInput): boolean => isPubliclyLive(b) && !isIndexable(b);
+
+/** The dashboard banner for an owner whose email is not verified yet. */
+export const UNVERIFIED_BANNER_LINE = "Verify your email to appear on Google and unlock payments & WhatsApp";
+
+export const NOINDEX = "noindex, nofollow";

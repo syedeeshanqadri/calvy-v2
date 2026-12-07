@@ -2,7 +2,8 @@ import { cache, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/requestCache";
-import { PUBLIC_SITE_SELECT, publicSiteState, visitorOutcome } from "@/lib/publicSite";
+import type { Metadata } from "next";
+import { PUBLIC_SITE_SELECT, liveButHiddenFromSearch, publicSiteState, visitorOutcome } from "@/lib/publicSite";
 import { PreviewBar } from "./PreviewBar";
 
 /**
@@ -14,6 +15,14 @@ import { PreviewBar } from "./PreviewBar";
 export const tenantRow = cache(async (slug: string) =>
   prisma.business.findUnique({ where: { slug }, select: { ownerId: true, ...PUBLIC_SITE_SELECT } }));
 
+
+/** A live site whose owner has not verified their email is visible but not indexed (lib/publicSite.ts isIndexable); proxy.ts adds X-Robots-Tag. */
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await props.params;
+  if (slug.includes(".")) return {};
+  const row = await tenantRow(slug).catch(() => null);
+  return row && liveButHiddenFromSearch(row) ? { robots: { index: false, follow: false } } : {};
+}
 
 /** The signed-in owner of a site that is not public yet sees it, with a preview bar, instead of the 404. Nobody else does (not team members, not customers). */
 async function ownerPreview(ownerId: string): Promise<boolean> {
