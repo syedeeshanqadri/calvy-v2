@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin/auth";
 import { businessFilterSchema, listBusinesses } from "@/lib/admin/businesses";
 import { PACK_IDS } from "@/lib/packs/types";
+import { SITE_STATE_FILTERS } from "@/lib/admin/siteStatus";
+import { OwnerVerifiedBadge, SiteStatusBadge } from "@/components/admin/SiteStatusBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +35,7 @@ export default async function AdminBusinessesPage(props: { searchParams: Promise
         <select name="pack" defaultValue={f.pack ?? ""} className={field} aria-label="Business type"><option value="">Any type</option>{PACK_IDS.map((p) => <option key={p} value={p}>{p}</option>)}</select>
         <select name="region" defaultValue={f.region ?? ""} className={field} aria-label="Region"><option value="">Any region</option><option value="IN">India</option><option value="INTL">International</option></select>
         <select name="plan" defaultValue={f.plan ?? ""} className={field} aria-label="Plan"><option value="">Any plan</option><option value="free">free</option><option value="professional">professional</option><option value="business">business</option></select>
-        <select name="status" defaultValue={f.status ?? ""} className={field} aria-label="Status"><option value="">Any status</option><option value="active">Active (booked in 30 days)</option><option value="dormant">Dormant</option><option value="suspended">Suspended</option></select>
+        <select name="status" defaultValue={f.status ?? ""} className={field} aria-label="Status"><option value="">Any status</option><optgroup label="Public site">{SITE_STATE_FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</optgroup><optgroup label="Activity"><option value="active">Active (booked in 30 days)</option><option value="dormant">Dormant</option></optgroup></select>
         <label className="text-xs text-[#6b6b80]">Signed up from<input type="date" name="from" defaultValue={f.from} className={`${field} block`} /></label>
         <label className="text-xs text-[#6b6b80]">to<input type="date" name="to" defaultValue={f.to} className={`${field} block`} /></label>
         <button type="submit" className="h-10 px-4 rounded-xl border border-[#e8e6e0] bg-white text-sm font-semibold">Filter</button>
@@ -46,11 +48,11 @@ export default async function AdminBusinessesPage(props: { searchParams: Promise
             {rows.map((b) => (
               <tr key={b.id} className="border-t border-[#f0ede8] hover:bg-[#fafaf8]">
                 <td className="px-4 py-3 max-w-[260px]"><Link href={`/admin/businesses/${b.id}`} title={b.name} className="block truncate font-semibold hover:underline">{b.name}</Link><div className="text-xs text-[#6b6b80]">{b.slug}</div></td>
-                <td className="px-4 py-3 text-[#6b6b80]">{b.owner.email}{b.owner.ownershipTransferredAt && <span data-testid="ownership-badge" title={`Taken over by a verified sign-in on ${b.owner.ownershipTransferredAt.toISOString().slice(0, 10)}; the account already had bookings. Review.`} className="ml-2 inline-block rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-semibold align-middle">Ownership transferred</span>}</td>
+                <td className="px-4 py-3 text-[#6b6b80]">{b.owner.email}<OwnerVerifiedBadge verified={!!b.owner.emailVerified} />{b.owner.ownershipTransferredAt && <span data-testid="ownership-badge" title={`Taken over by a verified sign-in on ${b.owner.ownershipTransferredAt.toISOString().slice(0, 10)}; the account already had bookings. Review.`} className="ml-2 inline-block rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-semibold align-middle">Ownership transferred</span>}</td>
                 <td className="px-4 py-3">{b.packId}</td>
                 <td className="px-4 py-3">{b.region}</td>
                 <td className="px-4 py-3">{b.plan}{b.planOverridePlan ? <span className="ml-1 text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">override</span> : null}</td>
-                <td className="px-4 py-3">{b.suspendedAt ? <span className="text-red-700 font-semibold">Suspended</span> : b.onboardingCompletedAt ? "Live" : "Setting up"}</td>
+                <td className="px-4 py-3"><SiteStatusBadge business={b} /></td>
                 <td className="px-4 py-3">{b._count.appointments}</td>
                 <td className="px-4 py-3 text-[#6b6b80]">{b.createdAt.toISOString().slice(0, 10)}</td>
                 <TruncCell max={160} className="text-[#6b6b80]" text={b.owner.signupRef ? `${b.owner.signupRef} (${b.owner.signupSource ?? "?"})` : ""} />

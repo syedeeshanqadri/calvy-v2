@@ -6,6 +6,7 @@ import { getEffectiveLimits } from "@/lib/getFeatures";
 import { isFeatureEnabled } from "@/lib/flags";
 import { formatCurrencyAmount } from "@/lib/currency";
 import { BusinessActions } from "./BusinessActions";
+import { OwnerVerifiedBadge, SiteStatusBadge } from "@/components/admin/SiteStatusBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ export default async function AdminBusinessPage(props: { params: Promise<{ id: s
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <Link href="/admin/businesses" className="text-xs text-[#6b6b80] hover:underline">← Businesses</Link>
-          <h1 className="font-syne font-bold text-2xl mt-1">{b.name} {b.suspendedAt && <span className="ml-2 text-xs font-bold bg-red-100 text-red-700 px-2 py-1 rounded-full align-middle">Suspended</span>}</h1>
+          <h1 className="font-syne font-bold text-2xl mt-1">{b.name} <SiteStatusBadge business={{ ...b, owner: d.owner }} /></h1>
           <p className="text-sm text-[#6b6b80]">{b.slug} · {b.packId} · {b.region} · signed up {ymd(b.createdAt).slice(0, 10)}</p>
         </div>
       </div>
@@ -41,7 +42,7 @@ export default async function AdminBusinessPage(props: { params: Promise<{ id: s
       <div className="grid lg:grid-cols-2 gap-6">
         <Section title="Profile">
           <dl>
-            <Row k="Owner" v={`${d.owner.name} · ${d.owner.email}${d.owner.emailVerified ? "" : " (not verified)"}${d.owner.ownershipTransferredAt ? ` · OWNERSHIP TRANSFERRED ${d.owner.ownershipTransferredAt.toISOString().slice(0, 10)} (taken over by a verified sign-in; review)` : ""}`} />
+            <Row k="Owner" v={<>{d.owner.name} · {d.owner.email}<OwnerVerifiedBadge verified={!!d.owner.emailVerified} />{d.owner.ownershipTransferredAt ? ` · OWNERSHIP TRANSFERRED ${d.owner.ownershipTransferredAt.toISOString().slice(0, 10)} (taken over by a verified sign-in; review)` : ""}</>} />
             <Row k="Phone" v={b.phone ?? "—"} /><Row k="Business email" v={b.email ?? "—"} /><Row k="Address" v={b.address ?? "—"} /><Row k="Website" v={b.website ?? "—"} />
             <Row k="Currency · timezone" v={`${b.currency} · ${b.timezone}`} /><Row k="Booking mode" v={b.bookingMode} />
             <Row k="Setup" v={b.onboardingCompletedAt ? "Complete" : `Wizard step ${b.onboardingStep}`} />
