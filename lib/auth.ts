@@ -120,11 +120,12 @@ export const authOptions: NextAuthOptions = {
 
           if (!user || !user.password) return null; // OAuth-only accounts have no password
           if (!await bcrypt.compare(credentials.password, user.password)) return null;
+          if (user.disabledAt) throw new Error("AccountDeleted"); // soft-deleted for not verifying in time (lib/verifyExpiry.ts)
           if (!user.emailVerified) throw new Error("EmailNotVerified");
 
           return { id: user.id, name: user.name, email: user.email };
         } catch (e) {
-          if (e instanceof Error && e.message === "EmailNotVerified") throw e;
+          if (e instanceof Error && (e.message === "EmailNotVerified" || e.message === "AccountDeleted")) throw e;
           return null;
         }
       },
@@ -140,7 +141,7 @@ export const authOptions: NextAuthOptions = {
         if (!userId) return null;
         const user = await prisma.user.findUnique({ where: { id: userId } });
         // Only a brand-new account (no password yet) can be opened this way.
-        if (!user || user.password) return null;
+        if (!user || user.password || user.disabledAt) return null;
         // One-time: the first use marks the ticket spent, atomically, so two requests with the same ticket cannot both get in.
         const spent = await prisma.user.updateMany({ where: { id: userId, password: null, signupTicketUsedAt: null }, data: { signupTicketUsedAt: new Date() } });
         if (spent.count !== 1) return null;
@@ -159,8 +160,9 @@ export const authOptions: NextAuthOptions = {
         if (!rl.ok) return null;
         const redeemed = await redeemOwnerLoginToken(prisma, credentials?.token);
         if (!redeemed) return null;
-        const user = await prisma.user.findUnique({ where: { id: redeemed.userId }, select: { id: true, name: true, email: true, isSuperAdmin: true } });
-        if (!user || user.isSuperAdmin) return null;
+        const user = await prisma.user.findUnique({ where: { id: redeemed.userId }, select: { id: true, name: true, email: true, isSuperAdmin: true, disabledAt: true } });
+        // A soft-deleted account can neither sign in nor verify itself back: only Admin → Restore brings it back.
+        if (!user || user.isSuperAdmin || user.disabledAt) return null;
         await takeOverUnverified(user.id, "magic-link", { sameDevice: await createdOnThisDevice(user.id) });
         return { id: user.id, name: user.name, email: user.email };
       },
@@ -212,6 +214,7 @@ export const authOptions: NextAuthOptions = {
       if (account.provider === "google-customer") return customerGoogleSignIn({ user, account, profile, email: oauthEmail });
 
       const existing = await findUserByEmail(oauthEmail);
+      if (existing?.disabledAt) return "/login?error=AccountDeleted";
 
       if (account.provider === "google") {
         let linkIntentUserId: string | null = null;
@@ -285,9 +288,11 @@ export const authOptions: NextAuthOptions = {
         }
       }
       // Still unverified: ask the database each request, so verifying (a link, Google) shows at once. Verified owners pay nothing.
+      // The same lookup ends the session of an account soft-deleted for not verifying in time (only unverified accounts are ever disabled).
       if (!user && token.ev === false && token.uid) {
-        const u = await prisma.user.findUnique({ where: { id: token.uid as string }, select: { emailVerified: true } });
-        if (u?.emailVerified) token.ev = true;
+        const u = await prisma.user.findUnique({ where: { id: token.uid as string }, select: { emailVerified: true, disabledAt: true } });
+        if (!u || u.disabledAt) throw new Error("SessionRevoked");
+        if (u.emailVerified) token.ev = true;
       }
       // Every request: re-validate the business claims against the DB (throttled), so a
       // deleted/re-created business or a just-finished onboarding is picked up.

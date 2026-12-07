@@ -44,6 +44,8 @@ const FIXTURES: Record<TemplateId, object> = {
   owner_magic_link: { name: "Riya Kapoor", secret: SECRET },
   email_verified: { name: "Riya Kapoor" },
   onboarding_reminder: { name: "Riya Kapoor", n: 2, secret: SECRET },
+  verify_reminder: { name: "Riya Kapoor", businessName: "Glow Studio", deleteOnLabel: "Monday, 14 December 2026", finishSetup: true, n: 1, secret: JSON.stringify({ code: "482913", link: SECRET }) },
+  account_deleted: { name: "Riya Kapoor", businessName: "Glow Studio", restoreUntilLabel: "Wednesday, 13 January 2027" },
   level_up: { level: "INSIDER", levelLabel: "Insider", feeMinor: 800, baseFeeMinor: 1000, perk: "One free booking, on us, for reaching Insider.", accountUrl: "https://x.test/account" },
   lead: { name: "Asha Rao", demoRequested: true },
   form_notification: { title: "New lead", fields: { Name: "Jo", Demo: true }, at: "2 Nov 2026, 10:00" },

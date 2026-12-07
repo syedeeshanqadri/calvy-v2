@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface Props {
-  business: { id: string; name: string; phone: string; email: string; address: string; website: string; description: string; suspended: boolean; plan: string; overridePlan: string | null; overrideUntil: string | null; ownerHasPassword: boolean; ownerVerified: boolean };
+  business: { id: string; name: string; phone: string; email: string; address: string; website: string; description: string; suspended: boolean; plan: string; overridePlan: string | null; overrideUntil: string | null; ownerHasPassword: boolean; ownerVerified: boolean; deleted: boolean };
   viewAsActive: boolean;
 }
 
@@ -102,7 +102,8 @@ export function BusinessActions({ business: b, viewAsActive }: Props) {
             : <button type="button" className={danger} disabled={busy || needReason} title={needReason ? REASON_HINT : undefined} onClick={() => confirm(`Suspend ${b.name}? New bookings will be blocked.`) && act("suspend")}>Suspend</button>}
           <button type="button" className={btn} disabled={busy || needReason} title={needReason ? REASON_HINT : undefined} onClick={() => act("resend_live_email")}>Resend “business is live” email</button>
           {!b.ownerHasPassword && <button type="button" className={btn} disabled={busy || needReason} title={needReason ? REASON_HINT : undefined} onClick={() => act("resend_setup_email")}>Resend setup email</button>}
-          {!b.ownerVerified && <button type="button" className={btn} data-testid="mark-email-verified" disabled={busy || needReason} title={needReason ? REASON_HINT : undefined} onClick={() => confirm(`Mark the owner's email of ${b.name} as verified? Use only for Calvy's own test businesses: the site goes public.`) && act("mark_email_verified")}>Mark email verified</button>}
+          {b.deleted && <button type="button" className={btn} data-testid="restore-business" disabled={busy || needReason} title={needReason ? REASON_HINT : undefined} onClick={() => confirm(`Restore ${b.name}? The owner can sign in again and gets a fresh 7 days to verify their email; the site stays offline until they do.`) && act("restore")}>Restore</button>}
+          {!b.ownerVerified && !b.deleted && <button type="button" className={btn} data-testid="mark-email-verified" disabled={busy || needReason} title={needReason ? REASON_HINT : undefined} onClick={() => confirm(`Mark the owner's email of ${b.name} as verified? Use only for Calvy's own test businesses: the site goes public.`) && act("mark_email_verified")}>Mark email verified</button>}
           <button type="button" className={btn} disabled={busy || needReason} title={needReason ? REASON_HINT : undefined} onClick={() => confirm("Reset onboarding? The owner sees the setup wizard again.") && act("reset_onboarding")}>Reset onboarding</button>
         </div>
 

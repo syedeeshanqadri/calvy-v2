@@ -43,13 +43,15 @@ const FIXTURES: Record<TemplateId, object> = {
   owner_magic_link: { name: "Riya Kapoor", secret: SECRET },
   email_verified: { name: "Riya Kapoor" },
   onboarding_reminder: { name: "Riya Kapoor", n: 2, secret: SECRET },
+  verify_reminder: { name: "Riya Kapoor", businessName: "Glow Studio", deleteOnLabel: "Monday, 14 December 2026", finishSetup: true, n: 1, secret: JSON.stringify({ code: "482913", link: SECRET }) },
+  account_deleted: { name: "Riya Kapoor", businessName: "Glow Studio", restoreUntilLabel: "Wednesday, 13 January 2027" },
   level_up: { level: "INSIDER", levelLabel: "Insider", feeMinor: 800, baseFeeMinor: 1000, perk: "One free booking, on us, for reaching Insider.", accountUrl: "https://x.test/account" },
   lead: { name: "Asha Rao", demoRequested: true },
   form_notification: { title: "New lead", fields: { Name: "Jo" }, at: "then" },
 };
 const ids = Object.keys(TEMPLATES) as TemplateId[];
 const tenant = { name: "Sunrise", color: "#0f766e", fg: "#ffffff" };
-const NO_TENANT = new Set<TemplateId>(["team_invite", "owner_account_setup", "owner_verify_code", "verification", "password_reset", "customer_verification", "customer_password_reset", "customer_account_setup", "member_link", "owner_magic_link", "email_verified", "onboarding_reminder", "billing_links_mode", "deletion_requested", "level_up", "lead", "form_notification", "subscription_notice"]);
+const NO_TENANT = new Set<TemplateId>(["team_invite", "owner_account_setup", "owner_verify_code", "verification", "password_reset", "customer_verification", "customer_password_reset", "customer_account_setup", "member_link", "owner_magic_link", "email_verified", "onboarding_reminder", "verify_reminder", "account_deleted", "billing_links_mode", "deletion_requested", "level_up", "lead", "form_notification", "subscription_notice"]);
 
 describe("every template", () => {
   it("has a fixture", () => expect(Object.keys(FIXTURES).sort()).toEqual([...ids].sort()));

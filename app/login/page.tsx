@@ -8,6 +8,8 @@ import AuthShell, { inputClass, primaryBtn, secondaryBtn, linkClass } from "@/co
 import PasswordInput from "@/components/auth/PasswordInput";
 import { postAuth } from "@/components/auth/authApi";
 
+const ACCOUNT_DELETED_MESSAGE = "This account was deleted because its email was not verified within 7 days. If this was a mistake, write to support@calvy.io within 30 days of the deletion and we will restore it.";
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -37,6 +39,7 @@ export default function LoginPage() {
     if (params.get("error") === "GoogleLinkRequired") {
       setError("An account with this email already exists. Sign in with your email and password first, then choose \"Link Google\" in Settings.");
     }
+    if (params.get("error") === "AccountDeleted") setError(ACCOUNT_DELETED_MESSAGE);
     if (params.get("error") === "GoogleDenied" || params.get("error") === "AccessDenied") {
       setError("We could not sign you in with Google. Make sure your Google email is verified, or use your email and password.");
     }
@@ -64,6 +67,8 @@ export default function LoginPage() {
     if (result?.error === "EmailNotVerified") {
       setError("Your email is not verified yet. Choose \"Email me a sign-in link\" below: it signs you in and verifies your email.");
       setCanResend(true);
+    } else if (result?.error === "AccountDeleted") {
+      setError(ACCOUNT_DELETED_MESSAGE);
     } else if (result?.error === "TooManyAttempts") {
       setError("Too many attempts. Please wait a minute and try again.");
     } else if (result?.error) {

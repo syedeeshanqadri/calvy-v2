@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test tests/e2e/ci-smoke.spec.ts tests/e2e/csp.spec.ts tests/e2e/click-feedback.spec.ts tests/e2e/shell.spec.ts tests/e2e/tenant-404.spec.ts --project=desktop-1440",
     "test:e2e:wizard": "playwright test tests/e2e/signup-wizard.spec.ts --project=desktop-1440",

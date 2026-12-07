@@ -9,7 +9,7 @@ import { isPubliclyLive, publicSiteState } from "@/lib/publicSite";
 import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { createSetupToken } from "@/lib/auth-tokens";
 import { createBusinessForUser } from "@/lib/createBusiness";
-import { verifyByFrom } from "@/lib/verifyDeadline";
+import { restorableUntil, verifyByFrom } from "@/lib/verifyDeadline";
 import { tryNormalizeEmail } from "@/lib/email-normalize";
 import { PACK_IDS } from "@/lib/packs/types";
 import { REGIONS, currencyForRegion } from "@/lib/regions";
@@ -30,6 +30,7 @@ export const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reset_onboarding"), reason }),
   // For Calvy's own test businesses: publishes the site like a real verification would (super admin + fresh TOTP + reason, audit-logged).
   z.object({ action: z.literal("mark_email_verified"), reason }),
+  z.object({ action: z.literal("restore"), reason }),
 ]);
 export type BusinessAction = z.infer<typeof actionSchema>;
 
@@ -126,6 +127,7 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
       return { ok: true, message: "\"Your business is live\" email sent to the owner." };
     }
     case "mark_email_verified": {
+      if (b.deletedAt) return fail(409, "This account is deleted. Restore it first.");
       if (b.owner.emailVerified) return fail(409, "The owner's email is already verified.");
       await prisma.$transaction(async (tx) => {
         await tx.user.update({ where: { id: b.owner.id }, data: { emailVerified: now } });
@@ -134,6 +136,19 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
       // The same publish step as a real verification: the "is live" email and a fresh sitemap, once the site is live (lib/siteLiveEmail.ts).
       const published = await announceSiteLiveIfReady({ businessId: b.id });
       return { ok: true, message: published ? "Email marked verified: the site is live now." : `Email marked verified. The site is not live yet (${publicSiteState({ ...b, owner: { emailVerified: now } })}).` };
+    }
+    case "restore": {
+      // A business soft-deleted because the owner did not verify in time (lib/verifyExpiry.ts), within the 30-day window. The owner gets a
+      // fresh 7-day deadline and the reminders start over (owner-approved). Their email stays unverified: the site is offline until they verify.
+      if (!b.deletedAt) return fail(409, "This business is not deleted.");
+      if (now.getTime() > restorableUntil(b.deletedAt).getTime()) return fail(409, "The 30-day restore window is over.");
+      const verifyBy = verifyByFrom(now);
+      await prisma.$transaction(async (tx) => {
+        await tx.business.update({ where: { id: b.id }, data: { deletedAt: null, deletedReason: null } });
+        await tx.user.update({ where: { id: b.owner.id }, data: { disabledAt: null, verifyBy, verifyRemindersSent: 0, lastOwnerReminderAt: null } });
+        await adminAudit(tx, actor, { action: "business.restore", businessId: b.id, reason: why, detail: { verifyBy: verifyBy.toISOString() } });
+      });
+      return { ok: true, message: `Restored. The owner can sign in again and has until ${verifyBy.toISOString().slice(0, 10)} to verify their email; the site stays offline until then.` };
     }
     case "reset_onboarding": {
       await prisma.$transaction(async (tx) => {

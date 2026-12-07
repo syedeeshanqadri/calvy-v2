@@ -20,8 +20,10 @@ const sendEmail: Channel = async (message, to, idempotencyKey) => {
     return { kind: "skipped", error: "email not configured" };
   }
   try {
+    // Reply-To goes in Resend's own field, not as a custom header.
+    const { "Reply-To": replyTo, ...headers } = message.headers ?? {};
     const result = await getResend().emails.send(
-      { from: process.env.EMAIL_FROM ?? "Calvy <onboarding@resend.dev>", to, subject: message.subject, html: message.html, text: message.text, attachments: message.attachments, headers: message.headers },
+      { from: process.env.EMAIL_FROM ?? "Calvy <onboarding@resend.dev>", to, subject: message.subject, html: message.html, text: message.text, attachments: message.attachments, headers: Object.keys(headers).length ? headers : undefined, ...(replyTo ? { replyTo } : {}) },
       { idempotencyKey },
     );
     if (result.error) {

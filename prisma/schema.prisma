@@ -11,56 +11,58 @@ datasource db {
 }
 
 model User {
-  id                  String               @id @default(cuid())
-  name                String
-  email               String               @unique
+  id                     String               @id @default(cuid())
+  name                   String
+  email                  String               @unique
   /// Slug of the tenant site whose "Bookings by Calvy" link this person came from (first touch, from the calvy_ref cookie).
-  signupRef           String?
+  signupRef              String?
   /// utm_source of that link (e.g. tenant_site).
-  signupSource        String?
-  password            String? // null for OAuth-only accounts (Google/Facebook)
+  signupSource           String?
+  password               String? // null for OAuth-only accounts (Google/Facebook)
   /// Google account id (profile.sub). Set only on a verified Google sign-up or an explicit "Link Google" by the logged-in owner; never linked silently by email.
-  googleId            String?              @unique
+  googleId               String?              @unique
   /// Calvy super admin. Set ONLY by `npm run admin:grant` (never by any page or API).
-  isSuperAdmin        Boolean              @default(false)
+  isSuperAdmin           Boolean              @default(false)
   /// Authenticator-app secret, encrypted (lib/notifications/secret). Null until the admin enrolls.
-  adminTotpSecret     String?
-  adminTotpEnabledAt  DateTime?
+  adminTotpSecret        String?
+  adminTotpEnabledAt     DateTime?
   /// The last TOTP time-step accepted, so a code cannot be used twice.
-  adminTotpLastStep   Int?
+  adminTotpLastStep      Int?
   /// SHA-256 hashes of the unused one-time recovery codes (shown once, at enrollment).
-  adminRecoveryHashes String[]             @default([])
-  image               String?
-  role                String               @default("user")
-  emailVerified       DateTime?
-  passwordChangedAt   DateTime?
+  adminRecoveryHashes    String[]             @default([])
+  image                  String?
+  role                   String               @default("user")
+  emailVerified          DateTime?
+  passwordChangedAt      DateTime?
   /// When the one-time sign-up ticket was used. Set atomically on first use, so the ticket cannot open a second session.
-  signupTicketUsedAt  DateTime?
+  signupTicketUsedAt     DateTime?
   /// Set when a verified sign-in took over this (unverified) account from whoever signed up with the address. Shown in Admin for review.
   ownershipTransferredAt DateTime?
   /// How the sign-up bot check passed: "turnstile" (Cloudflare verified), "fallback" (the script was blocked in the browser, so honeypot + fill time + stricter
   /// rate limits stood in). A fallback account stays offline (site not published, no customer emails/WhatsApp, no payments) until the email is verified.
-  botCheck            String?
+  botCheck               String?
   /// The site is never public until the owner's email is verified. Deadline to verify (sign-up + 7 days; restore gives a fresh 7 days).
   /// Null for verified owners and for unverified owners from before this rule (the expiry job sets it on its first run).
-  verifyBy            DateTime?
+  verifyBy               DateTime?
   /// How many "verify your email" reminders were sent for the current deadline (day 3 and day 6).
-  verifyRemindersSent Int                  @default(0)
+  verifyRemindersSent    Int                  @default(0)
+  /// One cadence per account: when the last owner reminder (onboarding or verification) was queued. Never two on the same day.
+  lastOwnerReminderAt    DateTime?
   /// Set when the account was soft-deleted (not verified in time): sign-in refused, sessions end. Cleared by an admin restore.
-  disabledAt          DateTime?
-  emailCode           EmailVerifyCode?
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
-  business            Business?
-  teamMember          TeamMember?
-  pushDevices         PushDevice[]
-  pushPreference      PushPreference?
+  disabledAt             DateTime?
+  emailCode              EmailVerifyCode?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  business               Business?
+  teamMember             TeamMember?
+  pushDevices            PushDevice[]
+  pushPreference         PushPreference?
   /// Own WhatsApp number for business alerts (E.164). Alerts need opt-in AND a verified test message.
-  whatsappPhone       String?
-  whatsappOptIn       Boolean              @default(false)
-  whatsappVerifiedAt  DateTime?            @db.Timestamptz(3)
-  passwordResetTokens PasswordResetToken[]
-  loginTokens         OwnerLoginToken[]
+  whatsappPhone          String?
+  whatsappOptIn          Boolean              @default(false)
+  whatsappVerifiedAt     DateTime?            @db.Timestamptz(3)
+  passwordResetTokens    PasswordResetToken[]
+  loginTokens            OwnerLoginToken[]
 
   @@index([signupRef])
 }
@@ -583,16 +585,16 @@ model Lead {
   updatedAt     DateTime @updatedAt
 
   /// Sign-up leads (source "signup"): the owner, how far onboarding got, reminder state, and how it ended.
-  userId          String?   @unique
-  onboardingStep  Int?
-  lastActivityAt  DateTime?
-  remindersSent   Int       @default(0)
-  lastReminderAt  DateTime?
-  unsubscribedAt  DateTime?
-  plan            String?
+  userId         String?   @unique
+  onboardingStep Int?
+  lastActivityAt DateTime?
+  remindersSent  Int       @default(0)
+  lastReminderAt DateTime?
+  unsubscribedAt DateTime?
+  plan           String?
   /// What came of the plan chosen in onboarding: converted_free | converted_paid | payment_abandoned (set when onboarding finishes; flips to converted_paid once a paid plan is active).
-  planOutcome     String?
-  convertedAt     DateTime?
+  planOutcome    String?
+  convertedAt    DateTime?
 
   @@index([status, createdAt])
 }

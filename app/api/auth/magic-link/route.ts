@@ -31,8 +31,9 @@ async function POST_handler(req: NextRequest) {
 
   let rawToken: string | undefined;
   try {
-    const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, isSuperAdmin: true } });
-    if (user && !user.isSuperAdmin) {
+    const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, email: true, isSuperAdmin: true, disabledAt: true } });
+    // A soft-deleted account gets no link (it could not be used); the answer stays the same, so nothing is revealed.
+    if (user && !user.isSuperAdmin && !user.disabledAt) {
       rawToken = await issueOwnerLoginToken(prisma, user.id, "signin");
       await notify(ownerMagicLinkEmail({ userId: user.id, to: user.email, name: user.name, token: rawToken, baseUrl: appBaseUrl(req) }));
     }

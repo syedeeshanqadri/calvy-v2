@@ -290,3 +290,22 @@ export function onboardingReminderEmail(i: { leadId: string; to: string; name: s
     template: "onboarding_reminder", payload: { name: i.name, n: i.n, leadId: i.leadId }, secret: `${appBase(i.baseUrl)}/auth/magic?token=${i.token}`,
   };
 }
+
+export const VERIFY_REMINDER_EVENT = "account.verify_reminder";
+export const ACCOUNT_DELETED_EVENT = "account.deleted_unverified";
+
+/** Day 3 / day 6 verification reminder. The code and the one-click link live only in the encrypted secret. One email per (user, deadline, n). */
+export function verifyReminderEmail(i: { userId: string; to: string; name: string; businessName: string | null; n: number; verifyBy: Date; deleteOnLabel: string; finishSetup: boolean; secret: string }): NotificationInput {
+  return {
+    event: VERIFY_REMINDER_EVENT, audience: "BUSINESS", subjectId: i.userId, version: `${i.verifyBy.getTime()}:${i.n}`, recipient: i.to,
+    template: "verify_reminder", payload: { name: i.name, businessName: i.businessName, deleteOnLabel: i.deleteOnLabel, finishSetup: i.finishSetup, n: i.n }, secret: i.secret,
+  };
+}
+
+/** Day 7: "Your Calvy account was deleted" (reply within 30 days to restore). One per deletion. */
+export function accountDeletedEmail(i: { userId: string; to: string; name: string; businessName: string | null; deletedAt: Date; restoreUntilLabel: string }): NotificationInput {
+  return {
+    event: ACCOUNT_DELETED_EVENT, audience: "BUSINESS", subjectId: i.userId, version: String(i.deletedAt.getTime()), recipient: i.to,
+    template: "account_deleted", payload: { name: i.name, businessName: i.businessName, restoreUntilLabel: i.restoreUntilLabel },
+  };
+}

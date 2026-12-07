@@ -83,6 +83,10 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # Database tests (tests/db/*.dbtest.ts) against this job's throwaway Postgres: the verification expiry's soft and hard delete.
+      - name: Database tests
+        run: npm run test:db
+
       - name: Build
         run: npm run build
 

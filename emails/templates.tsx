@@ -665,3 +665,30 @@ export function OnboardingReminderEmail({ name, n, resumeUrl, unsubscribeUrl }: 
     </EmailLayout>
   );
 }
+
+/** Day 3 and day 6 of the 7-day verification window: the code to type, and a one-click button (a sign-in link that also verifies). */
+export const verifyReminderSubject = (businessName: string | null) => `Verify your email to publish ${businessName ?? "your Calvy site"}`;
+export function VerifyReminderEmail({ name, businessName, deleteOnLabel, code, verifyUrl, finishSetup }: { name: string; businessName: string | null; deleteOnLabel: string; code: string; verifyUrl: string; finishSetup: boolean }) {
+  return (
+    <EmailLayout preview={`${verifyReminderSubject(businessName)}: it will be deleted on ${deleteOnLabel}`}>
+      <H>{verifyReminderSubject(businessName)}</H>
+      <P>Hi {name.split(" ")[0]}, your site is not public until you verify your email. If it is not verified, your Calvy account{businessName ? ` and ${businessName}` : ""} will be deleted on <b>{deleteOnLabel}</b>.</P>
+      <CTA href={verifyUrl} label="Verify my email" />
+      <P>The button verifies your email and signs you in{finishSetup ? ", then takes you back to setup so you can finish and go live" : ""}. It works once.</P>
+      <P>Or type this code in the yellow box on your Calvy dashboard:</P>
+      <p style={{ fontSize: 32, fontWeight: 700, letterSpacing: 8, margin: "16px 0" }}>{code}</p>
+      <P>The code is valid for 3 days. If you did not sign up for Calvy, ignore this email and the account will be removed.</P>
+    </EmailLayout>
+  );
+}
+
+/** Day 7: the account was not verified in time and is now deleted (restorable for 30 days by replying). */
+export function AccountDeletedEmail({ name, businessName, restoreUntilLabel, supportEmail }: { name: string; businessName: string | null; restoreUntilLabel: string; supportEmail: string }) {
+  return (
+    <EmailLayout preview="Your Calvy account was deleted">
+      <H>Your Calvy account was deleted</H>
+      <P>Hi {name.split(" ")[0]}, the email address of your Calvy account was not verified within 7 days, so your account{businessName ? ` and ${businessName} have` : " has"} been deleted. The site is offline and you can no longer sign in.</P>
+      <P>If this was a mistake, reply to this email (or write to {supportEmail}) by <b>{restoreUntilLabel}</b> and we will restore everything. After that date it is removed for good.</P>
+    </EmailLayout>
+  );
+}

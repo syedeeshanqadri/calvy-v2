@@ -15,10 +15,10 @@ export function hashCode(userId: string, code: string, secret = process.env.NEXT
   return createHmac("sha256", secret).update(`email-code|${userId}|${code}`).digest("hex");
 }
 
-/** Replace this user's code with a fresh one; returns the plain code (for the email) and the row id. */
-export async function issueCode(db: Db, userId: string, now = new Date()): Promise<{ code: string; id: string }> {
+/** Replace this user's code with a fresh one; returns the plain code (for the email) and the row id. `ttlMs` is longer only for the emailed verification reminders. */
+export async function issueCode(db: Db, userId: string, now = new Date(), ttlMs = CODE_TTL_MS): Promise<{ code: string; id: string }> {
   const code = generateCode();
-  const data = { codeHash: hashCode(userId, code), expiresAt: new Date(now.getTime() + CODE_TTL_MS), attempts: 0, createdAt: now };
+  const data = { codeHash: hashCode(userId, code), expiresAt: new Date(now.getTime() + ttlMs), attempts: 0, createdAt: now };
   const row = await db.emailVerifyCode.upsert({ where: { userId }, create: { userId, ...data }, update: data });
   return { code, id: row.id + ":" + now.getTime() };
 }
