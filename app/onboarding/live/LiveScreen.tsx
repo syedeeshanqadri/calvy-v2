@@ -17,7 +17,7 @@ const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
 /**
  * The last onboarding screen. It follows the public site's own state (lib/publicSite.ts), so it never says "live" while visitors get a 404:
  * - live: "You're live 🎉" with the booking link (Copy, Share, WhatsApp), the QR code, View my site and Go to dashboard;
- * - held (bot-check fallback sign-up, email not verified): "Almost live" with the 6-digit code box right here. The link is greyed with
+ * - unverified (the owner's email is not verified yet, any sign-up path): "Almost live" with the 6-digit code box right here. The link is greyed with
  *   "goes live after verification", every share action is disabled, and Go to dashboard still works. A correct code flips the screen to
  *   "You're live 🎉" in place, without a reload;
  * - unpublished (onboarding not finished; this page normally redirects to the wizard first): "Your site goes public when you finish setup";
@@ -66,7 +66,7 @@ export default function LiveScreen({ name, slug, paidPlanName, secure = false, s
               <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">You&apos;re live 🎉</h1>
               <p className="text-sm text-[#6b6b80]">{name} is ready to take bookings. Share your link with customers.</p>
             </>
-          ) : state === "held" ? (
+          ) : state === "unverified" ? (
             <>
               <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">Almost live — verify your email to publish</h1>
               <p className="text-sm text-[#6b6b80]">{name} is set up. Your site goes public as soon as you enter the 6-digit code we email to {email || "you"}.</p>

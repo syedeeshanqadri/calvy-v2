@@ -20,7 +20,7 @@ const fake = vi.hoisted(() => {
       findUnique: vi.fn(async ({ where }: any) => state.appointments.find((a) => a.id === where.id) ?? null),
     },
     business: {
-      findMany: vi.fn(async ({ where }: any) => where.id.in.map((id: string) => ({ id, notificationPrefs: null }))),
+      findMany: vi.fn(async ({ where }: any) => (where.owner ? [] : where.id.in.map((id: string) => ({ id, notificationPrefs: null })))), // owners verified
     },
     notificationOptOut: {
       findMany: vi.fn(async ({ where }: any) => state.optouts.filter((o) => where.businessId.in.includes(o.businessId) && where.recipient.in.includes(o.recipient))),

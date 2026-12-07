@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-// The public booking API follows the public site (lib/publicSite.ts): for an unpublished (onboarding not finished), held (bot-check fallback,
-// email not verified) or suspended business, every booking, availability and price-preview route answers exactly like an unknown business,
+// The public booking API follows the public site (lib/publicSite.ts): for an unpublished (onboarding not finished), unverified (owner's email
+// not verified, any sign-up path), suspended or deleted business, every booking, availability and price-preview route answers exactly like an unknown business,
 // the same 404 the page gives. No exception for the owner. A live business passes the gate.
 
 const db = vi.hoisted(() => ({
@@ -42,10 +42,12 @@ const row = (o: { done?: boolean; suspended?: boolean; botCheck?: string | null;
   owner: { botCheck: o.botCheck ?? null, emailVerified: o.verified ? at : null },
 });
 const STATES = {
-  live: row({ botCheck: "turnstile" }),
+  live: row({ botCheck: "turnstile", verified: true }),
   unpublished: row({ done: false, verified: true }),
-  held: row({ botCheck: "fallback" }),
+  unverified: row({ botCheck: "turnstile" }), // any sign-up path: a normal Turnstile sign-up too
+  "unverified (fallback)": row({ botCheck: "fallback" }),
   suspended: row({ suspended: true, verified: true }),
+  deleted: { ...row({ verified: true }), deletedAt: at },
 } as const;
 
 const get = (path: string) => new NextRequest(`http://localhost${path}`);
@@ -71,7 +73,7 @@ describe("public booking API: not public = the same 404 as an unknown business",
         db.business.findUnique.mockResolvedValue(null);
         expect((await answer(await r.call())).status).toBe(404);
       });
-      for (const state of ["unpublished", "held", "suspended"] as const) {
+      for (const state of ["unpublished", "unverified", "unverified (fallback)", "suspended", "deleted"] as const) {
         it(`${state}: identical to the unknown-business answer, and nothing is read or written past the gate`, async () => {
           db.business.findUnique.mockResolvedValue(null);
           const unknown = await answer(await r.call());
@@ -96,10 +98,10 @@ describe("public booking API: not public = the same 404 as an unknown business",
         await r.call();
         const arg = db.business.findUnique.mock.calls[0][0] as { select?: Record<string, unknown>; include?: Record<string, unknown> };
         if (arg.select) {
-          expect(arg.select).toMatchObject({ onboardingCompletedAt: true, suspendedAt: true, owner: { select: { botCheck: true, emailVerified: true } } });
+          expect(arg.select).toMatchObject({ onboardingCompletedAt: true, suspendedAt: true, deletedAt: true, owner: { select: { emailVerified: true } } });
         } else {
-          // include: every scalar (onboardingCompletedAt, suspendedAt) comes back; the owner relation must be asked for.
-          expect(arg.include).toMatchObject({ owner: { select: { botCheck: true, emailVerified: true } } });
+          // include: every scalar (onboardingCompletedAt, suspendedAt, deletedAt) comes back; the owner relation must be asked for.
+          expect(arg.include).toMatchObject({ owner: { select: { emailVerified: true } } });
         }
       });
     });

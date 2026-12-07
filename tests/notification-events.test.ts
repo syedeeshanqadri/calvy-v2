@@ -12,7 +12,8 @@ const fake = vi.hoisted(() => {
     $queryRaw: vi.fn(async (..._a: unknown[]): Promise<Row[]> => []),
     whatsAppConfig: { findUnique: async () => null, findMany: async () => [] },
     business: {
-      findMany: vi.fn(async ({ where }: any) => where.id.in.map((id: string) => ({ id, notificationPrefs: state.prefs[id] ?? null }))),
+      // The unverified-owner lookup (lib/botCheckDb.ts) filters on owner: every business here has a verified owner.
+      findMany: vi.fn(async ({ where }: any) => (where.owner ? [] : where.id.in.map((id: string) => ({ id, notificationPrefs: state.prefs[id] ?? null })))),
       findUnique: vi.fn(async ({ where }: any) => ({ id: where.id, name: "Sunrise", logoUrl: null, primaryColor: "#0f766e", address: null, phone: null, packId: "CLINIC", termsOverride: null })),
     },
     notificationOptOut: {

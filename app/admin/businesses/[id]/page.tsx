@@ -36,7 +36,7 @@ export default async function AdminBusinessPage(props: { params: Promise<{ id: s
         </div>
       </div>
 
-      <BusinessActions business={{ id: b.id, name: b.name, phone: b.phone ?? "", email: b.email ?? "", address: b.address ?? "", website: b.website ?? "", description: b.description ?? "", suspended: !!b.suspendedAt, plan: b.plan, overridePlan: b.planOverridePlan, overrideUntil: b.planOverrideUntil?.toISOString().slice(0, 10) ?? null, ownerHasPassword: d.owner.emailVerified != null }} viewAsActive={!!ctx.viewAs} />
+      <BusinessActions business={{ id: b.id, name: b.name, phone: b.phone ?? "", email: b.email ?? "", address: b.address ?? "", website: b.website ?? "", description: b.description ?? "", suspended: !!b.suspendedAt, plan: b.plan, overridePlan: b.planOverridePlan, overrideUntil: b.planOverrideUntil?.toISOString().slice(0, 10) ?? null, ownerHasPassword: d.owner.emailVerified != null, ownerVerified: d.owner.emailVerified != null }} viewAsActive={!!ctx.viewAs} />
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Section title="Profile">

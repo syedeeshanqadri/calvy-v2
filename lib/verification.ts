@@ -9,7 +9,7 @@
 import { NextResponse } from "next/server";
 import type { Permission } from "@/lib/permissions";
 
-export type VerifyGate = "gateway" | "whatsapp" | "export" | "team" | "email";
+export type VerifyGate = "gateway" | "whatsapp" | "export" | "team" | "email" | "broadcast";
 export const VERIFY_CODE = "EMAIL_NOT_VERIFIED";
 export const VERIFY_MESSAGE = "Verify your email to continue.";
 
@@ -22,6 +22,8 @@ export function verifyGateForApi(method: string, rawPathname: string): VerifyGat
   if (WRITE.has(m) && (path === "/api/settings/gateways" || path.startsWith("/api/settings/gateways/"))) return "gateway";
   if (WRITE.has(m) && (path === "/api/settings/whatsapp" || path.startsWith("/api/settings/whatsapp/"))) return "whatsapp";
   if (m === "GET" && /^\/api\/(appointments|clients|payments)\/export$/.test(path)) return "export";
+  // Messages to customers: nothing goes out until the owner's email is verified (the outbox holds the rest, lib/notifications/enqueue.ts).
+  if (WRITE.has(m) && path === "/api/broadcasts/send") return "broadcast";
   return null;
 }
 

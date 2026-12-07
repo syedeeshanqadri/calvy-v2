@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 interface Props {
-  business: { id: string; name: string; phone: string; email: string; address: string; website: string; description: string; suspended: boolean; plan: string; overridePlan: string | null; overrideUntil: string | null; ownerHasPassword: boolean };
+  business: { id: string; name: string; phone: string; email: string; address: string; website: string; description: string; suspended: boolean; plan: string; overridePlan: string | null; overrideUntil: string | null; ownerHasPassword: boolean; ownerVerified: boolean };
   viewAsActive: boolean;
 }
 
@@ -99,6 +99,7 @@ export function BusinessActions({ business: b, viewAsActive }: Props) {
             : <button type="button" className={danger} disabled={busy || reason.trim().length < 8} onClick={() => confirm(`Suspend ${b.name}? New bookings will be blocked.`) && act("suspend")}>Suspend</button>}
           <button type="button" className={btn} disabled={busy || reason.trim().length < 8} onClick={() => act("resend_live_email")}>Resend “business is live” email</button>
           {!b.ownerHasPassword && <button type="button" className={btn} disabled={busy || reason.trim().length < 8} onClick={() => act("resend_setup_email")}>Resend setup email</button>}
+          {!b.ownerVerified && <button type="button" className={btn} data-testid="mark-email-verified" disabled={busy || reason.trim().length < 8} onClick={() => confirm(`Mark the owner's email of ${b.name} as verified? Use only for Calvy's own test businesses: the site goes public.`) && act("mark_email_verified")}>Mark email verified</button>}
           <button type="button" className={btn} disabled={busy || reason.trim().length < 8} onClick={() => confirm("Reset onboarding? The owner sees the setup wizard again.") && act("reset_onboarding")}>Reset onboarding</button>
         </div>
 

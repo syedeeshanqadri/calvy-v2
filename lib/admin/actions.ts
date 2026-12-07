@@ -6,8 +6,10 @@ import { notify } from "@/lib/notifications/enqueue";
 import { authEmail } from "@/lib/notifications/events";
 import { ownerLive } from "@/lib/notifications/business";
 import { isPubliclyLive, publicSiteState } from "@/lib/publicSite";
+import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { createSetupToken } from "@/lib/auth-tokens";
 import { createBusinessForUser } from "@/lib/createBusiness";
+import { verifyByFrom } from "@/lib/verifyDeadline";
 import { tryNormalizeEmail } from "@/lib/email-normalize";
 import { PACK_IDS } from "@/lib/packs/types";
 import { REGIONS, currencyForRegion } from "@/lib/regions";
@@ -26,6 +28,8 @@ export const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("resend_setup_email"), reason }),
   z.object({ action: z.literal("resend_live_email"), reason }),
   z.object({ action: z.literal("reset_onboarding"), reason }),
+  // For Calvy's own test businesses: publishes the site like a real verification would (super admin + fresh TOTP + reason, audit-logged).
+  z.object({ action: z.literal("mark_email_verified"), reason }),
 ]);
 export type BusinessAction = z.infer<typeof actionSchema>;
 
@@ -48,7 +52,7 @@ export const endOfDayUtc = (d: string) => new Date(`${d}T23:59:59.999Z`);
 export async function runBusinessAction(actor: AdminActor, businessId: string, input: BusinessAction, now = new Date()): Promise<ActionResult> {
   const b = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { id: true, name: true, slug: true, plan: true, planStatus: true, planOverridePlan: true, planOverrideFromPlan: true, planOverrideFromStatus: true, suspendedAt: true, onboardingCompletedAt: true, owner: { select: { id: true, name: true, email: true, password: true, emailVerified: true, botCheck: true } } },
+    select: { id: true, name: true, slug: true, plan: true, planStatus: true, planOverridePlan: true, planOverrideFromPlan: true, planOverrideFromStatus: true, suspendedAt: true, onboardingCompletedAt: true, deletedAt: true, owner: { select: { id: true, name: true, email: true, password: true, emailVerified: true, botCheck: true } } },
   });
   if (!b) return fail(404, "Business not found.");
   const why = input.reason;
@@ -121,6 +125,16 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
       await notify(ownerLive({ businessId: b.id, slug: b.slug, businessName: b.name, ownerName: b.owner.name, ownerEmail: b.owner.email }, `admin:${now.getTime()}`));
       return { ok: true, message: "\"Your business is live\" email sent to the owner." };
     }
+    case "mark_email_verified": {
+      if (b.owner.emailVerified) return fail(409, "The owner's email is already verified.");
+      await prisma.$transaction(async (tx) => {
+        await tx.user.update({ where: { id: b.owner.id }, data: { emailVerified: now } });
+        await adminAudit(tx, actor, { action: "business.mark_email_verified", businessId: b.id, reason: why });
+      });
+      // The same publish step as a real verification: the "is live" email and a fresh sitemap, once the site is live (lib/siteLiveEmail.ts).
+      const published = await announceSiteLiveIfReady({ businessId: b.id });
+      return { ok: true, message: published ? "Email marked verified: the site is live now." : `Email marked verified. The site is not live yet (${publicSiteState({ ...b, owner: { emailVerified: now } })}).` };
+    }
     case "reset_onboarding": {
       await prisma.$transaction(async (tx) => {
         await tx.business.update({ where: { id: b.id }, data: { onboardingCompletedAt: null, onboardingStep: 1 } });
@@ -138,7 +152,7 @@ export async function createBusinessByAdmin(actor: AdminActor, input: z.infer<ty
   if (!email) return fail(400, "Invalid owner email.");
   if (await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } })) return fail(409, "A user with this email already exists.");
   const region = input.country === "IN" ? "IN" : "INTL";
-  const user = await prisma.user.create({ data: { name: input.ownerName, email } });
+  const user = await prisma.user.create({ data: { name: input.ownerName, email, verifyBy: verifyByFrom() } }); // verified by the setup email
   const business = await createBusinessForUser({
     ownerId: user.id, ownerName: input.ownerName, ownerEmail: email, businessName: input.businessName,
     currency: currencyForRegion(input.country) ?? "USD", region, packId: input.packId, phone: input.phone, onboardingStep: 2, welcome: false,

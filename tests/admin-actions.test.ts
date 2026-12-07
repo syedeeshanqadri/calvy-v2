@@ -38,7 +38,7 @@ import { authOptions } from "@/lib/auth";
 process.env.NEXTAUTH_SECRET = "test-secret";
 const ME = { id: "a1", email: "admin@calvy.test" };
 const REASON = "Support ticket 123 raised by the owner";
-const biz = (over: Record<string, unknown> = {}) => ({ id: "b1", name: "Glow", slug: "glow", plan: "free", planStatus: "free", planOverridePlan: null, planOverrideFromPlan: null, planOverrideFromStatus: null, suspendedAt: null, onboardingCompletedAt: new Date("2026-11-01T00:00:00Z"), owner: { id: "o1", name: "Asha", email: "asha@glow.test", password: null, emailVerified: null }, ...over });
+const biz = (over: Record<string, unknown> = {}) => ({ id: "b1", name: "Glow", slug: "glow", plan: "free", planStatus: "free", planOverridePlan: null, planOverrideFromPlan: null, planOverrideFromStatus: null, suspendedAt: null, onboardingCompletedAt: new Date("2026-11-01T00:00:00Z"), owner: { id: "o1", name: "Asha", email: "asha@glow.test", password: null, emailVerified: null as Date | null }, ...over });
 const audits = () => db.adminAuditLog.create.mock.calls.map((c: any[]) => c[0].data);
 
 beforeEach(() => { vi.clearAllMocks(); jar.values.clear(); db.business.findUnique.mockResolvedValue(biz()); db.adminAuditLog.create.mockResolvedValue({ id: "audit1" }); db.business.update.mockResolvedValue({}); });
@@ -53,6 +53,8 @@ describe("every admin action writes one audit row with its reason", () => {
     ["resend_setup_email", { action: "resend_setup_email" }, "business.resend_setup_email"],
     ["reset_onboarding", { action: "reset_onboarding" }, "business.reset_onboarding"],
   ])("%s", async (_n, input, action) => {
+    // The "is live" email needs a live site, and a live site has a verified owner (lib/publicSite.ts).
+    if (input.action === "resend_live_email") db.business.findUnique.mockResolvedValue(biz({ owner: { id: "o1", name: "Asha", email: "asha@glow.test", password: null, emailVerified: new Date("2026-11-01T00:00:00Z") } }));
     const r = await run(input);
     expect(r.ok).toBe(true);
     expect(audits()).toEqual([expect.objectContaining({ action, businessId: "b1", reason: REASON, adminId: "a1", adminEmail: "admin@calvy.test" })]);

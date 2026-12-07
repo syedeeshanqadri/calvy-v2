@@ -2,6 +2,7 @@ import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createBusinessForUser } from "@/lib/createBusiness";
+import { verifyByFrom } from "@/lib/verifyDeadline";
 import { sendFormNotification } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
@@ -75,7 +76,7 @@ async function POST_handler(req: NextRequest) {
 
   // Came from a business's "Bookings by Calvy" link? The cookie (set by components/RefCapture) says which site; first touch wins.
   const referral = parseRefCookie(req.cookies.get("calvy_ref")?.value);
-  const user = await prisma.user.create({ data: { name, email, ...(botCheck ? { botCheck } : {}), ...(referral ? { signupRef: referral.ref, signupSource: referral.source } : {}) } }); // no password yet, email not verified yet
+  const user = await prisma.user.create({ data: { name, email, verifyBy: verifyByFrom(), ...(botCheck ? { botCheck } : {}), ...(referral ? { signupRef: referral.ref, signupSource: referral.source } : {}) } }); // no password yet, email not verified yet
   await createBusinessForUser({
     ownerId: user.id,
     ownerName: name,

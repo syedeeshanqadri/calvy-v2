@@ -10,11 +10,10 @@ import { getFlags } from "@/lib/flags";
 import { FlagsProvider } from "@/components/providers/FlagsProvider";
 import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
 import { TermsProvider } from "@/components/providers/TermsProvider";
-import { VerifyEmailBanner } from "@/components/auth/VerifyEmail";
 import { VerifyCodeStep } from "@/components/auth/VerifyCodeStep";
 import Link from "next/link";
 import { publicSiteStatusFor } from "@/lib/publicSiteDb";
-import { UNPUBLISHED_LINE } from "@/lib/publicSite";
+import { UNPUBLISHED_LINE, unverifiedBannerLine } from "@/lib/publicSite";
 import { SecureAccountCard } from "@/components/auth/SecureAccount";
 
 const SECURE_CARD_DAYS = 7;
@@ -81,17 +80,17 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     secureCard = !!me?.emailVerified && !me.password && !me.googleId;
   }
 
-  // "Verify your email to publish your site": shown exactly when the public site is held (lib/publicSite.ts, the same rule the site itself uses).
-  // The token's unverified flag is only a hint that saves a lookup for everyone else; the database decides.
-  let heldEmail: string | null = null;
+  // "Verify your email to publish your site": shown to the owner exactly when the public site is unverified (lib/publicSite.ts, the same rule the
+  // site itself uses), with the deletion countdown. The token's verified flag only saves a lookup for owners known to be verified.
+  let verifyBanner: { email: string; line: string } | null = null;
   const ownBusinessId = access?.businessId ?? session?.user?.businessId;
   // "Your site goes public when you finish setup": the same rule again. Owners with setup pending are sent to the wizard above, so this is what
   // team members and a Calvy admin viewing as the business see; only the owner gets the [Finish setup] button.
   let unpublished = false;
-  const unverifiedOwner = !viewAs && session?.user?.kind !== "customer" && session?.user?.emailVerified === false && (access?.isOwner ?? true);
-  if (ownBusinessId && (unverifiedOwner || (bizLoaded && !completedAt))) {
+  const maybeUnverifiedOwner = !viewAs && session?.user?.kind !== "customer" && session?.user?.emailVerified !== true && (access?.isOwner ?? true);
+  if (ownBusinessId && (maybeUnverifiedOwner || (bizLoaded && !completedAt))) {
     const site = await publicSiteStatusFor(ownBusinessId).catch(() => null);
-    if (unverifiedOwner && site?.state === "held") heldEmail = site.ownerEmail;
+    if (maybeUnverifiedOwner && site?.state === "unverified") verifyBanner = { email: site.ownerEmail, line: unverifiedBannerLine(site.verifyBy) };
     unpublished = site?.state === "unpublished";
   }
   const isOwnerHere = !viewAs && (access?.isOwner ?? true);
@@ -102,7 +101,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
         <CurrencyProvider currency={currency}>
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
-            {heldEmail && <VerifyCodeStep email={heldEmail} />}
+            {verifyBanner && <VerifyCodeStep email={verifyBanner.email} line={verifyBanner.line} />}
             {unpublished && (
               <div role="status" data-testid="unpublished-banner" className="bg-sky-50 border-b border-sky-200 text-sky-900 text-sm px-4 py-2 text-center">
                 {UNPUBLISHED_LINE}.{" "}
@@ -110,8 +109,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
               </div>
             )}
             {secureCard && <SecureAccountCard />}
-            {!viewAs && !heldEmail && <VerifyEmailBanner />}
-            {suspended && !viewAs && (
+                        {suspended && !viewAs && (
               <div role="status" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm px-4 py-2 text-center">
                 Your account is temporarily suspended: new bookings are paused. Existing bookings and reminders carry on. Please contact Calvy support.
               </div>

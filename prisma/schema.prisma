@@ -41,6 +41,13 @@ model User {
   /// How the sign-up bot check passed: "turnstile" (Cloudflare verified), "fallback" (the script was blocked in the browser, so honeypot + fill time + stricter
   /// rate limits stood in). A fallback account stays offline (site not published, no customer emails/WhatsApp, no payments) until the email is verified.
   botCheck            String?
+  /// The site is never public until the owner's email is verified. Deadline to verify (sign-up + 7 days; restore gives a fresh 7 days).
+  /// Null for verified owners and for unverified owners from before this rule (the expiry job sets it on its first run).
+  verifyBy            DateTime?
+  /// How many "verify your email" reminders were sent for the current deadline (day 3 and day 6).
+  verifyRemindersSent Int                  @default(0)
+  /// Set when the account was soft-deleted (not verified in time): sign-in refused, sessions end. Cleared by an admin restore.
+  disabledAt          DateTime?
   emailCode           EmailVerifyCode?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
@@ -192,6 +199,9 @@ model Business {
   followUpDays             Int                   @default(0)
   /// Set by a Calvy admin: no NEW bookings; existing bookings and reminders carry on.
   suspendedAt              DateTime?
+  /// Soft-deleted (owner did not verify in time, or by Calvy): hidden from everyone, slug kept until the hard delete 30 days later.
+  deletedAt                DateTime?
+  deletedReason            String?
   suspendedReason          String?
   /// Calvy admin plan override. While set, `plan`/`planStatus` hold the override and these remember what to go back to.
   /// The cron (and getBusinessFeatures) put the original back at the end date; until null = until an admin clears it.

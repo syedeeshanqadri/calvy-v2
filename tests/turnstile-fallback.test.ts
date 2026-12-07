@@ -153,10 +153,10 @@ describe("6-digit email code", () => {
 });
 
 describe("a fallback account stays offline until its email is verified", () => {
-  it("the held-offline lookup asks for fallback owners with no verified email", async () => {
-    db.business.findMany.mockResolvedValue([{ id: "b1", owner: { botCheck: "fallback", emailVerified: null } }, { id: "b3", owner: { botCheck: "turnstile", emailVerified: null } }]);
-    expect([...(await heldOfflineBusinessIds(db as never, ["b1", "b2", "b1"]))]).toEqual(["b1"]);
-    expect(db.business.findMany).toHaveBeenCalledWith({ where: { id: { in: ["b1", "b2"] }, owner: { botCheck: "fallback", emailVerified: null } }, select: { id: true, owner: { select: { botCheck: true, emailVerified: true } } } });
+  it("the held-offline lookup asks for every owner with no verified email (any sign-up path, not only fallback)", async () => {
+    db.business.findMany.mockResolvedValue([{ id: "b1" }, { id: "b3" }]);
+    expect([...(await heldOfflineBusinessIds(db as never, ["b1", "b2", "b1", "b3"]))].sort()).toEqual(["b1", "b3"]);
+    expect(db.business.findMany).toHaveBeenCalledWith({ where: { id: { in: ["b1", "b2", "b3"] }, owner: { emailVerified: null } }, select: { id: true } });
     expect((await heldOfflineBusinessIds(db as never, [])).size).toBe(0);
   });
   it("wiring: public site 404s, customer mail/WhatsApp is skipped, payments are gated, the dashboard shows the verify step, Admin → Leads shows the count", () => {
@@ -167,7 +167,7 @@ describe("a fallback account stays offline until its email is verified", () => {
     // an unverified owner (a fallback owner is always unverified) cannot connect a payment gateway or WhatsApp: refused in proxy.ts by lib/verification.ts
     expect(readFileSync("lib/verification.ts", "utf8")).toContain('return "gateway"');
     expect(readFileSync("app/dashboard/layout.tsx", "utf8")).toContain("<VerifyCodeStep");
-    expect(readFileSync("components/auth/VerifyCodeStep.tsx", "utf8")).toContain("Verify your email to publish your site");
+    expect(readFileSync("app/dashboard/layout.tsx", "utf8")).toContain("unverifiedBannerLine(site.verifyBy)");
     expect(readFileSync("app/crm/page.tsx", "utf8")).toContain('botCheck: "fallback"');
   });
   it("the sign-up page shows the soft note and sends the honeypot and fill time with the report", () => {

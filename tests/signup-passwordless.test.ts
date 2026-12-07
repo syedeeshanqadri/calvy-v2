@@ -39,7 +39,9 @@ describe("sign-up", () => {
   it("creates a passwordless user, a lead and a draft business, sends NO email, and returns a sign-in ticket (no email gate)", async () => {
     const res = await signup(post("/api/signup", { name: "Asha Rao", email: "Asha@Glow.test", phone: "+91 98765 43210", businessName: "Glow Salon", timezone: "Asia/Kolkata" }));
     expect(res.status).toBe(201);
-    expect(db.user.create).toHaveBeenCalledWith({ data: { name: "Asha Rao", email: "asha@glow.test" } }); // no password, not verified
+    expect(db.user.create).toHaveBeenCalledWith({ data: { name: "Asha Rao", email: "asha@glow.test", verifyBy: expect.any(Date) } }); // no password, not verified, 7 days to verify
+    const verifyBy = (db.user.create.mock.calls[0] as unknown as [{ data: { verifyBy: Date } }])[0].data.verifyBy;
+    expect(Math.round((verifyBy.getTime() - Date.now()) / 86_400_000)).toBe(7);
     expect(createBusinessForUser).toHaveBeenCalledWith(expect.objectContaining({ businessName: "Glow Salon", phone: "+91 98765 43210", region: "IN", currency: "INR", onboardingStep: 1, welcome: false }));
     expect((createBusinessForUser.mock.calls[0] as unknown as [Record<string, unknown>])[0]).not.toHaveProperty("packId"); // the type is asked in onboarding
     expect(notify).not.toHaveBeenCalled(); // the "Set your password" email waits for onboarding to finish
@@ -54,9 +56,9 @@ describe("sign-up", () => {
     const body = { name: "Asha Rao", email: "asha@glow.test", phone: "+91 98765 43210", businessName: "Glow Salon", timezone: "Asia/Kolkata" };
     const withCookie = (value: string) => new NextRequest("http://localhost/api/signup", { method: "POST", headers: { "content-type": "application/json", cookie: `calvy_ref=${value}` }, body: JSON.stringify(body) });
     await signup(withCookie("glow-salon.tenant_site"));
-    expect(db.user.create).toHaveBeenLastCalledWith({ data: { name: "Asha Rao", email: "asha@glow.test", signupRef: "glow-salon", signupSource: "tenant_site" } });
+    expect(db.user.create).toHaveBeenLastCalledWith({ data: { name: "Asha Rao", email: "asha@glow.test", verifyBy: expect.any(Date), signupRef: "glow-salon", signupSource: "tenant_site" } });
     await signup(withCookie("Evil%20Value"));
-    expect(db.user.create).toHaveBeenLastCalledWith({ data: { name: "Asha Rao", email: "asha@glow.test" } });
+    expect(db.user.create).toHaveBeenLastCalledWith({ data: { name: "Asha Rao", email: "asha@glow.test", verifyBy: expect.any(Date) } });
   });
   it("India without a phone is refused; outside India the phone is optional", async () => {
     expect((await signup(post("/api/signup", { name: "A", email: "a@x.co", businessName: "Glow", timezone: "Asia/Kolkata" }))).status).toBe(400);

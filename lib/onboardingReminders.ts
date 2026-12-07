@@ -8,6 +8,7 @@ import { onboardingReminderEmail } from "@/lib/notifications/events";
 import { sign, verifySignature } from "@/lib/notifications/secret";
 import { issueOwnerLoginToken } from "@/lib/ownerLogin";
 import { dueReminder, MAX_REMINDERS } from "@/lib/leads";
+import { isUndeliverableEmail } from "@/lib/deliverability";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 const PURPOSE = "onboarding-unsubscribe";
@@ -44,6 +45,8 @@ export async function queueOnboardingReminders(db: Db, now = new Date()): Promis
       // Claim the slot first (conditional on the count we read), so two runs cannot both send reminder n.
       const claimed = await db.lead.updateMany({ where: { id: lead.id, remindersSent: lead.remindersSent }, data: { remindersSent: n, lastReminderAt: now } });
       if (claimed.count !== 1) continue;
+      // A test or reserved address can never receive it: count the slot (so it is not retried) and log instead of sending.
+      if (isUndeliverableEmail(owner.email)) { logger.info("[onboarding-reminders] skipped: undeliverable address", { leadId: lead.id, n }); continue; }
       const token = await issueOwnerLoginToken(db, owner.id, "resume", owner.business.onboardingStep, now);
       await notify(onboardingReminderEmail({ leadId: lead.id, to: owner.email, name: owner.name, n, token, activityAt: lead.lastActivityAt as Date }));
       queued++;

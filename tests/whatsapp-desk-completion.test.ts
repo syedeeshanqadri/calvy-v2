@@ -139,7 +139,7 @@ describe("WhatsApp without email (phone + consent)", () => {
   it("enqueue: the email row is recorded SKIPPED 'no email address'; the WhatsApp row goes to the phone", async () => {
     mocks.db.whatsAppConfig.findMany.mockResolvedValue([{ businessId: "biz1" }]);
     mocks.db.appointment.findMany.mockResolvedValue([{ id: "a1", businessId: "biz1", client: { phone: "+919876543210", whatsappConsent: true } }]);
-    mocks.db.business.findMany.mockResolvedValue([{ id: "biz1", notificationPrefs: null }]);
+    mocks.db.business.findMany.mockImplementation(async ({ where }: any) => (where.owner ? [] : [{ id: "biz1", notificationPrefs: null }])); // owner verified
     await enqueue(mocks.db as never, [queueNext(phoneOnly, 2, 0)!]);
     const rows = mocks.db.notificationOutbox.createMany.mock.calls[0][0].data as { channel: string; recipient: string; status?: string; error?: string }[];
     expect(rows.find((r) => r.channel === "EMAIL")).toMatchObject({ recipient: "", status: "SKIPPED", error: "no email address" });
@@ -149,7 +149,7 @@ describe("WhatsApp without email (phone + consent)", () => {
   it("no consent on file: only the (skipped) email row exists, no WhatsApp row", async () => {
     mocks.db.whatsAppConfig.findMany.mockResolvedValue([{ businessId: "biz1" }]);
     mocks.db.appointment.findMany.mockResolvedValue([{ id: "a1", businessId: "biz1", client: { phone: "+919876543210", whatsappConsent: false } }]);
-    mocks.db.business.findMany.mockResolvedValue([{ id: "biz1", notificationPrefs: null }]);
+    mocks.db.business.findMany.mockImplementation(async ({ where }: any) => (where.owner ? [] : [{ id: "biz1", notificationPrefs: null }])); // owner verified
     await enqueue(mocks.db as never, [queueNext(phoneOnly, 2, 0)!]);
     const rows = mocks.db.notificationOutbox.createMany.mock.calls[0][0].data as { channel: string }[];
     expect(rows.map((r) => r.channel)).toEqual(["EMAIL"]);

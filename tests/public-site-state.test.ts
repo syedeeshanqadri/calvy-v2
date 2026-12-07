@@ -24,22 +24,28 @@ import { BookingPageClient } from "@/app/dashboard/booking-page/BookingPageClien
 
 const verified = new Date("2026-12-01T00:00:00Z");
 const done = new Date("2026-11-30T00:00:00Z");
-type State = "live" | "held" | "unpublished" | "suspended";
-const B = (o: { done?: boolean; suspended?: boolean; botCheck?: string | null; verified?: boolean }): PublicSiteInput => ({
+type State = "live" | "unverified" | "unpublished" | "suspended" | "deleted";
+const B = (o: { done?: boolean; suspended?: boolean; deleted?: boolean; botCheck?: string | null; verified?: boolean }): PublicSiteInput => ({
   onboardingCompletedAt: o.done === false ? null : done,
   suspendedAt: o.suspended ? verified : null,
-  owner: { botCheck: o.botCheck ?? null, emailVerified: o.verified ? verified : null },
+  deletedAt: o.deleted ? verified : null,
+  owner: { botCheck: o.botCheck ?? null, emailVerified: o.verified ? verified : null } as PublicSiteInput["owner"],
 });
+// A site is public only when onboarding is finished AND the owner's email is verified AND it is not suspended or deleted, on every sign-up path.
 const CASES: { label: string; b: PublicSiteInput; state: State }[] = [
-  { label: "turnstile owner, unverified", b: B({ botCheck: "turnstile" }), state: "live" },
-  { label: "no bot-check mark (Google / older / no keys), unverified", b: B({}), state: "live" },
+  { label: "verified owner (Google, code, link), finished", b: B({ verified: true }), state: "live" },
+  { label: "turnstile owner, verified", b: B({ botCheck: "turnstile", verified: true }), state: "live" },
   { label: "fallback owner, verified", b: B({ botCheck: "fallback", verified: true }), state: "live" },
-  { label: "fallback owner, NOT verified", b: B({ botCheck: "fallback" }), state: "held" },
+  { label: "turnstile owner, NOT verified (a normal sign-up)", b: B({ botCheck: "turnstile" }), state: "unverified" },
+  { label: "no bot-check mark, NOT verified", b: B({}), state: "unverified" },
+  { label: "fallback owner, NOT verified", b: B({ botCheck: "fallback" }), state: "unverified" },
   { label: "suspended", b: B({ suspended: true, verified: true }), state: "suspended" },
-  { label: "suspended AND held (held wins: not visible at all)", b: B({ suspended: true, botCheck: "fallback" }), state: "held" },
-  { label: "onboarding not finished", b: B({ done: false, botCheck: "turnstile", verified: true }), state: "unpublished" },
-  { label: "onboarding not finished AND held (held wins)", b: B({ done: false, botCheck: "fallback" }), state: "held" },
+  { label: "suspended AND unverified (unverified wins: not visible at all)", b: B({ suspended: true, botCheck: "fallback" }), state: "unverified" },
+  { label: "onboarding not finished, verified", b: B({ done: false, botCheck: "turnstile", verified: true }), state: "unpublished" },
+  { label: "onboarding not finished AND unverified (unverified wins)", b: B({ done: false, botCheck: "turnstile" }), state: "unverified" },
   { label: "onboarding not finished AND suspended (unpublished wins: a 404, not the 'unavailable' page)", b: B({ done: false, suspended: true, verified: true }), state: "unpublished" },
+  { label: "deleted (wins over everything)", b: B({ deleted: true, verified: true }), state: "deleted" },
+  { label: "deleted AND unverified", b: B({ deleted: true }), state: "deleted" },
 ];
 
 const layoutRender = async (b: PublicSiteInput | null): Promise<"rendered" | "preview" | "404"> => {
@@ -71,19 +77,19 @@ describe("the public site and the owner's screens can't disagree", () => {
       const live = isPubliclyLive(c.b);
       const outcome = visitorOutcome(c.b);
 
-      // Visitors: a held site is a real 404 from the layout; a suspended one passes the layout and the page shows "unavailable".
+      // Visitors: an unverified, unpublished or deleted site is a real 404 from the layout; a suspended one passes the layout and the page shows "unavailable".
       expect(await layoutOutcome(c.b)).toBe(outcome === "not-found" ? "404" : "rendered");
       expect(outcome === "site").toBe(live);
 
       // The last onboarding screen says "You're live" exactly when visitors get the site.
       const screen = liveScreen(c.state);
       expect(screen.includes("You&#x27;re live")).toBe(live);
-      expect(screen.includes("Almost live — verify your email to publish")).toBe(c.state === "held");
-      expect(screen.includes('data-testid="live-verify"')).toBe(c.state === "held"); // the code box, on the same screen
-      expect(screen.includes("goes live after verification")).toBe(c.state === "held");
+      expect(screen.includes("Almost live — verify your email to publish")).toBe(c.state === "unverified");
+      expect(screen.includes('data-testid="live-verify"')).toBe(c.state === "unverified"); // the code box, on the same screen
+      expect(screen.includes("goes live after verification")).toBe(c.state === "unverified");
       expect(screen.includes("Your site goes public when you finish setup")).toBe(c.state === "unpublished");
       // Only the owner's preview is offered while not public (never while live or suspended).
-      expect(screen.includes('data-testid="owner-preview"')).toBe(c.state === "held" || c.state === "unpublished");
+      expect(screen.includes('data-testid="owner-preview"')).toBe(c.state === "unverified" || c.state === "unpublished");
       expect(screen.includes('data-testid="link-pending"')).toBe(!live);
       // Every share action is disabled unless live; "Go to dashboard" always works.
       const disabledButtons = (screen.match(/<button[^>]*disabled=""/g) ?? []).length;
@@ -99,14 +105,14 @@ describe("the public site and the owner's screens can't disagree", () => {
       // The dashboard share card follows the same rule.
       const card = shareCard(c.state);
       expect(card.includes('data-testid="share-link-pending"')).toBe(!live);
-      expect(card.includes("Goes live after verification")).toBe(c.state === "held");
+      expect(card.includes("Goes live after verification")).toBe(c.state === "unverified");
       expect(card.includes("Your site goes public when you finish setup")).toBe(c.state === "unpublished");
       expect((card.match(/<button[^>]*disabled=""/g) ?? []).length).toBe(live ? 0 : 5); // Copy link, Open page, WhatsApp, Copy embed, Copy URL
     });
   }
 
-  it("the live screen has no QR code and no View-my-site address while held", () => {
-    const held = liveScreen("held");
+  it("the live screen has no QR code and no View-my-site address while unverified", () => {
+    const held = liveScreen("unverified");
     expect(held).not.toContain('data-testid="qr"');
     expect(held).not.toMatch(/<a[^>]*href="https:\/\/glow\.calvy\.io"[^>]*>.*View my site/);
   });
@@ -122,10 +128,10 @@ describe("wiring: every 'live' decision goes through lib/publicSite.ts", () => {
   it("the owner's screens, the banner, the live email and the sitemap ask the same function", () => {
     expect(src("app/onboarding/live/page.tsx")).toContain("publicSiteStatusFor(");
     expect(src("app/dashboard/booking-page/page.tsx")).toContain("publicSiteStatusFor(");
-    expect(src("app/dashboard/layout.tsx")).toMatch(/publicSiteStatusFor\([\s\S]*site\?\.state === "held"/);
+    expect(src("app/dashboard/layout.tsx")).toMatch(/publicSiteStatusFor\([\s\S]*site\?\.state === "unverified"/);
     expect(src("lib/siteLiveEmail.ts")).toContain("isPubliclyLive(b)");
     expect(src("lib/onboardingDb.ts")).toContain("announceSiteLiveIfReady({ businessId })");
-    expect(src("lib/sitemapData.ts")).toContain("rows.filter(isIndexable)");
+    expect(src("lib/sitemapData.ts")).toContain("rows.filter(isPubliclyLive)");
   });
   it("no screen decides 'live' on its own (no direct isHeldOffline / suspendedAt checks)", () => {
     for (const p of ["app/[slug]/layout.tsx", "app/[slug]/page.tsx", "app/[slug]/book/page.tsx", "app/onboarding/live/page.tsx", "app/onboarding/live/LiveScreen.tsx", "app/dashboard/booking-page/page.tsx", "app/dashboard/booking-page/BookingPageClient.tsx", "app/dashboard/layout.tsx", "app/sitemap.ts", "lib/sitemapData.ts", "lib/siteLiveEmail.ts"]) {
@@ -145,14 +151,15 @@ describe("owner preview of a site that is not public yet (app/[slug]/layout.tsx)
   beforeEach(() => { db.business.findUnique.mockReset(); sess.getSession.mockReset(); });
   const as = (user: { id: string; kind?: string } | null) => sess.getSession.mockResolvedValue(user ? { user } : null);
 
-  for (const state of ["unpublished", "held"] as const) {
+  for (const state of ["unpublished", "unverified"] as const) {
     const b = CASES.find((c) => c.state === state)!.b;
     it(`${state}: the signed-in owner sees the site with the "Preview — not public yet" bar (noindex)`, async () => {
       as({ id: "owner-1" });
       db.business.findUnique.mockResolvedValue({ ownerId: "owner-1", ...b });
       const out = await TenantLayout({ children: "CHILD" as never, params: Promise.resolve({ slug: `p-${state}` }) });
       const html = renderToStaticMarkup(out as never);
-      expect(html).toContain("Preview — not public yet.");
+      expect(html).toContain("Preview — not public yet · ");
+      expect(html).toContain(state === "unverified" ? "Verify your email to go live" : "Your site goes public when you finish setup");
       expect(html).toContain('content="noindex, nofollow"');
       expect(html).toContain(`data-site-state="${state}"`);
       expect(html).toContain("CHILD");
@@ -164,6 +171,10 @@ describe("owner preview of a site that is not public yet (app/[slug]/layout.tsx)
       }
     });
   }
+  it("deleted: a 404 even for the signed-in owner (no preview)", async () => {
+    as({ id: "owner-1" });
+    expect(await layoutRender(B({ deleted: true }))).toBe("404");
+  });
   it("a live site never looks at the session and has no preview bar", async () => {
     as({ id: "owner-1" });
     expect(await layoutRender(CASES[0].b)).toBe("rendered");
@@ -177,27 +188,30 @@ describe("owner preview of a site that is not public yet (app/[slug]/layout.tsx)
 
 describe("state transitions", () => {
   it("every step from sign-up to public, in order", () => {
-    // Fresh sign-up, wizard not finished -> unpublished; finishing it -> live (the moment it is published).
-    expect(publicSiteState(B({ done: false, botCheck: "turnstile" }))).toBe("unpublished");
-    expect(publicSiteState(B({ done: true, botCheck: "turnstile" }))).toBe("live");
-    // Fallback sign-up: held throughout the wizard and after it, until the code; then live.
-    expect(publicSiteState(B({ done: false, botCheck: "fallback" }))).toBe("held");
-    expect(publicSiteState(B({ done: true, botCheck: "fallback" }))).toBe("held");
-    expect(publicSiteState(B({ done: true, botCheck: "fallback", verified: true }))).toBe("live");
-    // Verified during the wizard (Pro path): still unpublished until the wizard is finished.
-    expect(publicSiteState(B({ done: false, botCheck: "fallback", verified: true }))).toBe("unpublished");
+    // A normal sign-up: unverified (whatever the bot check) through the wizard and after it, until the code; then live.
+    for (const botCheck of ["turnstile", "fallback", null]) {
+      expect(publicSiteState(B({ done: false, botCheck }))).toBe("unverified");
+      expect(publicSiteState(B({ done: true, botCheck }))).toBe("unverified");
+      expect(publicSiteState(B({ done: true, botCheck, verified: true }))).toBe("live");
+    }
+    // Verified during the wizard (Pro path, or a Google sign-up): unpublished until the wizard is finished, then live.
+    expect(publicSiteState(B({ done: false, verified: true }))).toBe("unpublished");
+    expect(publicSiteState(B({ done: true, verified: true }))).toBe("live");
     // Suspension and lifting it.
-    expect(publicSiteState(B({ suspended: true }))).toBe("suspended");
-    expect(publicSiteState(B({ suspended: false }))).toBe("live");
+    expect(publicSiteState(B({ suspended: true, verified: true }))).toBe("suspended");
+    expect(publicSiteState(B({ suspended: false, verified: true }))).toBe("live");
     // An admin reset of onboarding (lib/admin/actions.ts) takes the site down again.
-    expect(publicSiteState(B({ done: false }))).toBe("unpublished");
+    expect(publicSiteState(B({ done: false, verified: true }))).toBe("unpublished");
+    // Soft delete (not verified in time) and an admin restore.
+    expect(publicSiteState(B({ deleted: true }))).toBe("deleted");
+    expect(publicSiteState(B({ deleted: false }))).toBe("unverified");
   });
   it("the owner-facing copy is one line, the same everywhere", async () => {
     const { UNPUBLISHED_LINE, pendingLinkNote } = await import("@/lib/publicSite");
     expect(UNPUBLISHED_LINE).toBe("Your site goes public when you finish setup");
     for (const p of ["app/onboarding/OnboardingClient.tsx", "app/dashboard/layout.tsx", "app/onboarding/live/LiveScreen.tsx", "app/dashboard/booking-page/BookingPageClient.tsx", "app/[slug]/PreviewBar.tsx"]) {
       const s = readFileSync(p, "utf8");
-      expect(s.includes("UNPUBLISHED_LINE") || s.includes("finish setup"), p).toBe(true);
+      expect(s.includes("UNPUBLISHED_LINE") || s.includes("finish setup") || s.includes("previewBarNote"), p).toBe(true);
     }
     expect(pendingLinkNote("live")).toBe("");
   });
@@ -226,16 +240,18 @@ describe("publishing: announceSiteLiveIfReady sends the live email and refreshes
       expect(db.business.findUnique.mock.calls[0][0].select.onboardingCompletedAt).toBe(true);
     });
   }
-  it("finishing onboarding publishes: unpublished -> (complete) -> live email + sitemap; a held owner still needs the code first", async () => {
+  it("publishing happens at whichever comes last, finishing onboarding or verifying; never before both", async () => {
     const { announceSiteLiveIfReady } = await import("@/lib/siteLiveEmail");
     db.business.findUnique.mockResolvedValueOnce(row(B({ done: false, botCheck: "turnstile" })));
-    expect(await announceSiteLiveIfReady({ businessId: "b1" })).toBe(false);
+    expect(await announceSiteLiveIfReady({ businessId: "b1" })).toBe(false); // neither
     db.business.findUnique.mockResolvedValueOnce(row(B({ done: true, botCheck: "turnstile" })));
-    expect(await announceSiteLiveIfReady({ businessId: "b1" })).toBe(true);
-    db.business.findUnique.mockResolvedValueOnce(row(B({ done: true, botCheck: "fallback" })));
-    expect(await announceSiteLiveIfReady({ businessId: "b1" })).toBe(false); // held: waits for the code
-    db.business.findUnique.mockResolvedValueOnce(row(B({ done: true, botCheck: "fallback", verified: true })));
+    expect(await announceSiteLiveIfReady({ businessId: "b1" })).toBe(false); // finished, not verified: waits for the code
+    db.business.findUnique.mockResolvedValueOnce(row(B({ done: true, botCheck: "turnstile", verified: true })));
     expect(await announceSiteLiveIfReady({ userId: "owner-1" })).toBe(true); // the code: live now
+    db.business.findUnique.mockResolvedValueOnce(row(B({ done: false, verified: true })));
+    expect(await announceSiteLiveIfReady({ userId: "owner-1" })).toBe(false); // verified first (Pro / Google): waits for setup
+    db.business.findUnique.mockResolvedValueOnce(row(B({ done: true, verified: true })));
+    expect(await announceSiteLiveIfReady({ businessId: "b1" })).toBe(true); // setup finished: live now
     expect(pub.notify).toHaveBeenCalledTimes(2);
     expect(pub.invalidateSitemap).toHaveBeenCalledTimes(2);
   });
