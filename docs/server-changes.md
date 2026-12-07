@@ -59,3 +59,16 @@ Every change made on the VPS for this app, with how to undo it.
 **Not touched:** `AuditLog` and `AdminAuditLog` (no rows for this account in either).
 
 **How to undo:** as above, re-insert the rows from the backup JSON in dependency order. No reason to restore it; the backup is for the audit trail.
+
+## 2026-12-07: applied migration `20261207170000_verify_before_public` by hand after a production outage (owner-approved)
+
+**Why:** PR #126 merged at 17:13Z and Coolify auto-deployed it, but its migration was never applied. Every tenant page and most API routes on calvy.io returned 500 (Prisma P2022, column `Business.deletedAt` does not exist) from about 17:13Z to 17:21Z. Staging (calvy-v2.vercel.app, same database) was down too.
+
+**Root cause:** no automatic step applies migrations on deploy. The Coolify app has no pre-deployment command (`pre_deployment_command` is empty in the API), even though docs/selfhost.md and the Dockerfile say it is `npm run db:deploy:prod`. The Vercel build runs only `prisma generate && next build`, and CI migrates only a throwaway database. Every earlier migration was applied by step 9 of `/ship` (`npm run db:migrate` from the laptop right after the merge). #126 was merged by hand without that step.
+
+**What (database only; no env, proxy or app setting change):**
+1. Backup of the `User` and `Business` rows: `/root/backups/calvy-v2/pre-verify-migration-20261207T172059Z.json` on the VPS (root only, mode 600, 103,858 bytes, 31 users, 28 businesses).
+2. `prisma migrate deploy` in the app container `5bw5zvzrptcxlqzc0otlxpe4-20261207T171307` at 17:21:20Z. It applied only this migration, which adds columns: `User.disabledAt`, `User.verifyBy`, `User.verifyRemindersSent` (default 0), `Business.deletedAt`, `Business.deletedReason`.
+3. Checked afterwards: tenant pages, the sitemap and `/api/health` answer normally again.
+
+**How to undo:** roll the code back to before #126 first, then drop the five columns and delete the `_prisma_migrations` row for `20261207170000_verify_before_public`. The columns hold no data that existed before the migration.
