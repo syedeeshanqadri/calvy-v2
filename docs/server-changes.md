@@ -71,4 +71,6 @@ Every change made on the VPS for this app, with how to undo it.
 2. `prisma migrate deploy` in the app container `5bw5zvzrptcxlqzc0otlxpe4-20261207T171307` at 17:21:20Z. It applied only this migration, which adds columns: `User.disabledAt`, `User.verifyBy`, `User.verifyRemindersSent` (default 0), `Business.deletedAt`, `Business.deletedReason`.
 3. Checked afterwards: tenant pages, the sitemap and `/api/health` answer normally again.
 
+**Follow-up:** branch `fix/migrations-on-deploy` makes the image's entrypoint run `prisma migrate deploy` before the server starts (docs/selfhost.md). The Coolify pre-deployment command stays empty, because Coolify runs it in the old container.
+
 **How to undo:** roll the code back to before #126 first, then drop the five columns and delete the `_prisma_migrations` row for `20261207170000_verify_before_public`. The columns hold no data that existed before the migration.
