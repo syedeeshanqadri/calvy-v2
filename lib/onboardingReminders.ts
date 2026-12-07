@@ -1,6 +1,8 @@
 // Reminders to owners who stopped during onboarding: +1h, +24h, +3d and +7d after their last activity (lib/leads.ts decides when). Each email carries a
 // one-click resume link (a single-use magic link that signs them in and opens onboarding where they stopped) and a stop link. Plain wording, from the
 // transactional sender. They stop when onboarding completes or the owner unsubscribes, and each send is recorded on the lead.
+// One cadence per account (with lib/verifyExpiry.ts): an UNVERIFIED owner gets only reminders 1 and 2 (+1h, +24h) here; the day 3 and day 6
+// verification emails replace 3 and 4 (they also say "finish setup"). No owner ever gets two reminder emails within a day (User.lastOwnerReminderAt).
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { logger } from "@/lib/logger";
 import { notify } from "@/lib/notifications/enqueue";
@@ -9,6 +11,7 @@ import { sign, verifySignature } from "@/lib/notifications/secret";
 import { issueOwnerLoginToken } from "@/lib/ownerLogin";
 import { dueReminder, MAX_REMINDERS } from "@/lib/leads";
 import { isUndeliverableEmail } from "@/lib/deliverability";
+import { ownerReminderTooSoon } from "@/lib/verifyExpiry";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 const PURPOSE = "onboarding-unsubscribe";
@@ -35,16 +38,27 @@ export async function queueOnboardingReminders(db: Db, now = new Date()): Promis
   for (const lead of leads) {
     const n = dueReminder(lead, now);
     if (!n || !lead.userId) continue;
-    const owner = await db.user.findUnique({ where: { id: lead.userId }, select: { id: true, name: true, email: true, business: { select: { onboardingCompletedAt: true, onboardingStep: true } } } });
+    const owner = await db.user.findUnique({ where: { id: lead.userId }, select: { id: true, name: true, email: true, emailVerified: true, disabledAt: true, lastOwnerReminderAt: true, business: { select: { onboardingCompletedAt: true, onboardingStep: true } } } });
     // The owner is gone, or finished onboarding some other way: close the lead instead of nagging.
     if (!owner || !owner.business || owner.business.onboardingCompletedAt) {
       if (owner?.business?.onboardingCompletedAt) { await db.lead.update({ where: { id: lead.id }, data: { status: "converted", convertedAt: now } }); converted++; }
+      continue;
+    }
+    // Soft-deleted (not verified in time): stop for good.
+    if (owner.disabledAt) { await db.lead.update({ where: { id: lead.id }, data: { remindersSent: MAX_REMINDERS } }); continue; }
+    // Another owner reminder (a verification one) went out within the day: wait for the next run.
+    if (ownerReminderTooSoon(owner.lastOwnerReminderAt, now)) continue;
+    // Unverified: reminders 3 and 4 are replaced by the verification reminders. Count the slot (so it is not retried) without sending.
+    if (!owner.emailVerified && n >= 3) {
+      const skipped = await db.lead.updateMany({ where: { id: lead.id, remindersSent: lead.remindersSent }, data: { remindersSent: n } });
+      if (skipped.count === 1) logger.info("[onboarding-reminders] replaced by the verification reminders", { leadId: lead.id, n });
       continue;
     }
     try {
       // Claim the slot first (conditional on the count we read), so two runs cannot both send reminder n.
       const claimed = await db.lead.updateMany({ where: { id: lead.id, remindersSent: lead.remindersSent }, data: { remindersSent: n, lastReminderAt: now } });
       if (claimed.count !== 1) continue;
+      await db.user.update({ where: { id: owner.id }, data: { lastOwnerReminderAt: now } });
       // A test or reserved address can never receive it: count the slot (so it is not retried) and log instead of sending.
       if (isUndeliverableEmail(owner.email)) { logger.info("[onboarding-reminders] skipped: undeliverable address", { leadId: lead.id, n }); continue; }
       const token = await issueOwnerLoginToken(db, owner.id, "resume", owner.business.onboardingStep, now);

@@ -10,6 +10,7 @@ import { enqueueDueReminders } from "@/lib/notifications/reminders";
 import { enqueueDailySummaries } from "@/lib/notifications/summary";
 import { runWhatsAppHealth } from "@/lib/whatsapp/health";
 import { queueOnboardingReminders } from "@/lib/onboardingReminders";
+import { runVerifyExpiry } from "@/lib/verifyExpiry";
 import { processDueSubscriptions } from "@/lib/subscriptions/service";
 import { processRazorpayDue } from "@/lib/subscriptions/razorpayService";
 
@@ -35,8 +36,10 @@ async function GET_handler(req: NextRequest) {
   const remindersQueued = await step("reminder sweep", () => enqueueDueReminders());
   const summariesQueued = await step("daily summaries", () => enqueueDailySummaries());
   const whatsappChecked = await step("whatsapp health", () => runWhatsAppHealth());
+  // Before the onboarding reminders: on a day both are due, the verification reminder goes out (one owner email a day). Production only.
+  const verifyExpiry = await runVerifyExpiry(prisma).catch((err) => { logger.error("[Cron] verify expiry failed", { err }); return null; });
   const onboardingReminders = await step("onboarding reminders", async () => (await queueOnboardingReminders(prisma)).queued);
-  return NextResponse.json({ ok: true, expiredHolds, expiredOverrides, subscriptions, razorpay, remindersQueued, summariesQueued, whatsappChecked, onboardingReminders, ...(await runOutbox()) });
+  return NextResponse.json({ ok: true, expiredHolds, expiredOverrides, subscriptions, razorpay, remindersQueued, summariesQueued, whatsappChecked, verifyExpiry, onboardingReminders, ...(await runOutbox()) });
 }
 
 export const GET = safeRoute(GET_handler);

@@ -70,6 +70,9 @@ async function POST_handler(req: NextRequest) {
   const country = detectCountry(timezone);
 
   const existing = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
+  if (existing?.disabledAt) {
+    return NextResponse.json({ error: "An account with this email was deleted because the email was not verified in time. To restore it, write to support@calvy.io within 30 days of the deletion." }, { status: 409 });
+  }
   if (existing) {
     return NextResponse.json({ error: "An account with this email already exists. Sign in with Google, or choose \"Email me a sign-in link\" on the sign-in page." }, { status: 409 });
   }

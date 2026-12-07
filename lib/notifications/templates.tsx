@@ -8,8 +8,11 @@ import {
   type SubscriptionNoticeProps, type BookingProps, type BusinessAlertProps, type DailySummaryProps, type InvoiceProps,
   rewardLine,
   OwnerMagicLinkEmail, EmailVerifiedEmail, OnboardingReminderEmail, onboardingReminderSubject, onboardingReminderLead,
+  VerifyReminderEmail, verifyReminderSubject, AccountDeletedEmail,
 } from "@/emails/templates";
 import type { TenantBrand } from "@/emails/EmailLayout";
+import { SUPPORT_EMAIL } from "@/lib/site";
+import { parseVerifySecret } from "@/lib/notifications/verifySecret";
 import { formatCurrencyAmount } from "@/lib/currency";
 import { icsAttachment, type Attachment } from "@/lib/notifications/ics";
 import { normalizeName } from "@/lib/patients";
@@ -96,6 +99,8 @@ interface Template<P> {
   Email(p: P): React.ReactElement;
   text(p: P): string;
   attachments?(p: P): Attachment[] | undefined;
+  /** Extra email headers (for example Reply-To). */
+  headers?(p: P): Record<string, string>;
 }
 /** Props a template receives: its payload, plus the brand. */
 type Branded<P> = P & RenderBrand;
@@ -272,6 +277,17 @@ export const TEMPLATES = {
     Email: (p) => <OnboardingReminderEmail name={p.name} n={p.n} resumeUrl={p.secret} unsubscribeUrl={(p as { unsubscribeUrl?: string }).unsubscribeUrl} />,
     text: (p) => lines(`Hi ${first(p.name)}, ${onboardingReminderLead(p.n)}`, `Continue setup: ${p.secret}`, "The link signs you in, works once and is valid for 7 days."),
   }),
+  verify_reminder: define<{ name: string; businessName: string | null; deleteOnLabel: string; finishSetup: boolean; secret: string }>({
+    subject: (p) => verifyReminderSubject(p.businessName),
+    Email: (p) => { const s = parseVerifySecret(p.secret); return <VerifyReminderEmail name={p.name} businessName={p.businessName} deleteOnLabel={p.deleteOnLabel} code={s.code} verifyUrl={s.link} finishSetup={p.finishSetup} />; },
+    text: (p) => { const s = parseVerifySecret(p.secret); return lines(`Hi ${first(p.name)}, ${verifyReminderSubject(p.businessName)}. If it is not verified, it will be deleted on ${p.deleteOnLabel}.`, `Verify with one click (signs you in, works once): ${s.link}`, `Or type this code on your Calvy dashboard: ${s.code} (valid for 3 days).`, "If you did not sign up for Calvy, ignore this email."); },
+  }),
+  account_deleted: define<{ name: string; businessName: string | null; restoreUntilLabel: string }>({
+    subject: () => "Your Calvy account was deleted",
+    Email: (p) => <AccountDeletedEmail name={p.name} businessName={p.businessName} restoreUntilLabel={p.restoreUntilLabel} supportEmail={SUPPORT_EMAIL} />,
+    text: (p) => lines(`Hi ${first(p.name)}, the email address of your Calvy account was not verified within 7 days, so your account${p.businessName ? ` and ${p.businessName} have` : " has"} been deleted.`, `If this was a mistake, reply to this email (or write to ${SUPPORT_EMAIL}) by ${p.restoreUntilLabel} and we will restore everything. After that date it is removed for good.`),
+    headers: () => ({ "Reply-To": SUPPORT_EMAIL }),
+  }),
   member_link: define<{ name: string; secret: string }>({
     subject: () => "Sign in to pay your member price",
     Email: (p) => <MemberLinkEmail name={p.name} linkUrl={p.secret} />,
@@ -319,6 +335,6 @@ export async function renderTemplate(template: string, payload: unknown, brand?:
     html,
     text,
     attachments: entry.attachments?.(p),
-    ...(unsubscribe ? { headers: { "List-Unsubscribe": `<${unsubscribe.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+    ...(unsubscribe || entry.headers ? { headers: { ...entry.headers?.(p), ...(unsubscribe ? { "List-Unsubscribe": `<${unsubscribe.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : {}) } } : {}),
   };
 }

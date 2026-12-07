@@ -58,7 +58,7 @@ function fakeDb(leads: Record<string, unknown>[], owner: Record<string, unknown>
       update: vi.fn(async ({ data }: { data: object }) => { updates.push(data); return {}; }),
       findUnique: vi.fn(),
     },
-    user: { findUnique: vi.fn(async () => owner) },
+    user: { findUnique: vi.fn(async () => owner), update: vi.fn(async ({ data }: { data: object }) => { updates.push({ user: data }); return {}; }) },
     ownerLoginToken: { create: vi.fn(), deleteMany: vi.fn() },
   };
 }
@@ -154,5 +154,50 @@ describe("the lead follows onboarding", () => {
     const converted = store.convertedAt;
     await touchSignupLead(db as never, user, 4, after(4 * H)); // a converted lead stays converted
     expect(store.convertedAt).toBe(converted);
+  });
+});
+
+describe("one reminder cadence per account (with the verification reminders)", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const base = { id: "u1", name: "Asha Rao", email: "asha@x.co", disabledAt: null, lastOwnerReminderAt: null, business: { onboardingCompletedAt: null, onboardingStep: 3 } };
+  const row = (sent: number) => ({ id: "l1", userId: "u1", source: "signup", remindersSent: sent, lastActivityAt: T0, convertedAt: null, unsubscribedAt: null });
+
+  it("an UNVERIFIED owner gets reminders 1 and 2 only: 3 and 4 are counted without sending (the day 3 / day 6 verification emails replace them)", async () => {
+    for (const [sent, at] of [[2, 3 * D + H], [3, 7 * D + H]] as const) {
+      vi.clearAllMocks();
+      const db = fakeDb([row(sent)], { ...base, emailVerified: null });
+      const r = await queueOnboardingReminders(db as never, after(at));
+      expect(r.queued).toBe(0);
+      expect(notify).not.toHaveBeenCalled();
+      expect(db.updates[0]).toMatchObject({ remindersSent: sent + 1 });
+    }
+    for (const [sent, at] of [[0, 2 * H], [1, D + H]] as const) {
+      vi.clearAllMocks();
+      const db = fakeDb([row(sent)], { ...base, emailVerified: null });
+      expect((await queueOnboardingReminders(db as never, after(at))).queued, `reminder ${sent + 1}`).toBe(1);
+    }
+  });
+  it("a VERIFIED owner who has not finished setup still gets reminders 3 and 4", async () => {
+    const db = fakeDb([row(2)], { ...base, emailVerified: T0 });
+    expect((await queueOnboardingReminders(db as never, after(3 * D + H))).queued).toBe(1);
+    expect(notify.mock.calls[0][0]).toMatchObject({ payload: { n: 3 } });
+  });
+  it("never a second owner reminder within a day: if any owner reminder went out in the last 24 hours, it waits (not claimed)", async () => {
+    const db = fakeDb([row(1)], { ...base, emailVerified: null, lastOwnerReminderAt: after(D + H - 23 * H) });
+    expect((await queueOnboardingReminders(db as never, after(D + H))).queued).toBe(0);
+    expect(db.updates).toEqual([]);
+    const later = fakeDb([row(1)], { ...base, emailVerified: null, lastOwnerReminderAt: after(D + H - 25 * H) });
+    expect((await queueOnboardingReminders(later as never, after(D + H))).queued).toBe(1);
+  });
+  it("sending one records it on the account (User.lastOwnerReminderAt), which the verification reminders read", async () => {
+    const db = fakeDb([row(0)], { ...base, emailVerified: null });
+    await queueOnboardingReminders(db as never, after(2 * H));
+    expect(db.updates).toContainEqual({ user: { lastOwnerReminderAt: after(2 * H) } });
+  });
+  it("a soft-deleted account gets nothing more, for good", async () => {
+    const db = fakeDb([row(1)], { ...base, emailVerified: null, disabledAt: T0 });
+    expect((await queueOnboardingReminders(db as never, after(D + H))).queued).toBe(0);
+    expect(notify).not.toHaveBeenCalled();
+    expect(db.updates[0]).toMatchObject({ remindersSent: MAX_REMINDERS });
   });
 });
