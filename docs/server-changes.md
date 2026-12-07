@@ -33,3 +33,16 @@ Every change made on the VPS for this app, with how to undo it.
    Run both through `ssh vps` with the token from `/root/.coolify-api.env` (never printed). To restore the old set without readonly, PATCH `custom_labels` = base64 of `labels-current.txt` instead.
 
 **Follow-up (pre-launch, docs/PLAN.md):** restrict this app's Traefik routers (including `calvy-wildcard`) to Cloudflare's IP ranges with an `ipAllowList` middleware via labels, so `cf-connecting-ip` cannot be spoofed by hitting the origin directly. Traefik's static config has no `forwardedHeaders.trustedIPs`, so `X-Forwarded-For` carries Cloudflare's address; the app needs `TRUST_CLOUDFLARE_IP=1` to see the visitor.
+
+## 2026-12-07: deleted the production QA account `qa-held-mxdfc8sz` (owner-approved)
+
+**Why:** a test sign-up made on calvy.io to verify the "Almost live" screen for held (bot-check fallback) sites (PR #121). It used an `@example.com` address, which must not be used for anything that sends email (use `delivered@resend.dev`). The owner approved deleting it and everything it created.
+
+**What (database only; no container, env or proxy change):** a one-off script run with `node -` inside the app container (`docker exec -i ... node -`), in three modes:
+1. Dry run (counts): business 1, user 1, lead 1, NotificationOutbox 2 (`platform.form` "New signup" to the team, sent; `auth.verify` to the QA address, failed), Staff 1, Service 3, WorkingHours 5, PasswordResetToken 1. Everything else 0 (42 places checked: every table with a foreign key to the user or business, plus Lead, NotificationOutbox by business / recipient / payload, NotificationOptOut, EmailLog, VerificationToken, EmailDuplicateReport, WhatsApp tables, AdminSession view-as). No sessions table (JWT); rate-limit counters are in Redis and expire.
+2. Backup of every row above: `/root/backups/calvy-v2/qa-held-mxdfc8sz-20261207T153230Z.json` on the VPS (root only, mode 600, 12,566 bytes).
+3. Delete in one transaction (outbox rows, lead, then the business, whose staff, services and hours cascade, then the user, whose token cascades). Recount: 0 in all 42 places; `https://qa-held-mxdfc8sz.calvy.io` answers 404.
+
+**Not touched:** `AuditLog` and `AdminAuditLog` (append-only; this account had no rows in either).
+
+**How to undo:** re-insert the rows from the backup JSON in dependency order (user, business, staff, services, working hours, token, lead, outbox), for example with a small Prisma script run the same way (`createMany` per table). There is no reason to restore a QA account; the backup exists for the audit trail.

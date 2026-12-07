@@ -1,14 +1,14 @@
 import { SITE_URL, CANONICAL_ROOT_DOMAIN } from "@/lib/site";
 import { publicSiteUrl } from "@/lib/siteBase";
-import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
+import { getSitemapData, type SitemapData } from "@/lib/sitemapData";
 import type { MetadataRoute } from "next";
-import { prisma } from "@/lib/prisma";
 import { HELP_ARTICLES } from "@/lib/helpArticles";
 import { FOR_PAGES } from "@/lib/forPages";
 
 const APP_URL = SITE_URL;
 
-export const revalidate = 3600;
+// Never prerendered at build: the Docker build has only a dummy database. The data is cached for an hour instead (lib/sitemapData.ts).
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -28,44 +28,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...FOR_PAGES.map((p) => ({ url: `${APP_URL}/for/${p.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
   ];
 
-  let posts: { slug: string; updatedAt: Date }[] = [];
+  // Read at request time (the route is dynamic, so `next build` never runs it against the Docker build's dummy database), cached for an
+  // hour and invalidated when a site goes live or is suspended (lib/sitemapData.ts). If the database is down, serve the static routes now
+  // and try again on the next request (errors are not cached).
+  let data: SitemapData = { posts: [], businesses: [] };
   try {
-    posts = await prisma.post.findMany({
-      where: { published: true },
-      select: { slug: true, updatedAt: true },
-    });
+    data = await getSitemapData();
   } catch {
-    // DB unavailable at build — still return static routes
+    // keep the static routes
   }
 
-  const postRoutes: MetadataRoute.Sitemap = posts.map(p => ({
+  const postRoutes: MetadataRoute.Sitemap = data.posts.map((p) => ({
     url: `${APP_URL}/blog/${p.slug}`,
-    lastModified: p.updatedAt,
+    lastModified: new Date(p.updatedAt),
     changeFrequency: "monthly",
     priority: 0.6,
   }));
 
-  const helpRoutes: MetadataRoute.Sitemap = HELP_ARTICLES.map(a => ({
+  const helpRoutes: MetadataRoute.Sitemap = HELP_ARTICLES.map((a) => ({
     url: `${APP_URL}/help/${a.slug}`,
     changeFrequency: "monthly",
     priority: 0.5,
   }));
 
-  // Public booking pages — the SEO acquisition engine. Only businesses that have
-  // at least one active service (i.e. a real, set-up page worth indexing) and whose site is public (lib/publicSite.ts: not held, not suspended).
-  let businesses: { slug: string; updatedAt: Date }[] = [];
-  try {
-    const rows = await prisma.business.findMany({
-      where: { services: { some: { isActive: true } } },
-      select: { slug: true, updatedAt: true, ...PUBLIC_SITE_SELECT },
-    });
-    businesses = rows.filter(isPubliclyLive).map((b) => ({ slug: b.slug, updatedAt: b.updatedAt }));
-  } catch {
-    // DB unavailable at build — skip
-  }
-  const businessRoutes: MetadataRoute.Sitemap = businesses.map(b => ({
+  // Public business sites, by their only public address (https://<slug>.calvy.io).
+  const businessRoutes: MetadataRoute.Sitemap = data.businesses.map((b) => ({
     url: publicSiteUrl(b.slug, CANONICAL_ROOT_DOMAIN),
-    lastModified: b.updatedAt,
+    lastModified: new Date(b.updatedAt),
     changeFrequency: "weekly",
     priority: 0.6,
   }));

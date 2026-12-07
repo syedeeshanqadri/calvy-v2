@@ -105,10 +105,10 @@ describe("wiring: every 'live' decision goes through lib/publicSite.ts", () => {
     expect(src("app/dashboard/layout.tsx")).toMatch(/publicSiteStatusFor\([\s\S]*site\?\.state === "held"/);
     expect(src("lib/siteLiveEmail.ts")).toContain("isPubliclyLive(b)");
     expect(src("lib/onboardingDb.ts")).toContain("announceSiteLiveIfReady({ businessId })");
-    expect(src("app/sitemap.ts")).toContain("rows.filter(isPubliclyLive)");
+    expect(src("lib/sitemapData.ts")).toContain("rows.filter(isPubliclyLive)");
   });
   it("no screen decides 'live' on its own (no direct isHeldOffline / suspendedAt checks)", () => {
-    for (const p of ["app/[slug]/layout.tsx", "app/[slug]/page.tsx", "app/[slug]/book/page.tsx", "app/onboarding/live/page.tsx", "app/onboarding/live/LiveScreen.tsx", "app/dashboard/booking-page/page.tsx", "app/dashboard/booking-page/BookingPageClient.tsx", "app/dashboard/layout.tsx", "app/sitemap.ts", "lib/siteLiveEmail.ts"]) {
+    for (const p of ["app/[slug]/layout.tsx", "app/[slug]/page.tsx", "app/[slug]/book/page.tsx", "app/onboarding/live/page.tsx", "app/onboarding/live/LiveScreen.tsx", "app/dashboard/booking-page/page.tsx", "app/dashboard/booking-page/BookingPageClient.tsx", "app/dashboard/layout.tsx", "app/sitemap.ts", "lib/sitemapData.ts", "lib/siteLiveEmail.ts"]) {
       const s = src(p);
       expect(s, p).not.toContain("isHeldOffline");
       expect(s, p).not.toMatch(/business\.suspendedAt\)|\.suspendedAt \?|if \(b(iz)?\.suspendedAt/);
