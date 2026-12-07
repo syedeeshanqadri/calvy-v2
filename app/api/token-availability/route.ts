@@ -1,5 +1,5 @@
 import { safeRoute } from "@/lib/api";
-import { suspended, suspendedResponse } from "@/lib/suspension";
+import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { loadTokenDay } from "@/lib/tokenBooking";
@@ -23,10 +23,10 @@ async function GET_handler(request: NextRequest) {
 
   const business = await prisma.business.findUnique({
     where: { slug },
-    select: { id: true, name: true, timezone: true, maxAdvanceDays: true, bookingMode: true, suspendedAt: true },
+    select: { id: true, name: true, timezone: true, maxAdvanceDays: true, bookingMode: true, ...PUBLIC_SITE_SELECT },
   });
-  if (!business) return NextResponse.json({ error: "Business not found" }, { status: 404 });
-  if (suspended(business)) return suspendedResponse(business.name);
+  // Not public (unpublished, held or suspended: lib/publicSite.ts) answers exactly like an unknown business, the same 404 as the page.
+  if (!business || !isPubliclyLive(business)) return NextResponse.json({ error: "Business not found" }, { status: 404 });
   if (business.bookingMode !== "TOKEN") return NextResponse.json({ error: "This business books by time slot." }, { status: 400 });
 
   const result = await loadTokenDay({ id: business.id, timezone: safeTimeZone(business.timezone), maxAdvanceDays: business.maxAdvanceDays }, date, serviceIds);

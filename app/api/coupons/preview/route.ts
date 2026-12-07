@@ -2,6 +2,7 @@ import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
 import { parseBody, text, id, emailField, dateField, timeField } from "@/lib/validation/common";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { chargeFor, getPayConfig } from "@/lib/onlinePayment";
@@ -42,8 +43,9 @@ async function POST_handler(req: NextRequest) {
   const { businessSlug, serviceIds, email, phone, date, time, verifiedTicket } = parsed.data;
   const code = parsed.data.code?.trim() || null;
 
-  const business = await prisma.business.findUnique({ where: { slug: businessSlug }, include: { services: { where: { isActive: true } } } });
-  if (!business) return NextResponse.json({ error: "Business not found." }, { status: 404 });
+  const business = await prisma.business.findUnique({ where: { slug: businessSlug }, include: { services: { where: { isActive: true } }, owner: PUBLIC_SITE_SELECT.owner } });
+  // Not public (unpublished, held or suspended: lib/publicSite.ts) answers exactly like an unknown business, the same 404 as the page.
+  if (!business || !isPubliclyLive(business)) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   const chosen = serviceIds.map((sid) => business.services.find((s) => s.id === sid));
   if (chosen.some((s) => !s)) return NextResponse.json({ error: "Services not found." }, { status: 404 });
   const services = chosen as NonNullable<(typeof chosen)[number]>[];
