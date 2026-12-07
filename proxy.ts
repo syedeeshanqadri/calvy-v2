@@ -8,6 +8,8 @@ import { accountBucket, csrfBlocked, ipBucket, skipsRateLimit } from "@/lib/apiG
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { BOUNCE_COOKIE, BOUNCE_WINDOW_S, SESSION_COOKIE_RE, SIGNED_OUT_HINT_COOKIE, decideLoginBounce } from "@/lib/loginBounce";
 import { verifyGateForApi, unverifiedResponse } from "@/lib/verification";
+import { tenantNoindex } from "@/lib/searchVisibility";
+import { NOINDEX } from "@/lib/publicSite";
 import { primaryAddressRedirect, ownerPreviewDecision, PREVIEW_COOKIE, PREVIEW_MAX_AGE_S } from "@/lib/primaryAddress";
 
 function tooMany(retryAfter: number, requestId: string) {
@@ -40,17 +42,25 @@ function subdomainMiddleware(req: NextRequest) {
     // Rewrite /<path> → /<slug>/<path> internally
     const path = url.pathname === "/" ? "" : url.pathname;
     url.pathname = `/${slug}${path}`;
-    return NextResponse.rewrite(url);
+    return { res: NextResponse.rewrite(url), slug };
   }
 
   return null;
+}
+
+/** The subdomain rewrite, with X-Robots-Tag when the site must not be indexed (lib/searchVisibility.ts, same rule as the page's meta). */
+async function tenantRewrite(req: NextRequest): Promise<NextResponse | null> {
+  const r = subdomainMiddleware(req);
+  if (!r) return null;
+  if (await tenantNoindex(r.slug)) r.res.headers.set("X-Robots-Tag", NOINDEX);
+  return r.res;
 }
 
 // Auth middleware wraps only dashboard/admin routes
 const authMiddleware = withAuth(
   function middleware(req) {
     const subdomain = subdomainMiddleware(req);
-    if (subdomain) return subdomain;
+    if (subdomain) return subdomain.res;
     return NextResponse.next();
   },
   {
@@ -197,7 +207,7 @@ export default async function middleware(req: NextRequest) {
   }
 
   // For all other routes, only handle subdomain rewriting
-  const rewrite = subdomainMiddleware(req);
+  const rewrite = await tenantRewrite(req);
   if (rewrite) return rewrite;
 
   return NextResponse.next();

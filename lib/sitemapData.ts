@@ -1,6 +1,6 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
+import { PUBLIC_SITE_SELECT, isIndexable } from "@/lib/publicSite";
 
 // The sitemap's database part, read at request time (never at `next build`, where the Docker build only has a dummy database) and cached for
 // an hour under one tag. A site going live, being suspended or unsuspended, or changing its content (services decide whether it is listed)
@@ -11,7 +11,7 @@ export const SITEMAP_REVALIDATE_S = 3600;
 
 export type SitemapData = { posts: { slug: string; updatedAt: string }[]; businesses: { slug: string; updatedAt: string }[] };
 
-/** Uncached read. Businesses: at least one active service (a real, set-up page) and a public site (lib/publicSite.ts: not held, not suspended). */
+/** Uncached read. Businesses: at least one active service (a real, set-up page) and indexable (lib/publicSite.ts: live and the owner's email verified). */
 export async function readSitemapData(): Promise<SitemapData> {
   const [posts, rows] = await Promise.all([
     prisma.post.findMany({ where: { published: true }, select: { slug: true, updatedAt: true } }),
@@ -20,7 +20,7 @@ export async function readSitemapData(): Promise<SitemapData> {
   return {
     // ISO strings: the cache stores JSON, so Dates would come back as strings anyway.
     posts: posts.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt.toISOString() })),
-    businesses: rows.filter(isPubliclyLive).map((b) => ({ slug: b.slug, updatedAt: b.updatedAt.toISOString() })),
+    businesses: rows.filter(isIndexable).map((b) => ({ slug: b.slug, updatedAt: b.updatedAt.toISOString() })),
   };
 }
 
