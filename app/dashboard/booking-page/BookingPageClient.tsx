@@ -88,7 +88,7 @@ export function BookingPageClient({ bookingUrl, initialBusinessName, initialColo
                 {!live && (
                   <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-[#6b6b80]" data-testid="share-link-pending">
                     <Lock size={12} aria-hidden />
-                    {siteState === "held" ? "Goes live after verification. Enter the 6-digit code in the banner above." : siteState === "unpublished" ? `${UNPUBLISHED_LINE}.` : "Not public while the account is suspended."}
+                    {siteState === "unverified" ? "Goes live after verification. Enter the 6-digit code in the banner above." : siteState === "unpublished" ? `${UNPUBLISHED_LINE}.` : "Not public while the account is suspended."}
                   </p>
                 )}
               </div>

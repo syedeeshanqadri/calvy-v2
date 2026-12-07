@@ -10,6 +10,7 @@ import { getBusinessFeatures } from "@/lib/getFeatures";
 import { rateLimit } from "@/lib/ratelimit";
 import { logger } from "@/lib/logger";
 import { isFeatureEnabled } from "@/lib/flags";
+import { ownerEmailVerified, unverifiedResponse } from "@/lib/verification";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,8 @@ async function POST_handler(req: NextRequest) {
     select: { id: true, name: true, plan: true, planStatus: true },
   });
   if (!business) return NextResponse.json({ error: "Business not found" }, { status: 404 });
+  // Nothing goes to customers until the owner's email is verified (read from the database, not the token).
+  if (!(await ownerEmailVerified(session.user.id))) return unverifiedResponse("broadcast");
 
   const isFree = business.plan === "free" || business.plan === "trial";
   if (isFree) return NextResponse.json({ error: "Upgrade to a paid plan to send broadcasts" }, { status: 403 });

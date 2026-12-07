@@ -13,7 +13,7 @@ const CASHFREE_SDK = "https://sdk.cashfree.com/js/v3/cashfree.js";
 /** Sign up (India) and walk the wizard to the plan step. Returns the new owner's email and page slug. */
 async function signUpToPlanStep(page: Page, tag: string) {
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const email = `wizard-${tag}-${stamp}@example.com`;
+  const email = `delivered+wizard-${tag}-${stamp}@resend.dev`; // never @example.com for anything that sends email
   const slug = `glow-${tag}-${stamp}`;
 
   await page.goto("/signup");
@@ -45,21 +45,32 @@ async function signUpToPlanStep(page: Page, tag: string) {
   return { email, slug };
 }
 
-test("sign-up, onboarding, Free, You're live, then a sign-in link verifies the address", async ({ page }) => {
+test("sign-up, onboarding, Free: Almost live until the email is verified, then live", async ({ page, request }) => {
   const { email, slug } = await signUpToPlanStep(page, "free");
 
   await page.getByRole("button", { name: "Continue free — upgrade anytime" }).click(); // plan: Free (the default)
   await expect(page).toHaveURL(/\/onboarding\/live/, { timeout: 60_000 });
-  await expect(page.getByRole("heading", { name: /You're live/ })).toBeVisible();
+  // A site is never public until the owner's email is verified (lib/publicSite.ts): the last step asks for the code.
+  await expect(page.getByRole("heading", { name: /Almost live — verify your email to publish/ })).toBeVisible();
+  await expect(page.getByTestId("live-screen")).toHaveAttribute("data-site-state", "unverified");
+  await expect(page.getByTestId("live-verify")).toBeVisible();
   await expect(page.getByText("Step 7 of 7")).toBeVisible();
   await expect(page.getByTestId("booking-link")).toContainText(slug);
   await expect(page.getByTestId("plan-active")).toHaveCount(0); // Free: no "Pro active" line
+  // Visitors (no session): a real 404, and the booking API answers the same.
+  expect((await request.get(`/${slug}`)).status()).toBe(404);
+  expect((await request.get(`/api/availability?slug=${slug}&date=2099-01-05`)).status()).toBe(404);
+  // The signed-in owner previews it instead.
+  const preview = await page.request.get(`/${slug}`);
+  expect(preview.status()).toBe(200);
+  expect(await preview.text()).toContain("Preview — not public yet");
+
   await page.getByRole("link", { name: "Go to dashboard" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
-  expect((await page.request.get(`/${slug}`)).status()).toBe(200);
 
-  // Not verified yet: a dismissible banner, and the gated actions refuse with the inline message.
+  // Not verified yet: the persistent banner with the deletion countdown, and the gated actions refuse with the inline message.
   await expect(page.getByTestId("verify-banner")).toBeVisible();
+  await expect(page.getByTestId("verify-banner-line")).toContainText("your account will be deleted in 7 days if not verified");
   const gated = await page.request.post("/api/settings/gateways", { data: {} });
   expect(gated.status()).toBe(403);
   expect(await gated.json()).toMatchObject({ code: "EMAIL_NOT_VERIFIED" });
@@ -73,6 +84,8 @@ test("sign-up, onboarding, Free, You're live, then a sign-in link verifies the a
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
   await expect(page.getByTestId("verify-banner")).toHaveCount(0);
+  // Verified: the site is public now.
+  expect((await request.get(`/${slug}`)).status()).toBe(200);
   // The link was single-use.
   await page.context().clearCookies();
   await page.goto(`/auth/magic?token=${devToken}`);

@@ -145,9 +145,9 @@ describe("the banner and gates verify with the same 6-digit code", () => {
     expect(v).toContain("VerifyCodeBox");
     expect(v).not.toContain("Resend verification email");
     expect(v).not.toContain("/api/account/verify/resend");
-    expect(v.match(/<CodeVerify \/>/g)?.length).toBe(2); // the inline notice (gates) and the banner
+    expect(v.match(/<CodeVerify \/>/g)?.length).toBe(1); // the inline notice (gates); the banner is components/auth/VerifyCodeStep.tsx
   });
-  it("the held-offline step of a fallback sign-up uses it too", () => {
+  it("the persistent dashboard banner (every unverified owner) uses it too", () => {
     expect(src("components/auth/VerifyCodeStep.tsx")).toContain("<VerifyCodeBox");
   });
 });

@@ -77,6 +77,19 @@ describe("queueing reminders", () => {
     expect(String(notify.mock.calls[0][0].secret)).toContain("/auth/magic?token=");
     expect(db.updates[0]).toMatchObject({ remindersSent: 1 });
   });
+  it("an undeliverable address (test.com, example.com, *.test, *.invalid, localhost) is skipped and logged: the slot is counted, nothing is sent", async () => {
+    const { logger } = await import("@/lib/logger");
+    for (const email of ["owner@test.com", "qa@example.com", "a@shop.test", "a@x.invalid", "a@localhost"]) {
+      vi.clearAllMocks();
+      const db = fakeDb([row()], { ...owner, email });
+      const r = await queueOnboardingReminders(db as never, after(2 * H));
+      expect(r.queued, email).toBe(0);
+      expect(notify, email).not.toHaveBeenCalled();
+      expect(db.ownerLoginToken.create, email).not.toHaveBeenCalled(); // no sign-in link minted for nothing
+      expect(db.updates[0], email).toMatchObject({ remindersSent: 1 }); // counted, so it is not retried every run
+      expect(logger.info).toHaveBeenCalledWith("[onboarding-reminders] skipped: undeliverable address", { leadId: "l1", n: 1 });
+    }
+  });
   it("two runs cannot both send the same reminder (the count is claimed conditionally)", async () => {
     const shared = [row()];
     const a = fakeDb(shared, owner), b = fakeDb(shared, owner);

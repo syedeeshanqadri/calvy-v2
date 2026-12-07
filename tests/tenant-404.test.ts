@@ -13,20 +13,24 @@ describe("tenant segment layout", () => {
   const render = (slug: string) => TenantLayout({ children: "CHILD" as never, params: Promise.resolve({ slug }) });
 
   it("a real slug renders its children (200)", async () => {
-    db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), owner: { botCheck: "turnstile", emailVerified: null } });
+    db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), owner: { emailVerified: new Date() } });
     expect(await render("alex-johnson-studio")).toBe("CHILD");
-    expect(db.business.findUnique).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio" }, select: { ownerId: true, onboardingCompletedAt: true, suspendedAt: true, owner: { select: { botCheck: true, emailVerified: true } } } });
+    expect(db.business.findUnique).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio" }, select: { ownerId: true, onboardingCompletedAt: true, suspendedAt: true, deletedAt: true, owner: { select: { emailVerified: true } } } });
   });
 
-  // Regression: the old NOT { owner: { botCheck: "fallback", emailVerified: null } } filter is NULL in SQL when botCheck is NULL, so every
-  // unverified owner without a bot-check mark (Google, older accounts, sign-ups without Turnstile keys) got a 404 site.
-  it("an unverified owner with no bot-check mark is live; only a fallback sign-up waits for verification", async () => {
-    db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), owner: { botCheck: null, emailVerified: null } });
-    expect(await render("new-owner")).toBe("CHILD");
+  // A site is never public until the owner's email is verified, whatever the sign-up path (Turnstile, fallback, no mark).
+  it("an unverified owner's site is a real 404 for visitors, on every sign-up path; verified is live", async () => {
+    for (const botCheck of [null, "turnstile", "fallback"]) {
+      db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), owner: { botCheck, emailVerified: null } });
+      await expect(render(`unverified-${botCheck}`)).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    }
     db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), owner: { botCheck: "fallback", emailVerified: new Date() } });
     expect(await render("verified-fallback")).toBe("CHILD");
-    db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), owner: { botCheck: "fallback", emailVerified: null } });
-    await expect(render("held-fallback")).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+  });
+
+  it("a deleted site is a 404", async () => {
+    db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), deletedAt: new Date(), owner: { emailVerified: new Date() } });
+    await expect(render("gone")).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
   it("onboarding not finished (unpublished): a real 404 for visitors, even with a verified owner", async () => {
@@ -35,7 +39,7 @@ describe("tenant segment layout", () => {
   });
 
   it("a suspended site is not a 404: the layout lets it through and the page shows its 'unavailable' screen", async () => {
-    db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), suspendedAt: new Date(), owner: { botCheck: null, emailVerified: null } });
+    db.business.findUnique.mockResolvedValue({ ownerId: "u1", onboardingCompletedAt: new Date(), suspendedAt: new Date(), owner: { botCheck: null, emailVerified: new Date() } });
     expect(await render("paused-shop")).toBe("CHILD");
   });
 

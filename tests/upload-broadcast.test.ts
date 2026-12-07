@@ -5,6 +5,7 @@ import { sniffImage, checkImageUpload } from "@/lib/validation/upload";
 const session = { current: null as unknown };
 const db = vi.hoisted(() => ({
   business: { findUnique: vi.fn() },
+  user: { findUnique: vi.fn(async (): Promise<{ emailVerified: Date | null }> => ({ emailVerified: new Date("2026-11-01T00:00:00Z") })) },
   broadcast: { count: vi.fn(), create: vi.fn() },
   client: { findMany: vi.fn() },
 }));
@@ -71,6 +72,13 @@ describe("POST /api/broadcasts/send", () => {
     db.client.findMany.mockResolvedValue([]);
   });
 
+  it("403 EMAIL_NOT_VERIFIED when the owner's email is not verified: nothing goes to customers", async () => {
+    db.user.findUnique.mockResolvedValueOnce({ emailVerified: null });
+    const res = await broadcastPost(req(valid));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "EMAIL_NOT_VERIFIED", gate: "broadcast" });
+    expect(db.client.findMany).not.toHaveBeenCalled();
+  });
   it("403 when the plan flag is off", async () => {
     features.mockResolvedValue({ broadcasts: false, maxBroadcastsPerMonth: -1 });
     expect((await broadcastPost(req(valid))).status).toBe(403);

@@ -40,7 +40,7 @@ export async function enqueue(db: Prisma.TransactionClient, input: NotificationI
   // Customer emails also become WhatsApp rows where the business has WhatsApp and the client consented (lib/whatsapp/derive.ts).
   const items = await withWhatsApp(db, input);
   const skips = await skipReasons(db, items.map((n) => ({ businessId: n.businessId ?? null, event: n.event, recipient: n.recipient })));
-  // A business whose owner signed up through the bot-check fallback and has not verified their email sends nothing to its customers (email or WhatsApp).
+  // A business whose owner has not verified their email (any sign-up path) sends nothing to its customers (email or WhatsApp).
   const held = await heldOfflineBusinessIds(db, items.filter((n) => n.audience === "CUSTOMER" && n.businessId).map((n) => n.businessId as string));
   const rows = items.map((n, i) => {
     const channel = n.channel ?? "EMAIL";
