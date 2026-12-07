@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { readFileSync } from "node:fs";
 
 // The sitemap is generated at request time from the real database (never at `next build`, where the Docker build has only a dummy database),
@@ -13,6 +13,9 @@ const nextCache = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("next/cache", () => nextCache);
+// SITE_URL is read at import time; CI sets NEXT_PUBLIC_APP_URL to localhost, so pin the production address before the imports below.
+const hadSiteUrl = vi.hoisted(() => { const had = process.env.SITE_URL; process.env.SITE_URL = "https://calvy.io"; return had; });
+afterAll(() => { if (hadSiteUrl === undefined) delete process.env.SITE_URL; else process.env.SITE_URL = hadSiteUrl; });
 
 import { readSitemapData, getSitemapData, invalidateSitemap, SITEMAP_TAG, SITEMAP_REVALIDATE_S } from "@/lib/sitemapData";
 import sitemap from "@/app/sitemap";
