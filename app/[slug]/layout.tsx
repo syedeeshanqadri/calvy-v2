@@ -1,7 +1,9 @@
 import { cache, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { PUBLIC_SITE_SELECT, visitorOutcome } from "@/lib/publicSite";
+import { getSession } from "@/lib/requestCache";
+import { PUBLIC_SITE_SELECT, publicSiteState, visitorOutcome } from "@/lib/publicSite";
+import { PreviewBar } from "./PreviewBar";
 
 /**
  * Unknown business -> a real HTTP 404 (with the not-found page's noindex), on a subdomain (slug.calvy.io, rewritten to /slug by proxy.ts) and on a path
@@ -9,17 +11,29 @@ import { PUBLIC_SITE_SELECT, visitorOutcome } from "@/lib/publicSite";
  * arrives after the 200 status was already sent (a soft 404 that search engines index). A layout sits above that loading boundary, so notFound()
  * here is thrown before anything is flushed. Static routes (/login, /dashboard, /api/..., /pricing ...) never reach this segment.
  */
-export const tenantExists = cache(async (slug: string): Promise<boolean> => {
-  // The one rule for "is this site public" (lib/publicSite.ts). A held site (bot-check fallback sign-up, email not verified yet) is a real 404;
-  // a suspended one renders its "unavailable" page from the page itself.
-  const row = await prisma.business.findUnique({ where: { slug }, select: PUBLIC_SITE_SELECT });
-  return visitorOutcome(row) !== "not-found";
-});
+export const tenantRow = cache(async (slug: string) =>
+  prisma.business.findUnique({ where: { slug }, select: { ownerId: true, ...PUBLIC_SITE_SELECT } }));
+
+
+/** The signed-in owner of a site that is not public yet sees it, with a preview bar, instead of the 404. Nobody else does (not team members, not customers). */
+async function ownerPreview(ownerId: string): Promise<boolean> {
+  const session = await getSession().catch(() => null);
+  return !!session?.user?.id && session.user.kind !== "customer" && session.user.id === ownerId;
+}
 
 export default async function TenantLayout(props: { children: ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
   // A slug is only lowercase letters, digits and hyphens (lib/slugs.ts), so anything with a dot is a file name (favicon.ico, apple-touch-icon.png ...),
   // never a business: answer 404 without a database lookup. Real root files live in app/ or public/ and are served before this segment.
-  if (slug.includes(".") || !(await tenantExists(slug))) notFound();
-  return props.children;
+  if (slug.includes(".")) notFound();
+  const row = await tenantRow(slug);
+  if (visitorOutcome(row) !== "not-found") return props.children;
+  // Not public: the owner previews it (signed in, on calvy.io/<slug>, see lib/primaryAddress.ts); everyone else gets the 404.
+  if (!row || !(await ownerPreview(row.ownerId))) notFound();
+  return (
+    <>
+      <PreviewBar state={publicSiteState(row)} />
+      {props.children}
+    </>
+  );
 }

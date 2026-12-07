@@ -15,6 +15,8 @@ import { getRegionPricing, formatMoney, isFeatureHeading, PRICING_NOTE } from "@
 import { HOURS_PRESETS, SKIPPABLE, STEPS, detectCountry, type Hours } from "@/lib/onboarding";
 import { businessHoursFromJson } from "@/lib/schedule";
 import { publicSiteUrl } from "@/lib/siteBase";
+import { UNPUBLISHED_LINE } from "@/lib/publicSite";
+import { ownerPreviewHref } from "@/lib/primaryAddress";
 import { inputClass, primaryBtn, secondaryBtn } from "@/components/auth/AuthShell";
 
 type WizardState = {
@@ -155,6 +157,7 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
   const canNext = view === 2 ? slugState.status !== "bad" && basics.name.trim().length > 0 && (country !== "IN" || basics.phone.trim().length > 0) : view === 4 ? services.length > 0 && services.every((s) => s.name.trim()) : true;
   const skippable = SKIPPABLE.has(STEPS[view - 1]);
   const total = STEPS.length; // 7: the last one is the /onboarding/live page
+  const savedView = Math.min(Math.max(st.step, 1), WIZARD_VIEWS); // the furthest step saved on the server
 
   return (
     <div className="min-h-dvh bg-[#0f0f1a] flex items-start sm:items-center justify-center px-4 safe-pt-4 safe-pb-4 py-6">
@@ -173,6 +176,14 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
             <div role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={view} aria-label="Setup progress" className="h-1.5 rounded-full bg-[#f0ede8] overflow-hidden">
               <div className="h-full bg-[#0284c7] transition-all" style={{ width: `${(view / total) * 100}%` }} />
             </div>
+            {/* Not public until the wizard is finished (lib/publicSite.ts "unpublished"). [Finish setup] resumes at the saved step after going Back. */}
+            <p role="status" data-testid="unpublished-line" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6b6b80]">
+              <span>{UNPUBLISHED_LINE}.</span>
+              {view < savedView && (
+                <button type="button" data-testid="finish-setup" onClick={() => { setError(""); setView(savedView); }} className="font-semibold text-[#0284c7] underline underline-offset-2 min-h-11">Finish setup</button>
+              )}
+              {st.slug && <a href={ownerPreviewHref(st.slug)} target="_blank" rel="noreferrer" data-testid="owner-preview" className="font-semibold text-[#0284c7] underline underline-offset-2">Preview</a>}
+            </p>
           </div>
 
           <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">{view === 1 && ownerName ? `Welcome, ${ownerName.split(" ")[0]}! ${TITLES[0]}` : TITLES[view - 1]}</h1>

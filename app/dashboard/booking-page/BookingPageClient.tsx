@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Link2, Copy, ExternalLink, Check, Smartphone, Globe, MessageSquare, Lock } from "lucide-react";
-import type { PublicSiteState } from "@/lib/publicSite";
+import { UNPUBLISHED_LINE, type PublicSiteState } from "@/lib/publicSite";
 import { formatCurrencyAmount } from "@/lib/currency";
 import { ThemeColorPicker } from "@/components/theme/ThemeColorPicker";
 import { readableForeground } from "@/lib/theme";
@@ -88,7 +88,7 @@ export function BookingPageClient({ bookingUrl, initialBusinessName, initialColo
                 {!live && (
                   <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-[#6b6b80]" data-testid="share-link-pending">
                     <Lock size={12} aria-hidden />
-                    {siteState === "held" ? "Goes live after verification. Enter the 6-digit code in the banner above." : "Not public while the account is suspended."}
+                    {siteState === "held" ? "Goes live after verification. Enter the 6-digit code in the banner above." : siteState === "unpublished" ? `${UNPUBLISHED_LINE}.` : "Not public while the account is suspended."}
                   </p>
                 )}
               </div>
