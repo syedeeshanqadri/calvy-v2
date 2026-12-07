@@ -1,3 +1,4 @@
+import { invalidateSitemap } from "@/lib/sitemapData";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { adminAudit, type AdminActor } from "@/lib/admin/audit";
@@ -68,6 +69,7 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
         await tx.business.update({ where: { id: b.id }, data: { suspendedAt: now, suspendedReason: why } });
         await adminAudit(tx, actor, { action: "business.suspend", businessId: b.id, reason: why });
       });
+      invalidateSitemap(); // off the sitemap now
       return { ok: true, message: "Suspended. New bookings are blocked; existing bookings and reminders carry on." };
     }
     case "unsuspend": {
@@ -76,6 +78,7 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
         await tx.business.update({ where: { id: b.id }, data: { suspendedAt: null, suspendedReason: null } });
         await adminAudit(tx, actor, { action: "business.unsuspend", businessId: b.id, reason: why });
       });
+      invalidateSitemap(); // back on the sitemap now
       return { ok: true, message: "Unsuspended." };
     }
     case "plan_override": {

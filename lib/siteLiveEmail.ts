@@ -1,3 +1,4 @@
+import { invalidateSitemap } from "@/lib/sitemapData";
 import { prisma } from "@/lib/prisma";
 import { notify } from "@/lib/notifications/enqueue";
 import { ownerLive } from "@/lib/notifications/business";
@@ -16,6 +17,7 @@ export async function announceSiteLiveIfReady(where: { userId: string } | { busi
       select: { id: true, name: true, slug: true, onboardingCompletedAt: true, ...PUBLIC_SITE_SELECT, owner: { select: { ...PUBLIC_SITE_SELECT.owner.select, name: true, email: true } } },
     });
     if (!b?.onboardingCompletedAt || !b.owner || !isPubliclyLive(b)) return false;
+    invalidateSitemap(); // the site is public now: list it on the next /sitemap.xml request
     await notify(ownerLive({ businessId: b.id, slug: b.slug, businessName: b.name, ownerName: b.owner.name, ownerEmail: b.owner.email }));
     return true;
   } catch (err) {
