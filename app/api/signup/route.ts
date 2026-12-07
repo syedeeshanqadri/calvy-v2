@@ -10,7 +10,7 @@ import { parseBody } from "@/lib/validation/common";
 import { signupSchema } from "@/lib/validation/public";
 import { detectRegion, detectCountry, currencyFor } from "@/lib/onboarding";
 import { checkTurnstile, TURNSTILE_MESSAGES } from "@/lib/turnstile";
-import { BOT_CHECK_FALLBACK, BOT_CHECK_TURNSTILE, FALLBACK_LIMITS, emailDomain, fallbackFormRefusal } from "@/lib/botCheck";
+import { BOT_CHECK_FALLBACK, BOT_CHECK_TURNSTILE, FALLBACK_LIMITS, emailDomain, fallbackDetail, fallbackFormRefusal } from "@/lib/botCheck";
 import { SIGNUP_DEVICE_COOKIE, signupDeviceCookieOptions, signupDeviceValue } from "@/lib/signupDevice";
 import { upsertSignupLead } from "@/lib/leads";
 import { signTicket } from "@/lib/signedTicket";
@@ -51,6 +51,7 @@ async function POST_handler(req: NextRequest) {
   const { name, businessName, email, phone, timezone, turnstileToken, turnstileClient, hp_company_url, formMs } = parsed.data;
   const bot = await checkTurnstile(turnstileToken, ip, { client: turnstileClient });
   let botCheck: string | null = bot.ok && !bot.skipped ? BOT_CHECK_TURNSTILE : null;
+  let fallbackWhy: string | null = null; // why Turnstile could not run, kept on the lead and in the team email (the log is lost on redeploy)
   if (!bot.ok && bot.reason === "client-blocked") {
     // The Turnstile script never ran in this browser (blocked): the fallback path, with its own gates. This is the attempt's one [turnstile] line.
     const refusal = await fallbackRefusal({ ip, email, honeypot: hp_company_url, formMs });
@@ -58,7 +59,8 @@ async function POST_handler(req: NextRequest) {
       logger.warn("[turnstile] fallback refused", { why: refusal, client: turnstileClient ?? null });
       return NextResponse.json({ error: refusal === "rate-limited" ? "Too many sign-ups from this connection. Please try again later." : "We could not confirm you are not a robot. Please reload the page and try again.", code: "turnstile-fallback-refused" }, { status: refusal === "rate-limited" ? 429 : 400 });
     }
-    logger.warn("[turnstile] fallback", { client: turnstileClient ?? null, domain: emailDomain(email) });
+    fallbackWhy = fallbackDetail(turnstileClient, req.headers.get("user-agent"), turnstileClient?.brave);
+    logger.warn("[turnstile] fallback", { client: turnstileClient ?? null, domain: emailDomain(email), detail: fallbackWhy });
     botCheck = BOT_CHECK_FALLBACK;
   } else if (!bot.ok) {
     return NextResponse.json({ error: TURNSTILE_MESSAGES[bot.code], code: `turnstile-${bot.code}` }, { status: 400 });
@@ -89,11 +91,11 @@ async function POST_handler(req: NextRequest) {
 
   // A lead for the team (Admin → Leads), so an owner who never finishes onboarding is not lost. The reminders and the "set your password" email follow
   // from onboarding state, not from here.
-  await upsertSignupLead(prisma, { id: user.id, name, email }, { phone: phone ?? null, step: 1 }).catch((err) => logger.error("[signup] lead not saved", { err }));
+  await upsertSignupLead(prisma, { id: user.id, name, email }, { phone: phone ?? null, step: 1, ...(fallbackWhy ? { notes: `Bot check: fallback (${fallbackWhy})` } : {}) }).catch((err) => logger.error("[signup] lead not saved", { err }));
 
   after(() => sendFormNotification({
     title: "New signup",
-    fields: { Name: name, Email: email, Phone: phone ?? "-", Business: businessName, Region: region },
+    fields: { Name: name, Email: email, Phone: phone ?? "-", Business: businessName, Region: region, ...(fallbackWhy ? { "Bot check": `fallback: ${fallbackWhy}` } : {}) },
   }));
 
   const secret = process.env.NEXTAUTH_SECRET ?? "";

@@ -39,6 +39,8 @@ export const signupSchema = z.object({
     reason: z.enum(["timeout", "script-failed", "not-loaded", "widget-error"]),
     code: z.string().regex(/^\d{3,8}$/).optional(),
     waitedMs: z.number().int().min(0).max(120_000).optional(),
+    /** navigator.brave says so (the User-Agent cannot): recorded with a fallback sign-up. */
+    brave: z.boolean().optional(),
   }).optional(),
   /** Fallback-path signals: a hidden field (must stay empty) and the time in ms the form was open. */
   hp_company_url: z.string().max(200).optional(),

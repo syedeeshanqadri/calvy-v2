@@ -1,3 +1,4 @@
+import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +48,7 @@ async function GET_handler(req: NextRequest) {
   });
 
   await prisma.verificationToken.delete({ where: { token: vt.token } });
+  await announceSiteLiveIfReady({ userId: verifyUser.id }); // a held site goes public now
 
   return NextResponse.redirect(`${base}/login?verified=1`);
 }

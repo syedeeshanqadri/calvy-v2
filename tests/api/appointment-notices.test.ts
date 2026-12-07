@@ -69,11 +69,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("PATCH /api/appointments/[id]: customer notifications", () => {
-  it("cancelling queues one cancellation, with a link to book again", async () => {
+  it("cancelling queues one cancellation, with a link to book again (on the business's subdomain, its only public address)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "calvy.io");
     expect((await patch({ status: "cancelled" })).status).toBe(200);
+    vi.unstubAllEnvs();
     expect(queued()).toHaveLength(1);
     expect(queued()[0]).toMatchObject({ event: "booking.cancelled", template: "cancellation", subjectId: "a1", recipient: "riya@example.com", businessId: "biz" });
-    expect(queued()[0].payload.rebookUrl).toMatch(/\/sunrise$/);
+    expect(queued()[0].payload.rebookUrl).toBe("https://sunrise.calvy.io");
   });
 
   it("cancelling something already cancelled queues nothing", async () => {

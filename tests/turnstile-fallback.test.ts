@@ -160,7 +160,7 @@ describe("a fallback account stays offline until its email is verified", () => {
     expect((await heldOfflineBusinessIds(db as never, [])).size).toBe(0);
   });
   it("wiring: public site 404s, customer mail/WhatsApp is skipped, payments are gated, the dashboard shows the verify step, Admin → Leads shows the count", () => {
-    expect(readFileSync("app/[slug]/layout.tsx", "utf8")).toContain("!isHeldOffline(row.owner)");
+    expect(readFileSync("app/[slug]/layout.tsx", "utf8")).toContain('visitorOutcome(row) !== "not-found"');
     const enqueue = readFileSync("lib/notifications/enqueue.ts", "utf8");
     expect(enqueue).toContain("heldOfflineBusinessIds");
     expect(enqueue).toContain('n.audience === "CUSTOMER" && n.businessId && held.has(n.businessId)');

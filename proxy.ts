@@ -8,6 +8,7 @@ import { accountBucket, csrfBlocked, ipBucket, skipsRateLimit } from "@/lib/apiG
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { BOUNCE_COOKIE, BOUNCE_WINDOW_S, SESSION_COOKIE_RE, SIGNED_OUT_HINT_COOKIE, decideLoginBounce } from "@/lib/loginBounce";
 import { verifyGateForApi, unverifiedResponse } from "@/lib/verification";
+import { primaryAddressRedirect } from "@/lib/primaryAddress";
 
 function tooMany(retryAfter: number, requestId: string) {
   return NextResponse.json(
@@ -128,6 +129,11 @@ export default async function middleware(req: NextRequest) {
     headers.set("x-request-id", requestId);
     return NextResponse.next({ request: { headers }, headers: { "x-request-id": requestId } });
   }
+
+  // Primary address: on production, calvy.io/<slug>/... is a 301 to https://<slug>.calvy.io/... (path and query kept). Staging, previews and
+  // localhost keep /<slug> (lib/primaryAddress.ts). App routes and static folders are never treated as a business.
+  const primary = primaryAddressRedirect({ host: req.headers.get("host"), pathname, search: req.nextUrl.search, rootDomain: ROOT_DOMAIN });
+  if (primary) return NextResponse.redirect(primary, 301);
 
   // Already-authenticated users should never see the auth pages — send them
   // straight to the dashboard (which itself routes to onboarding if needed).

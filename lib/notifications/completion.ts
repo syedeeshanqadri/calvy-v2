@@ -1,3 +1,4 @@
+import { businessSiteUrl } from "@/lib/siteBase";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { notify, type NotificationInput } from "@/lib/notifications/enqueue";
@@ -32,8 +33,7 @@ export async function notifyTokenVisitCompleted(appointmentId: string, businessI
     });
     if (!full || full.status !== "completed") return;
     const n = noticeFrom(full);
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-    const { owner, review, customer } = await visitCompletedItems(n, full, `${appUrl}/${full.business.slug}`);
+    const { owner, review, customer } = await visitCompletedItems(n, full, businessSiteUrl(full.business.slug));
     await notify(owner, review);
     await notify(customer);
   } catch (err) {

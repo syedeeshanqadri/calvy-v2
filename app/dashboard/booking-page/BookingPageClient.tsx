@@ -5,7 +5,8 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Link2, Copy, ExternalLink, Check, Smartphone, Globe, MessageSquare } from "lucide-react";
+import { Link2, Copy, ExternalLink, Check, Smartphone, Globe, MessageSquare, Lock } from "lucide-react";
+import type { PublicSiteState } from "@/lib/publicSite";
 import { formatCurrencyAmount } from "@/lib/currency";
 import { ThemeColorPicker } from "@/components/theme/ThemeColorPicker";
 import { readableForeground } from "@/lib/theme";
@@ -21,9 +22,12 @@ interface Props {
   initialDescription: string;
   currency: string;
   services: ServicePreview[];
+  /** The public site's state (lib/publicSite.ts): every share action is off until it is "live". */
+  siteState?: PublicSiteState;
 }
 
-export function BookingPageClient({ bookingUrl, initialBusinessName, initialColor, packId, initialDescription, currency, services }: Props) {
+export function BookingPageClient({ bookingUrl, initialBusinessName, initialColor, packId, initialDescription, currency, services, siteState = "live" }: Props) {
+  const live = siteState === "live";
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,12 +41,14 @@ export function BookingPageClient({ bookingUrl, initialBusinessName, initialColo
   const initials = businessName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   const copyLink = () => {
+    if (!live) return;
     navigator.clipboard.writeText(bookingUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const shareWhatsApp = () => {
+    if (!live) return;
     window.open(`https://wa.me/?text=${encodeURIComponent(`Book an appointment: ${bookingUrl}`)}`, "_blank");
   };
 
@@ -74,30 +80,38 @@ export function BookingPageClient({ bookingUrl, initialBusinessName, initialColo
           <Card>
             <CardHeader><CardTitle>Your booking link</CardTitle></CardHeader>
             <CardContent>
-              <div className="flex items-center gap-2 bg-[#f8f7f4] rounded-xl px-4 py-3 mb-3">
-                <Link2 size={14} className="text-[#6b6b80] flex-shrink-0" />
-                <span className="text-sm text-brand-800 flex-1 truncate font-mono">{bookingUrl}</span>
+              <div className="bg-[#f8f7f4] rounded-xl px-4 py-3 mb-3" data-testid="share-link" data-site-state={siteState} aria-disabled={!live}>
+                <div className="flex items-center gap-2">
+                  <Link2 size={14} className="text-[#6b6b80] flex-shrink-0" />
+                  <span className={`text-sm flex-1 truncate font-mono ${live ? "text-brand-800" : "text-[#9a9aab]"}`}>{bookingUrl}</span>
+                </div>
+                {!live && (
+                  <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-[#6b6b80]" data-testid="share-link-pending">
+                    <Lock size={12} aria-hidden />
+                    {siteState === "held" ? "Goes live after verification. Enter the 6-digit code in the banner above." : "Not public while the account is suspended."}
+                  </p>
+                )}
               </div>
               <div className="flex gap-2">
-                <Button onClick={copyLink} variant="outline" size="sm" className="flex-1 justify-center gap-2">
+                <Button onClick={copyLink} disabled={!live} variant="outline" size="sm" className="flex-1 justify-center gap-2">
                   {copied ? <><Check size={14} /> Copied!</> : <><Copy size={14} /> Copy link</>}
                 </Button>
-                <Button size="sm" className="gap-2 flex-1 justify-center" onClick={() => window.open(bookingUrl, "_blank")}>
+                <Button size="sm" disabled={!live} className="gap-2 flex-1 justify-center" onClick={() => { if (live) window.open(bookingUrl, "_blank"); }}>
                   <ExternalLink size={14} /> Open page
                 </Button>
               </div>
               <div className="mt-4 pt-4 border-t border-[#f0ede8]">
                 <p className="text-xs font-semibold text-[#6b6b80] mb-3 uppercase tracking-wider">Share via</p>
                 <div className="grid grid-cols-3 gap-2">
-                  <button onClick={shareWhatsApp} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[#f8f7f4] hover:bg-[#f0ede8] transition-colors">
+                  <button onClick={shareWhatsApp} disabled={!live} className="disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[#f8f7f4] hover:bg-[#f0ede8] transition-colors">
                     <MessageSquare size={16} className="text-[#6b6b80]" />
                     <span className="text-[11px] text-[#6b6b80]">WhatsApp</span>
                   </button>
-                  <button onClick={() => navigator.clipboard.writeText(`<a href="${bookingUrl}">Book Now</a>`)} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[#f8f7f4] hover:bg-[#f0ede8] transition-colors">
+                  <button onClick={() => { if (live) navigator.clipboard.writeText(`<a href="${bookingUrl}">Book Now</a>`); }} disabled={!live} className="disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[#f8f7f4] hover:bg-[#f0ede8] transition-colors">
                     <Globe size={16} className="text-[#6b6b80]" />
                     <span className="text-[11px] text-[#6b6b80]">Copy embed</span>
                   </button>
-                  <button onClick={copyLink} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[#f8f7f4] hover:bg-[#f0ede8] transition-colors">
+                  <button onClick={copyLink} disabled={!live} className="disabled:opacity-50 disabled:cursor-not-allowed flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[#f8f7f4] hover:bg-[#f0ede8] transition-colors">
                     <Smartphone size={16} className="text-[#6b6b80]" />
                     <span className="text-[11px] text-[#6b6b80]">Copy URL</span>
                   </button>

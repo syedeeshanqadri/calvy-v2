@@ -68,7 +68,7 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
     // No token: the sign-up is still sent, with what the browser saw. The server writes the one [turnstile] log line, lets a BLOCKED script through the
     // fallback path (email verified by code before the site goes live), and refuses a failed or timed-out challenge with the retry message.
     const turnstileToken = "token" in outcome ? outcome.token : null;
-    const turnstileClient = "failure" in outcome ? { reason: outcome.failure.reason, ...(outcome.failure.code && /^\d{3,8}$/.test(outcome.failure.code) ? { code: outcome.failure.code } : {}), ...(typeof outcome.failure.waitedMs === "number" ? { waitedMs: Math.min(120_000, Math.max(0, Math.round(outcome.failure.waitedMs))) } : {}) } : null;
+    const turnstileClient = "failure" in outcome ? { reason: outcome.failure.reason, ...(outcome.failure.code && /^\d{3,8}$/.test(outcome.failure.code) ? { code: outcome.failure.code } : {}), ...(typeof outcome.failure.waitedMs === "number" ? { waitedMs: Math.min(120_000, Math.max(0, Math.round(outcome.failure.waitedMs))) } : {}), ...(brave ? { brave: true } : {}) } : null;
 
     let res: Response;
     let data: { error?: string; ticket?: string; code?: string } = {};

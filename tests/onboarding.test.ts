@@ -121,6 +121,8 @@ describe("business-live email", () => {
     db.business.findUniqueOrThrow.mockResolvedValue({ name: "Glow", slug: "glow", businessType: "salon", packId: "SALON_SPA" });
     db.business.update.mockResolvedValue({});
     const owner = { name: "Asha Rao", email: "asha@glow.test" };
+    // lib/siteLiveEmail.ts reads the business and its owner back: a completed, public site.
+    db.business.findUnique.mockResolvedValue({ id: "b1", name: "Glow", slug: "glow", onboardingCompletedAt: new Date(), suspendedAt: null, owner: { botCheck: null, emailVerified: null, name: "Asha Rao", email: "asha@glow.test" } });
 
     db.business.updateMany.mockResolvedValueOnce({ count: 1 });
     expect((await completeOnboarding("b1", owner)).firstTime).toBe(true);
@@ -133,6 +135,21 @@ describe("business-live email", () => {
     expect(notify.mock.calls[0][0]).toMatchObject({ event: "business.live", template: "business_live", recipient: "asha@glow.test", businessId: "b1" });
     // The claim only succeeds while onboardingCompletedAt is still null.
     expect(db.business.updateMany.mock.calls[0][0].where).toEqual({ id: "b1", onboardingCompletedAt: null });
+  });
+  it("is NOT sent while the site is held (fallback sign-up, email not verified): it goes out when the email is verified", async () => {
+    db.business.findUniqueOrThrow.mockResolvedValue({ name: "Glow", slug: "glow", businessType: "salon", packId: "SALON_SPA" });
+    db.business.update.mockResolvedValue({});
+    db.business.updateMany.mockResolvedValueOnce({ count: 1 });
+    const row = { id: "b1", name: "Glow", slug: "glow", onboardingCompletedAt: new Date(), suspendedAt: null, owner: { botCheck: "fallback", emailVerified: null as Date | null, name: "Asha Rao", email: "asha@glow.test" } };
+    db.business.findUnique.mockResolvedValue(row);
+    expect((await completeOnboarding("b1", { name: "Asha Rao", email: "asha@glow.test" })).firstTime).toBe(true);
+    expect(notify).not.toHaveBeenCalled();
+    // The code is entered: the same helper the verification routes call now sends it.
+    const { announceSiteLiveIfReady } = await import("@/lib/siteLiveEmail");
+    db.business.findUnique.mockResolvedValue({ ...row, owner: { ...row.owner, emailVerified: new Date() } });
+    expect(await announceSiteLiveIfReady({ userId: "u1" })).toBe(true);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0][0]).toMatchObject({ event: "business.live", recipient: "asha@glow.test", businessId: "b1" });
   });
   it("the welcome email no longer carries the live email", async () => {
     const { ownerWelcome, ownerLive } = await import("@/lib/notifications/business");

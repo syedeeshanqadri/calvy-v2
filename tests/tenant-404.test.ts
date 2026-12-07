@@ -14,7 +14,7 @@ describe("tenant segment layout", () => {
   it("a real slug renders its children (200)", async () => {
     db.business.findUnique.mockResolvedValue({ owner: { botCheck: "turnstile", emailVerified: null } });
     expect(await render("alex-johnson-studio")).toBe("CHILD");
-    expect(db.business.findUnique).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio" }, select: { owner: { select: { botCheck: true, emailVerified: true } } } });
+    expect(db.business.findUnique).toHaveBeenCalledWith({ where: { slug: "alex-johnson-studio" }, select: { suspendedAt: true, owner: { select: { botCheck: true, emailVerified: true } } } });
   });
 
   // Regression: the old NOT { owner: { botCheck: "fallback", emailVerified: null } } filter is NULL in SQL when botCheck is NULL, so every
@@ -26,6 +26,11 @@ describe("tenant segment layout", () => {
     expect(await render("verified-fallback")).toBe("CHILD");
     db.business.findUnique.mockResolvedValue({ owner: { botCheck: "fallback", emailVerified: null } });
     await expect(render("held-fallback")).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+  });
+
+  it("a suspended site is not a 404: the layout lets it through and the page shows its 'unavailable' screen", async () => {
+    db.business.findUnique.mockResolvedValue({ suspendedAt: new Date(), owner: { botCheck: null, emailVerified: null } });
+    expect(await render("paused-shop")).toBe("CHILD");
   });
 
   it("an unknown slug (path or rewritten subdomain) throws Next's not-found, which the server answers with HTTP 404 + noindex", async () => {

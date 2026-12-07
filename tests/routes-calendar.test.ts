@@ -238,9 +238,9 @@ describe("public routes", () => {
       expect(existsSync(here), here).toBe(true);
     }
   });
-  it("/book-now is an alias of /book (same page, canonical points at /book)", () => {
+  it("/book-now is an alias of /book (same page, canonical points at /book on the subdomain)", () => {
     expect(readFileSync("app/[slug]/book-now/page.tsx", "utf8")).toContain('from "../book/page"');
-    expect(readFileSync("app/[slug]/book/page.tsx", "utf8")).toContain("canonical: `/${business.slug}/book`");
+    expect(readFileSync("app/[slug]/book/page.tsx", "utf8")).toContain("canonical: `${publicSiteUrl(business.slug, CANONICAL_ROOT_DOMAIN)}/book`");
   });
   it("301 redirects for every old address", async () => {
     const { LEGACY_REDIRECTS } = await import("../next.config.mjs");

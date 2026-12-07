@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { PUBLIC_SITE_SELECT, visitorOutcome } from "@/lib/publicSite";
 import { jsonLdString } from "@/lib/jsonLd";
 import { Unavailable } from "@/components/site/Unavailable";
 import { notFound } from "next/navigation";
@@ -47,6 +48,7 @@ const getBusiness = cache(async (slug: string) => {
       services: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
       staff: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
       workingHours: { where: { staffId: null } },
+      owner: PUBLIC_SITE_SELECT.owner, // for visitorOutcome (lib/publicSite.ts)
     },
   });
 });
@@ -96,7 +98,7 @@ export default async function TenantWebsitePage(props: { params: Promise<{ slug:
   const params = await props.params;
   const business = await getBusiness(params.slug);
   if (!business) notFound();
-  if (business.suspendedAt) return <Unavailable name={business.name} />;
+  if (visitorOutcome(business) === "unavailable") return <Unavailable name={business.name} />;
 
   const cfg: WebsiteConfig =
     parseWebsiteConfig(business.websiteJson) ??

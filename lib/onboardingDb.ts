@@ -1,3 +1,4 @@
+import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getPack } from "@/lib/packs";
@@ -6,9 +7,6 @@ import { safeTimeZone } from "@/lib/time";
 import { syncBusinessHours, linkServiceToAllStaff } from "@/lib/schedule";
 import { getLimitsFromDB } from "@/lib/plans";
 import { createBusinessForUser } from "@/lib/createBusiness";
-import { notify } from "@/lib/notifications/enqueue";
-import { ownerLive } from "@/lib/notifications/business";
-import { logger } from "@/lib/logger";
 import { LAST_STEP, STEPS, currencyFor, groupForCountry, stepSchemas, hoursToJson, type SavableStep } from "@/lib/onboarding";
 import { REGIONS } from "@/lib/regions";
 import { validateSlug } from "@/lib/slugs";
@@ -183,11 +181,8 @@ export async function completeOnboarding(businessId: string, owner: { name: stri
   if (claimed.count === 1) {
     // Rebuild the site copy now that name, type and pack are final.
     await prisma.business.update({ where: { id: businessId }, data: { websiteJson: JSON.stringify(defaultWebsiteConfig(b.name, b.businessType, { packId: b.packId })) } });
-    try {
-      await notify(ownerLive({ businessId, slug: b.slug, businessName: b.name, ownerName: owner.name, ownerEmail: owner.email }));
-    } catch (err) {
-      logger.error("[onboarding] business-live email not queued", { err });
-    }
+    // "Is live" only when the site really is public: a held site (bot-check fallback, email not verified) gets it when the email is verified.
+    await announceSiteLiveIfReady({ businessId });
   }
   return { firstTime: claimed.count === 1, slug: b.slug };
 }

@@ -1,3 +1,4 @@
+import { businessSiteUrl } from "@/lib/siteBase";
 import { visitCompletedItems } from "@/lib/notifications/completion";
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
@@ -23,7 +24,6 @@ import { ownerAlert, reviewRequestFor } from "@/lib/notifications/business";
 
 export const dynamic = 'force-dynamic';
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://calvy.io";
 
 async function PATCH_handler(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -207,7 +207,7 @@ async function PATCH_handler(req: NextRequest, props: { params: Promise<{ id: st
       });
       if (full) {
         const n = noticeFrom(full);
-        const rebookUrl = `${APP_URL}/${full.business.slug}`;
+        const rebookUrl = businessSiteUrl(full.business.slug);
         const move = willReschedule ? { from: appointment.date, to: full.date, oldDate: fmtDate(appointment.date), oldTime: fmtTime(appointment.date) } : null;
         // Completing a visit is one shared event (thank-you + follow-up deadline, review request, owner alert); serving a token at reception uses the same.
         const done = willComplete ? await visitCompletedItems(n, full, rebookUrl) : null;

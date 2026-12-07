@@ -1,3 +1,4 @@
+import { businessSiteUrl } from "@/lib/siteBase";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
@@ -33,5 +34,5 @@ export default async function TrackPage(props: { params: Promise<{ code: string 
   if (!page) notFound();
   // Signed-in customers go back to their bookings; anyone else to the business's own page.
   const signedIn = !!(await getCustomer().catch(() => null));
-  return <TrackClient code={code} initial={page} back={signedIn ? { href: "/account/bookings", label: "My bookings" } : { href: `/${page.business.slug}`, label: page.business.name }} />;
+  return <TrackClient code={code} initial={page} back={signedIn ? { href: "/account/bookings", label: "My bookings" } : { href: businessSiteUrl(page.business.slug), label: page.business.name }} />;
 }
