@@ -9,7 +9,8 @@ import { ONBOARDING_UPGRADE_COOKIE } from "@/lib/onboardingUpgrade";
 import { secondaryBtn, primaryBtn } from "@/components/auth/AuthShell";
 import { SecureAccount } from "@/components/auth/SecureAccount";
 import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
-import type { PublicSiteState } from "@/lib/publicSite";
+import { UNPUBLISHED_LINE, pendingLinkNote, type PublicSiteState } from "@/lib/publicSite";
+import { ownerPreviewHref } from "@/lib/primaryAddress";
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
 
@@ -19,7 +20,9 @@ const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
  * - held (bot-check fallback sign-up, email not verified): "Almost live" with the 6-digit code box right here. The link is greyed with
  *   "goes live after verification", every share action is disabled, and Go to dashboard still works. A correct code flips the screen to
  *   "You're live 🎉" in place, without a reload;
+ * - unpublished (onboarding not finished; this page normally redirects to the wizard first): "Your site goes public when you finish setup";
  * - suspended: the link and share actions stay disabled, with a line to contact support.
+ * While held or unpublished, the owner can preview the site (only they can see it, lib/primaryAddress.ts).
  */
 export default function LiveScreen({ name, slug, paidPlanName, secure = false, siteState = "live", email = "" }: { name: string; slug: string; paidPlanName: string | null; secure?: boolean; siteState?: PublicSiteState; email?: string }) {
   const [state, setState] = useState<PublicSiteState>(siteState);
@@ -70,6 +73,16 @@ export default function LiveScreen({ name, slug, paidPlanName, secure = false, s
               <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 px-4 py-3" data-testid="live-verify">
                 <VerifyCodeBox email={email} tone="plain" onVerified={() => setState("live")} />
               </div>
+              <a href={ownerPreviewHref(slug)} target="_blank" rel="noreferrer" data-testid="owner-preview" className="mt-2 inline-block text-xs font-semibold text-[#0284c7] underline underline-offset-2">Preview my site (only you can see it)</a>
+            </>
+          ) : state === "unpublished" ? (
+            <>
+              <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">{UNPUBLISHED_LINE}</h1>
+              <p className="text-sm text-[#6b6b80]">{name} is not public yet. Visitors see it once setup is done.</p>
+              <div className="mt-3 flex items-center gap-4">
+                <Link href="/onboarding" data-testid="finish-setup" className={`${primaryBtn} inline-flex items-center justify-center !px-4`}>Finish setup</Link>
+                <a href={ownerPreviewHref(slug)} target="_blank" rel="noreferrer" data-testid="owner-preview" className="text-xs font-semibold text-[#0284c7] underline underline-offset-2">Preview my site</a>
+              </div>
             </>
           ) : (
             <>
@@ -84,7 +97,7 @@ export default function LiveScreen({ name, slug, paidPlanName, secure = false, s
 
           <div className={`mt-4 rounded-xl px-3 py-3 text-sm break-all ${live ? "bg-[#f8f7f4]" : "bg-[#f8f7f4] text-[#9a9aab]"}`} data-testid="booking-link" aria-disabled={!live}>
             {bookingUrl}
-            {!live && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#6b6b80] break-normal" data-testid="link-pending"><Lock size={12} aria-hidden />{state === "held" ? "goes live after verification" : "not public while the account is suspended"}</span>}
+            {!live && <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#6b6b80] break-normal" data-testid="link-pending"><Lock size={12} aria-hidden />{pendingLinkNote(state)}</span>}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2">
             <button type="button" onClick={copy} disabled={!live} className={`${secondaryBtn} gap-1.5 !px-2 disabled:opacity-50 disabled:cursor-not-allowed`}><Copy size={14} aria-hidden />{copied ? "Copied" : "Copy"}</button>

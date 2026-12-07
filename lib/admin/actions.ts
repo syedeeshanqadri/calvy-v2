@@ -5,6 +5,7 @@ import { adminAudit, type AdminActor } from "@/lib/admin/audit";
 import { notify } from "@/lib/notifications/enqueue";
 import { authEmail } from "@/lib/notifications/events";
 import { ownerLive } from "@/lib/notifications/business";
+import { isPubliclyLive, publicSiteState } from "@/lib/publicSite";
 import { createSetupToken } from "@/lib/auth-tokens";
 import { createBusinessForUser } from "@/lib/createBusiness";
 import { tryNormalizeEmail } from "@/lib/email-normalize";
@@ -47,7 +48,7 @@ export const endOfDayUtc = (d: string) => new Date(`${d}T23:59:59.999Z`);
 export async function runBusinessAction(actor: AdminActor, businessId: string, input: BusinessAction, now = new Date()): Promise<ActionResult> {
   const b = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { id: true, name: true, slug: true, plan: true, planStatus: true, planOverridePlan: true, planOverrideFromPlan: true, planOverrideFromStatus: true, suspendedAt: true, owner: { select: { id: true, name: true, email: true, password: true, emailVerified: true } } },
+    select: { id: true, name: true, slug: true, plan: true, planStatus: true, planOverridePlan: true, planOverrideFromPlan: true, planOverrideFromStatus: true, suspendedAt: true, onboardingCompletedAt: true, owner: { select: { id: true, name: true, email: true, password: true, emailVerified: true, botCheck: true } } },
   });
   if (!b) return fail(404, "Business not found.");
   const why = input.reason;
@@ -114,6 +115,8 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
       return { ok: true, message: "Setup email sent to the owner." };
     }
     case "resend_live_email": {
+      // Never tell an owner "live" while visitors get a 404 (lib/publicSite.ts).
+      if (!isPubliclyLive(b)) return fail(409, `The site is not public (${publicSiteState(b)}), so the "is live" email was not sent.`);
       await prisma.$transaction((tx) => adminAudit(tx, actor, { action: "business.resend_live_email", businessId: b.id, reason: why }));
       await notify(ownerLive({ businessId: b.id, slug: b.slug, businessName: b.name, ownerName: b.owner.name, ownerEmail: b.owner.email }, `admin:${now.getTime()}`));
       return { ok: true, message: "\"Your business is live\" email sent to the owner." };
@@ -123,7 +126,8 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
         await tx.business.update({ where: { id: b.id }, data: { onboardingCompletedAt: null, onboardingStep: 1 } });
         await adminAudit(tx, actor, { action: "business.reset_onboarding", businessId: b.id, reason: why });
       });
-      return { ok: true, message: "Onboarding reset: the owner sees the setup wizard at next login." };
+      invalidateSitemap(); // not public until setup is finished again (lib/publicSite.ts "unpublished")
+      return { ok: true, message: "Onboarding reset: the owner sees the setup wizard at next login, and the site is offline until they finish it." };
     }
   }
 }

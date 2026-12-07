@@ -8,7 +8,7 @@ import { accountBucket, csrfBlocked, ipBucket, skipsRateLimit } from "@/lib/apiG
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { BOUNCE_COOKIE, BOUNCE_WINDOW_S, SESSION_COOKIE_RE, SIGNED_OUT_HINT_COOKIE, decideLoginBounce } from "@/lib/loginBounce";
 import { verifyGateForApi, unverifiedResponse } from "@/lib/verification";
-import { primaryAddressRedirect } from "@/lib/primaryAddress";
+import { primaryAddressRedirect, ownerPreviewDecision, PREVIEW_COOKIE, PREVIEW_MAX_AGE_S } from "@/lib/primaryAddress";
 
 function tooMany(retryAfter: number, requestId: string) {
   return NextResponse.json(
@@ -133,7 +133,20 @@ export default async function middleware(req: NextRequest) {
   // Primary address: on production, calvy.io/<slug>/... is a 301 to https://<slug>.calvy.io/... (path and query kept). Staging, previews and
   // localhost keep /<slug> (lib/primaryAddress.ts). App routes and static folders are never treated as a business.
   const primary = primaryAddressRedirect({ host: req.headers.get("host"), pathname, search: req.nextUrl.search, rootDomain: ROOT_DOMAIN });
-  if (primary) return NextResponse.redirect(primary, 301);
+  if (primary) {
+    // Owner preview of a site that is not public yet (lib/primaryAddress.ts): a signed-in browser stays on calvy.io/<slug>, where its session is.
+    const preview = ownerPreviewDecision({
+      pathname, search: req.nextUrl.search, previewCookie: req.cookies.get(PREVIEW_COOKIE)?.value,
+      signedIn: req.cookies.getAll().some((c) => SESSION_COOKIE_RE.test(c.name)),
+    });
+    if (preview.action === "start") {
+      const res = NextResponse.redirect(new URL(preview.location, req.url), 302);
+      res.cookies.set(PREVIEW_COOKIE, preview.slug, { path: "/", maxAge: PREVIEW_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+      res.headers.set("Cache-Control", "private, no-store");
+      return res;
+    }
+    if (preview.action !== "keep") return NextResponse.redirect(primary, 301);
+  }
 
   // Already-authenticated users should never see the auth pages — send them
   // straight to the dashboard (which itself routes to onboarding if needed).

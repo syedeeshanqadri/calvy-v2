@@ -21,18 +21,19 @@ import { readSitemapData, getSitemapData, invalidateSitemap, SITEMAP_TAG, SITEMA
 import sitemap from "@/app/sitemap";
 
 const at = new Date("2026-12-01T10:00:00Z");
-const biz = (slug: string, owner: { botCheck: string | null; emailVerified: Date | null }, suspendedAt: Date | null = null) => ({ slug, updatedAt: at, suspendedAt, owner });
+const biz = (slug: string, owner: { botCheck: string | null; emailVerified: Date | null }, suspendedAt: Date | null = null, onboardingCompletedAt: Date | null = at) => ({ slug, updatedAt: at, onboardingCompletedAt, suspendedAt, owner });
 
 beforeEach(() => { vi.clearAllMocks(); db.post.findMany.mockResolvedValue([]); });
 
 describe("readSitemapData: only public sites with services", () => {
-  it("lists live sites; leaves out held (fallback, unverified) and suspended ones", async () => {
+  it("lists live sites; leaves out held (fallback, unverified), unpublished (onboarding not finished) and suspended ones", async () => {
     db.business.findMany.mockResolvedValue([
       biz("live-one", { botCheck: "turnstile", emailVerified: null }),
       biz("no-mark", { botCheck: null, emailVerified: null }),
       biz("held", { botCheck: "fallback", emailVerified: null }),
       biz("verified-fallback", { botCheck: "fallback", emailVerified: at }),
       biz("paused", { botCheck: null, emailVerified: at }, at),
+      biz("setup-pending", { botCheck: "turnstile", emailVerified: at }, null, null),
     ]);
     const d = await readSitemapData();
     expect(d.businesses.map((b) => b.slug)).toEqual(["live-one", "no-mark", "verified-fallback"]);

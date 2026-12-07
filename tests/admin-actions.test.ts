@@ -38,7 +38,7 @@ import { authOptions } from "@/lib/auth";
 process.env.NEXTAUTH_SECRET = "test-secret";
 const ME = { id: "a1", email: "admin@calvy.test" };
 const REASON = "Support ticket 123 raised by the owner";
-const biz = (over: Record<string, unknown> = {}) => ({ id: "b1", name: "Glow", slug: "glow", plan: "free", planStatus: "free", planOverridePlan: null, planOverrideFromPlan: null, planOverrideFromStatus: null, suspendedAt: null, owner: { id: "o1", name: "Asha", email: "asha@glow.test", password: null, emailVerified: null }, ...over });
+const biz = (over: Record<string, unknown> = {}) => ({ id: "b1", name: "Glow", slug: "glow", plan: "free", planStatus: "free", planOverridePlan: null, planOverrideFromPlan: null, planOverrideFromStatus: null, suspendedAt: null, onboardingCompletedAt: new Date("2026-11-01T00:00:00Z"), owner: { id: "o1", name: "Asha", email: "asha@glow.test", password: null, emailVerified: null }, ...over });
 const audits = () => db.adminAuditLog.create.mock.calls.map((c: any[]) => c[0].data);
 
 beforeEach(() => { vi.clearAllMocks(); jar.values.clear(); db.business.findUnique.mockResolvedValue(biz()); db.adminAuditLog.create.mockResolvedValue({ id: "audit1" }); db.business.update.mockResolvedValue({}); });
@@ -91,6 +91,13 @@ describe("every admin action writes one audit row with its reason", () => {
     expect((await run({ action: "plan_override_clear" }))).toMatchObject({ ok: false, status: 409 });
     db.business.findUnique.mockResolvedValue(biz({ owner: { id: "o1", name: "A", email: "a@x.test", password: "hash", emailVerified: new Date() } }));
     expect((await run({ action: "resend_setup_email" }))).toMatchObject({ ok: false, status: 409 });
+    expect(audits()).toEqual([]);
+  });
+  it("the 'is live' email is never resent for a site that is not public (unpublished, held, suspended)", async () => {
+    for (const over of [{ onboardingCompletedAt: null }, { owner: { id: "o1", name: "A", email: "a@x.test", password: null, emailVerified: null, botCheck: "fallback" } }, { suspendedAt: new Date() }]) {
+      db.business.findUnique.mockResolvedValue(biz(over));
+      expect(await run({ action: "resend_live_email" }), JSON.stringify(over)).toMatchObject({ ok: false, status: 409 });
+    }
     expect(audits()).toEqual([]);
   });
 });

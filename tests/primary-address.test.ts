@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readdirSync } from "node:fs";
 import { NextRequest } from "next/server";
-import { primaryAddressRedirect, NOT_A_TENANT } from "@/lib/primaryAddress";
+import { primaryAddressRedirect, NOT_A_TENANT, ownerPreviewDecision, ownerPreviewHref, PREVIEW_COOKIE } from "@/lib/primaryAddress";
 
 // Production: <slug>.calvy.io is the only public address; calvy.io/<slug>/... is a 301 there (path and query kept).
 // Staging (*.vercel.app), previews and localhost keep /<slug> with no redirect.
@@ -69,11 +69,11 @@ describe("primaryAddressRedirect: no redirect where subdomains do not exist", ()
 
 describe("proxy.ts answers 301 on production and nothing on staging", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
-  const run = async (root: string, url: string, host: string) => {
+  const run = async (root: string, url: string, host: string, cookie?: string) => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", root);
     const { default: middleware } = await import("@/proxy");
-    const req = new NextRequest(url, { headers: { host } });
+    const req = new NextRequest(url, { headers: { host, ...(cookie ? { cookie } : {}) } });
     return middleware(req) as Promise<Response>;
   };
   it("calvy.io/alex-johnson-studio/book?x=1 -> 301 https://alex-johnson-studio.calvy.io/book?x=1", async () => {
@@ -103,5 +103,52 @@ describe("proxy.ts answers 301 on production and nothing on staging", () => {
   it("app pages on calvy.io are untouched", async () => {
     const res = await run("calvy.io", "https://calvy.io/pricing", "calvy.io");
     expect(res.status).not.toBe(301);
+  });
+});
+
+describe("owner preview: a signed-in owner stays on calvy.io/<slug> (where the session is)", () => {
+  it("ownerPreviewDecision", () => {
+    expect(ownerPreviewHref("glow")).toBe("/glow?preview=1");
+    expect(ownerPreviewDecision({ pathname: "/glow", search: "?preview=1", signedIn: false })).toEqual({ action: "none" });
+    expect(ownerPreviewDecision({ pathname: "/glow", search: "?preview=1", signedIn: true })).toEqual({ action: "start", slug: "glow", location: "/glow" });
+    expect(ownerPreviewDecision({ pathname: "/glow/book", search: "?service=x&preview=1", signedIn: true })).toEqual({ action: "start", slug: "glow", location: "/glow/book?service=x" });
+    expect(ownerPreviewDecision({ pathname: "/glow/book", search: "", signedIn: true, previewCookie: "glow" })).toEqual({ action: "keep" });
+    expect(ownerPreviewDecision({ pathname: "/other", search: "", signedIn: true, previewCookie: "glow" })).toEqual({ action: "none" }); // cookie is per slug
+    expect(ownerPreviewDecision({ pathname: "/glow", search: "", signedIn: false, previewCookie: "glow" })).toEqual({ action: "none" }); // signed out: 301 again
+    expect(ownerPreviewDecision({ pathname: "/dashboard", search: "?preview=1", signedIn: true })).toEqual({ action: "none" });
+  });
+});
+
+describe("proxy.ts: owner preview on production", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+  const run = async (url: string, cookie?: string) => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "calvy.io");
+    const { default: middleware } = await import("@/proxy");
+    return middleware(new NextRequest(url, { headers: { host: "calvy.io", ...(cookie ? { cookie } : {}) } })) as Promise<Response>;
+  };
+  const SESSION = "__Secure-next-auth.session-token=abc";
+  it("signed out: ?preview=1 is still the 301 to the subdomain (where it is a 404 until public)", async () => {
+    const res = await run("https://calvy.io/glow?preview=1");
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("https://glow.calvy.io/?preview=1");
+  });
+  it("signed in: ?preview=1 -> 302 to the clean path with a per-slug preview cookie", async () => {
+    const res = await run("https://calvy.io/glow?preview=1", SESSION);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("https://calvy.io/glow");
+    const set = res.headers.get("set-cookie") ?? "";
+    expect(set).toContain(`${PREVIEW_COOKIE}=glow`);
+    expect(set).toMatch(/HttpOnly/i);
+    expect(set).toMatch(/Max-Age=3600/);
+  });
+  it("signed in with the cookie: calvy.io/glow/book is served on the path (no 301)", async () => {
+    const res = await run("https://calvy.io/glow/book", `${SESSION}; ${PREVIEW_COOKIE}=glow`);
+    expect(res.status).not.toBe(301);
+    expect(res.headers.get("location")).toBeNull();
+  });
+  it("the cookie for one slug does not keep another business on the path", async () => {
+    const res = await run("https://calvy.io/other-shop", `${SESSION}; ${PREVIEW_COOKIE}=glow`);
+    expect(res.status).toBe(301);
   });
 });

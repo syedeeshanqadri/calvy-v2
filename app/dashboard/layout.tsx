@@ -12,7 +12,9 @@ import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
 import { TermsProvider } from "@/components/providers/TermsProvider";
 import { VerifyEmailBanner } from "@/components/auth/VerifyEmail";
 import { VerifyCodeStep } from "@/components/auth/VerifyCodeStep";
+import Link from "next/link";
 import { publicSiteStatusFor } from "@/lib/publicSiteDb";
+import { UNPUBLISHED_LINE } from "@/lib/publicSite";
 import { SecureAccountCard } from "@/components/auth/SecureAccount";
 
 const SECURE_CARD_DAYS = 7;
@@ -28,6 +30,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   let onboardingPending = false;
   let suspended = false;
   let completedAt: Date | null = null;
+  let bizLoaded = false;
 
   const access = await resolveAccess(session);
   if (session?.user?.businessId || (access && !access.isOwner)) {
@@ -40,6 +43,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       onboardingPending = !!biz && !biz.onboardingCompletedAt && !(access && !access.isOwner) && !session?.user?.viewAs;
       suspended = !!biz?.suspendedAt;
       completedAt = biz?.onboardingCompletedAt ?? null;
+      bizLoaded = !!biz;
     } catch {
       // DB cold-start — fall back to USD, page will still render
     }
@@ -81,10 +85,16 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   // The token's unverified flag is only a hint that saves a lookup for everyone else; the database decides.
   let heldEmail: string | null = null;
   const ownBusinessId = access?.businessId ?? session?.user?.businessId;
-  if (!viewAs && ownBusinessId && session?.user?.kind !== "customer" && session?.user?.emailVerified === false && (access?.isOwner ?? true)) {
+  // "Your site goes public when you finish setup": the same rule again. Owners with setup pending are sent to the wizard above, so this is what
+  // team members and a Calvy admin viewing as the business see; only the owner gets the [Finish setup] button.
+  let unpublished = false;
+  const unverifiedOwner = !viewAs && session?.user?.kind !== "customer" && session?.user?.emailVerified === false && (access?.isOwner ?? true);
+  if (ownBusinessId && (unverifiedOwner || (bizLoaded && !completedAt))) {
     const site = await publicSiteStatusFor(ownBusinessId).catch(() => null);
-    if (site?.state === "held") heldEmail = site.ownerEmail;
+    if (unverifiedOwner && site?.state === "held") heldEmail = site.ownerEmail;
+    unpublished = site?.state === "unpublished";
   }
+  const isOwnerHere = !viewAs && (access?.isOwner ?? true);
 
   return (
     <FlagsProvider flags={getFlags()}>
@@ -93,6 +103,12 @@ export default async function DashboardRootLayout({ children }: { children: Reac
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
             {heldEmail && <VerifyCodeStep email={heldEmail} />}
+            {unpublished && (
+              <div role="status" data-testid="unpublished-banner" className="bg-sky-50 border-b border-sky-200 text-sky-900 text-sm px-4 py-2 text-center">
+                {UNPUBLISHED_LINE}.{" "}
+                {isOwnerHere && <Link href="/onboarding" data-testid="finish-setup" className="font-semibold underline underline-offset-2">Finish setup</Link>}
+              </div>
+            )}
             {secureCard && <SecureAccountCard />}
             {!viewAs && !heldEmail && <VerifyEmailBanner />}
             {suspended && !viewAs && (

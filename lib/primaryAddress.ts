@@ -35,3 +35,33 @@ export function primaryAddressRedirect(req: { host: string | null | undefined; p
   const search = req.search && req.search !== "?" ? (req.search.startsWith("?") ? req.search : `?${req.search}`) : "";
   return `https://${first}.${root}${rest}${search}`;
 }
+
+/**
+ * Owner preview of a site that is not public yet (lib/publicSite.ts: held or unpublished). Session cookies are host-only on calvy.io, so the
+ * subdomain never sees who is signed in: the owner previews at calvy.io/<slug>. A preview link is /<slug>?preview=1; for a signed-in browser the
+ * proxy answers it with a 302 to the same address without the query and a one-hour cookie naming that slug, and while the cookie and a session
+ * are present, calvy.io/<slug>/... is not redirected to the subdomain. This only skips a redirect: the tenant layout decides who may see the
+ * site (its owner only); anyone else still gets the 404.
+ */
+export const PREVIEW_COOKIE = "calvy_preview";
+export const PREVIEW_PARAM = "preview";
+export const PREVIEW_MAX_AGE_S = 3600;
+
+/** The link that opens the owner's preview (relative: it is used from the dashboard and the wizard, which live on the root domain). */
+export const ownerPreviewHref = (slug: string) => `/${slug}?${PREVIEW_PARAM}=1`;
+
+export type PreviewDecision = { action: "none" } | { action: "keep" } | { action: "start"; slug: string; location: string };
+
+/** What the proxy does with a calvy.io/<slug>/... request that would otherwise be a 301 (see above). */
+export function ownerPreviewDecision(req: { pathname: string; search?: string; signedIn: boolean; previewCookie?: string | null }): PreviewDecision {
+  if (!req.signedIn) return { action: "none" };
+  const m = /^\/([^/]+)(\/.*)?$/.exec(req.pathname);
+  if (!m || !SLUG_SHAPE.test(m[1]) || NOT_A_TENANT.has(m[1])) return { action: "none" };
+  const params = new URLSearchParams(req.search ?? "");
+  if (params.get(PREVIEW_PARAM) === "1") {
+    params.delete(PREVIEW_PARAM);
+    const q = params.toString();
+    return { action: "start", slug: m[1], location: `${req.pathname}${q ? `?${q}` : ""}` };
+  }
+  return req.previewCookie === m[1] ? { action: "keep" } : { action: "none" };
+}
