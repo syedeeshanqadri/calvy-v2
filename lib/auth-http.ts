@@ -33,15 +33,46 @@ export function tooManyRequests(retryAfter: number) {
   );
 }
 
+/** Next inlines NEXT_PUBLIC_* at build time, so this is the URL the running bundle was built for (https://calvy.io in production). */
+const BUILT_APP_URL: string | undefined = process.env.NEXT_PUBLIC_APP_URL;
+
+const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Is this an http(s) URL on this machine (localhost, 127.0.0.1, ::1, *.localhost)? Anything else, or unparsable, is not. */
+export function isLocalAppUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    return LOCAL_HOSTNAMES.has(u.hostname) || u.hostname.endsWith(".localhost");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Test-only hook: when AUTH_TEST_RETURN_TOKEN=1, the auth routes add the raw
  * token (or 6-digit code) to their JSON response so end-to-end checks can run
- * without a mailbox. Active in development, and in a production build only
- * inside GitHub Actions (the CI smoke job runs `npm start` against a throwaway
- * Postgres). Never on Vercel, and no deployment sets AUTH_TEST_RETURN_TOKEN.
+ * without a mailbox.
+ *
+ * HARD GUARD (checked first, whatever the other variables say): refused unless
+ * the app URL is a localhost URL. NEXT_PUBLIC_APP_URL must be set and local,
+ * NEXTAUTH_URL (if set) must be local, and the URL the bundle was built with
+ * (if any) must be local. So https://calvy.io, staging, or any real host can
+ * never return a token, even if AUTH_TEST_RETURN_TOKEN and GITHUB_ACTIONS leak.
+ *
+ * Then: active in development, and in a production build only inside GitHub
+ * Actions (the CI smoke job runs `npm start` on http://localhost:3000 against
+ * a throwaway Postgres). Never on Vercel.
  */
-export function testTokenHookEnabled(env: Record<string, string | undefined> = process.env): boolean {
+export function testTokenHookEnabled(
+  env: Record<string, string | undefined> = process.env,
+  builtAppUrl: string | null | undefined = BUILT_APP_URL,
+): boolean {
   if (env.AUTH_TEST_RETURN_TOKEN !== "1") return false;
+  if (!isLocalAppUrl(env.NEXT_PUBLIC_APP_URL)) return false;
+  if (env.NEXTAUTH_URL && !isLocalAppUrl(env.NEXTAUTH_URL)) return false;
+  if (builtAppUrl && !isLocalAppUrl(builtAppUrl)) return false;
   if (env.NODE_ENV !== "production") return true;
   return env.GITHUB_ACTIONS === "true" && !env.VERCEL && !env.VERCEL_ENV;
 }
