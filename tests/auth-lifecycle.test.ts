@@ -191,6 +191,8 @@ describe("POST /api/auth/forgot-password", () => {
   it("returns the token only with the hook set and never in production", async () => {
     vi.stubEnv("AUTH_TEST_RETURN_TOKEN", "1");
     vi.stubEnv("GITHUB_ACTIONS", ""); // this suite itself runs in GitHub Actions; a real deployment never has it
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000"); // the hook's hard guard: only ever on a localhost app URL
+    vi.stubEnv("NEXTAUTH_URL", "");
     vi.stubEnv("NODE_ENV", "test");
     mocks.user.findFirst.mockResolvedValueOnce({ id: "u1", email: "a@x.co", name: "A", password: "hash" });
     expect(await (await forgot(req({ email: "a@x.co" }))).json()).toHaveProperty("devToken");

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const db: Record<string, any> = {
@@ -48,6 +48,10 @@ const businessRow = { name: "Sunrise", slug: "sunrise", packId: "CLINIC", termsO
 type Queued = { event: string; template: string; subjectId: string; recipient: string; version?: number; payload: Record<string, any> };
 const queued = () => mocks.notify.mock.calls.flatMap((c) => c).filter(Boolean) as Queued[];
 const key = (n: Queued) => idempotencyKey({ event: n.event, subjectId: n.subjectId, version: n.version, recipient: n.recipient, channel: "EMAIL" });
+
+// The fixtures are a visit on 2026-11-02 with a 30-day follow-up window: pin the clock to that day, or the window closes in real time (it did on 2026-12-03).
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-02T05:00:00Z") }); });
+afterAll(() => { vi.useRealTimers(); });
 
 beforeEach(() => {
   vi.clearAllMocks();
