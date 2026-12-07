@@ -13,7 +13,7 @@ export async function loadBusinessDetail(id: string) {
   const b = await prisma.business.findUnique({
     where: { id },
     include: {
-      owner: { select: { name: true, email: true, emailVerified: true, ownershipTransferredAt: true, createdAt: true } },
+      owner: { select: { name: true, email: true, emailVerified: true, verifyBy: true, ownershipTransferredAt: true, createdAt: true } },
       services: { where: { isActive: true }, orderBy: { createdAt: "asc" }, take: 30, select: { id: true, name: true, price: true, duration: true } },
       _count: { select: { appointments: true, clients: true, staff: true } },
     },
@@ -29,7 +29,7 @@ export async function loadBusinessDetail(id: string) {
     prisma.auditLog.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, action: true, actorId: true, target: true, createdAt: true } }),
   ]);
   return {
-    business: { id: b.id, name: b.name, slug: b.slug, packId: b.packId, region: b.region, currency: b.currency, timezone: b.timezone, phone: b.phone, email: b.email, address: b.address, website: b.website, description: b.description, createdAt: b.createdAt, onboardingCompletedAt: b.onboardingCompletedAt, onboardingStep: b.onboardingStep, suspendedAt: b.suspendedAt, suspendedReason: b.suspendedReason, plan: b.plan, planStatus: b.planStatus, planOverridePlan: b.planOverridePlan, planOverrideUntil: b.planOverrideUntil, planOverrideFromPlan: b.planOverrideFromPlan, bookingMode: b.bookingMode, onlinePayMode: b.onlinePayMode, feePayer: b.feePayer, routeStatus: (safe as { routeStatus?: string }).routeStatus ?? null },
+    business: { id: b.id, name: b.name, slug: b.slug, packId: b.packId, region: b.region, currency: b.currency, timezone: b.timezone, phone: b.phone, email: b.email, address: b.address, website: b.website, description: b.description, createdAt: b.createdAt, onboardingCompletedAt: b.onboardingCompletedAt, onboardingStep: b.onboardingStep, suspendedAt: b.suspendedAt, suspendedReason: b.suspendedReason, deletedAt: b.deletedAt, plan: b.plan, planStatus: b.planStatus, planOverridePlan: b.planOverridePlan, planOverrideUntil: b.planOverrideUntil, planOverrideFromPlan: b.planOverrideFromPlan, bookingMode: b.bookingMode, onlinePayMode: b.onlinePayMode, feePayer: b.feePayer, routeStatus: (safe as { routeStatus?: string }).routeStatus ?? null },
     owner: b.owner,
     counts: b._count,
     services: b.services,
