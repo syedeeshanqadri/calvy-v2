@@ -28,3 +28,12 @@ export function publicSiteUrl(slug: string, rootDomain: string): string {
   const local = /^(localhost|127\.|\d{1,3}(\.\d{1,3}){3})/.test(root);
   return `${local ? "http" : "https"}://${root}/${slug}`;
 }
+
+/**
+ * A business's public address for this deployment, from NEXT_PUBLIC_ROOT_DOMAIN: https://slug.calvy.io on production (the only public address;
+ * calvy.io/slug 301s there, lib/primaryAddress.ts), https://host/slug on staging, previews and localhost. Use it for every link that leaves the
+ * app: emails, WhatsApp, QR codes, share links.
+ */
+export function businessSiteUrl(slug: string, env: Record<string, string | undefined> = process.env): string {
+  return publicSiteUrl(slug, env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io");
+}

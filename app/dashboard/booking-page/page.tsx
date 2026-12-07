@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { BookingPageClient } from "./BookingPageClient";
+import { publicSiteStatusFor } from "@/lib/publicSiteDb";
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function BookingPagePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.businessId) redirect("/login");
 
-  const [business, services] = await Promise.all([
+  const [business, services, site] = await Promise.all([
     prisma.business.findUnique({
       where: { id: session.user.businessId },
       select: { name: true, slug: true, primaryColor: true, packId: true, description: true, currency: true },
@@ -21,6 +22,7 @@ export default async function BookingPagePage() {
       select: { name: true, duration: true, price: true },
       take: 3,
     }),
+    publicSiteStatusFor(session.user.businessId),
   ]);
 
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
@@ -36,6 +38,7 @@ export default async function BookingPagePage() {
       initialDescription={business?.description ?? ""}
       currency={business?.currency ?? "INR"}
       services={services}
+      siteState={site?.state ?? "live"}
     />
   );
 }

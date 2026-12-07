@@ -12,7 +12,7 @@ import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
 import { TermsProvider } from "@/components/providers/TermsProvider";
 import { VerifyEmailBanner } from "@/components/auth/VerifyEmail";
 import { VerifyCodeStep } from "@/components/auth/VerifyCodeStep";
-import { isHeldOffline } from "@/lib/botCheck";
+import { publicSiteStatusFor } from "@/lib/publicSiteDb";
 import { SecureAccountCard } from "@/components/auth/SecureAccount";
 
 const SECURE_CARD_DAYS = 7;
@@ -77,11 +77,13 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     secureCard = !!me?.emailVerified && !me.password && !me.googleId;
   }
 
-  // An owner who signed up through the bot-check fallback is held offline until the 6-digit email code is entered (the token flag is only a hint; the database decides).
+  // "Verify your email to publish your site": shown exactly when the public site is held (lib/publicSite.ts, the same rule the site itself uses).
+  // The token's unverified flag is only a hint that saves a lookup for everyone else; the database decides.
   let heldEmail: string | null = null;
-  if (!viewAs && session?.user?.id && session.user.kind !== "customer" && session.user.emailVerified === false) {
-    const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { botCheck: true, emailVerified: true, email: true } }).catch(() => null);
-    if (isHeldOffline(me)) heldEmail = me!.email;
+  const ownBusinessId = access?.businessId ?? session?.user?.businessId;
+  if (!viewAs && ownBusinessId && session?.user?.kind !== "customer" && session?.user?.emailVerified === false && (access?.isOwner ?? true)) {
+    const site = await publicSiteStatusFor(ownBusinessId).catch(() => null);
+    if (site?.state === "held") heldEmail = site.ownerEmail;
   }
 
   return (

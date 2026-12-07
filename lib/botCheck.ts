@@ -39,3 +39,32 @@ export const emailDomain = (email: string): string => (email.split("@")[1] ?? ""
 /** Is this owner held offline (fallback sign-up, email not verified yet)? */
 export const isHeldOffline = (u: { botCheck?: string | null; emailVerified?: Date | string | null } | null | undefined): boolean =>
   !!u && u.botCheck === BOT_CHECK_FALLBACK && !u.emailVerified;
+
+/** "Chrome 131 on macOS": the browser family, major version and OS from a User-Agent, for the team's notes. Never the full string. */
+export function browserLabel(ua: string | null | undefined): string {
+  const s = ua ?? "";
+  const os = /iPhone|iPad|iPod/.test(s) ? "iOS" : /Android/.test(s) ? "Android" : /Mac OS X|Macintosh/.test(s) ? "macOS" : /Windows/.test(s) ? "Windows" : /Linux/.test(s) ? "Linux" : "unknown OS";
+  const m =
+    /Edg(?:A|iOS)?\/(\d+)/.exec(s) ? ["Edge", /Edg(?:A|iOS)?\/(\d+)/.exec(s)![1]] :
+    /OPR\/(\d+)/.exec(s) ? ["Opera", /OPR\/(\d+)/.exec(s)![1]] :
+    /SamsungBrowser\/(\d+)/.exec(s) ? ["Samsung Internet", /SamsungBrowser\/(\d+)/.exec(s)![1]] :
+    /Firefox\/(\d+)|FxiOS\/(\d+)/.exec(s) ? ["Firefox", (/Firefox\/(\d+)|FxiOS\/(\d+)/.exec(s)!.slice(1).find(Boolean))!] :
+    /CriOS\/(\d+)/.exec(s) ? ["Chrome", /CriOS\/(\d+)/.exec(s)![1]] :
+    /Chrome\/(\d+)/.exec(s) ? ["Chrome", /Chrome\/(\d+)/.exec(s)![1]] :
+    /Version\/(\d+).*Safari/.exec(s) ? ["Safari", /Version\/(\d+).*Safari/.exec(s)![1]] :
+    null;
+  return m ? `${m[0]} ${m[1]} on ${os}` : `unknown browser on ${os}`;
+}
+
+/**
+ * Why a sign-up took the fallback path, in one line the team can read in Admin → Leads and the "New signup" email:
+ * "script-failed · waited 15000 ms · Chrome 131 on macOS (Brave)". Brave reports itself only through the browser, so the client says so.
+ * Kept because the server log alone is lost on every redeploy.
+ */
+export function fallbackDetail(client: TurnstileClientReport | null | undefined, ua: string | null | undefined, brave?: boolean): string {
+  const parts = [client?.reason ?? "no report"];
+  if (client?.code) parts.push(`code ${client.code}`);
+  if (typeof client?.waitedMs === "number") parts.push(`waited ${client.waitedMs} ms`);
+  parts.push(`${browserLabel(ua)}${brave ? " (Brave)" : ""}`);
+  return parts.join(" · ");
+}

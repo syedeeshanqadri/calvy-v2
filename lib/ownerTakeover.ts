@@ -7,6 +7,7 @@
 //   sign-up-ticket session of whoever created it (lib/auth.ts revokes those). If the account also has a business with real bookings it is flagged for
 //   Admin review ("ownership transferred"); the takeover itself is automatic either way.
 // Both cases write an audit entry (when there is a business) and send the same friendly "Your email is verified" message to the address.
+import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { audit } from "@/lib/audit";
@@ -40,5 +41,6 @@ export async function takeOverUnverified(userId: string, via: VerifyVia, opts: {
   } catch (err) {
     logger.error("[takeover] verified email not queued", { err });
   }
+  await announceSiteLiveIfReady({ userId: user.id }); // a held site goes public now
   return true;
 }

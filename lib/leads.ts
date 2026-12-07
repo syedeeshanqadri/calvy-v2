@@ -20,10 +20,10 @@ export function dueReminder(lead: { remindersSent: number; lastActivityAt: Date 
   return now.getTime() - lead.lastActivityAt.getTime() >= REMINDER_DELAYS_MS[next - 1] ? next : null;
 }
 
-export async function upsertSignupLead(db: Db, user: { id: string; name: string; email: string }, opts: { phone?: string | null; step: number }, now = new Date()) {
+export async function upsertSignupLead(db: Db, user: { id: string; name: string; email: string }, opts: { phone?: string | null; step: number; notes?: string }, now = new Date()) {
   return db.lead.upsert({
     where: { userId: user.id },
-    create: { userId: user.id, name: user.name, email: user.email, phone: opts.phone ?? null, source: "signup", status: "new", onboardingStep: opts.step, lastActivityAt: now },
+    create: { userId: user.id, name: user.name, email: user.email, phone: opts.phone ?? null, source: "signup", status: "new", onboardingStep: opts.step, lastActivityAt: now, ...(opts.notes ? { notes: opts.notes } : {}) },
     update: {},
   });
 }

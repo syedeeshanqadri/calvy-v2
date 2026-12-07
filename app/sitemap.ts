@@ -1,5 +1,6 @@
 import { SITE_URL, CANONICAL_ROOT_DOMAIN } from "@/lib/site";
 import { publicSiteUrl } from "@/lib/siteBase";
+import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { HELP_ARTICLES } from "@/lib/helpArticles";
@@ -51,13 +52,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Public booking pages — the SEO acquisition engine. Only businesses that have
-  // at least one active service (i.e. a real, set-up page worth indexing).
+  // at least one active service (i.e. a real, set-up page worth indexing) and whose site is public (lib/publicSite.ts: not held, not suspended).
   let businesses: { slug: string; updatedAt: Date }[] = [];
   try {
-    businesses = await prisma.business.findMany({
+    const rows = await prisma.business.findMany({
       where: { services: { some: { isActive: true } } },
-      select: { slug: true, updatedAt: true },
+      select: { slug: true, updatedAt: true, ...PUBLIC_SITE_SELECT },
     });
+    businesses = rows.filter(isPubliclyLive).map((b) => ({ slug: b.slug, updatedAt: b.updatedAt }));
   } catch {
     // DB unavailable at build — skip
   }

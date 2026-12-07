@@ -1,4 +1,6 @@
 import { whatsappOffered } from "@/lib/whatsapp/consent";
+import { PUBLIC_SITE_SELECT, visitorOutcome } from "@/lib/publicSite";
+import { CANONICAL_ROOT_DOMAIN } from "@/lib/site";
 import { Unavailable } from "@/components/site/Unavailable";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
@@ -8,12 +10,11 @@ import { contactRequirements } from "@/lib/patients";
 import { parseSocialLinks, safeReviewLink } from "@/lib/brandLinks";
 import { followUpFromQuery } from "@/lib/followUpDb";
 import { oauthEnabled } from "@/lib/auth";
-import { usesTenantSubdomains } from "@/lib/siteBase";
 import { publicOffers } from "@/lib/offers/service";
 import { getBusinessFeatures } from "@/lib/getFeatures";
 import { BookingClient } from "@/components/booking/BookingClient";
 import { headers } from "next/headers";
-import { siteBase } from "@/lib/siteBase";
+import { publicSiteUrl, siteBase, usesTenantSubdomains } from "@/lib/siteBase";
 import { showCalvyBadge } from "@/lib/calvyBadge";
 import { calvyBadgeUrl } from "@/lib/calvyBadgeUrl";
 import { siteFontClasses } from "@/app/[slug]/fonts";
@@ -24,6 +25,7 @@ async function getBusiness(slug: string) {
   return prisma.business.findUnique({
     where: { slug },
     include: {
+      owner: PUBLIC_SITE_SELECT.owner, // for visitorOutcome (lib/publicSite.ts)
       services: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
       staff: { where: { isActive: true }, orderBy: { createdAt: "asc" }, include: { services: { select: { serviceId: true } } } },
     },
@@ -37,7 +39,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   return {
     ...(business.logoUrl ? { icons: { icon: business.logoUrl } } : {}),
     title: `Book an appointment — ${business.name}`,
-    alternates: { canonical: `/${business.slug}/book` },
+    alternates: { canonical: `${publicSiteUrl(business.slug, CANONICAL_ROOT_DOMAIN)}/book` }, // the subdomain is the only public address
     description: `Book your appointment with ${business.name} online. Choose your service, pick a time, and confirm instantly.`,
   };
 }
@@ -47,7 +49,7 @@ export default async function BookNowPage(props: { params: Promise<{ slug: strin
   const host = (await headers()).get("host");
   const business = await getBusiness(params.slug);
   if (!business) notFound();
-  if (business.suspendedAt) return <Unavailable name={business.name} />;
+  if (visitorOutcome(business) === "unavailable") return <Unavailable name={business.name} />;
 
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
   const data = {

@@ -1,3 +1,4 @@
+import { businessSiteUrl } from "@/lib/siteBase";
 import { prisma } from "@/lib/prisma";
 import type { NotificationInput } from "@/lib/notifications/enqueue";
 import type { Notice } from "@/lib/notifications/events";
@@ -93,8 +94,7 @@ export async function reviewRequestFor(
 }
 
 function ownerLinks(b: { slug: string }) {
-  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
-  return { websiteUrl: root ? `https://${b.slug}.${root}` : `${appUrl()}/${b.slug}` };
+  return { websiteUrl: businessSiteUrl(b.slug) }; // the subdomain on production; never https://slug.<staging host>
 }
 type OwnerInfo = { businessId: string; slug: string; businessName: string; ownerName: string; ownerEmail: string };
 const ownerCommon = (b: OwnerInfo) => ({ audience: "BUSINESS" as const, subjectId: b.businessId, recipient: b.ownerEmail, businessId: b.businessId });

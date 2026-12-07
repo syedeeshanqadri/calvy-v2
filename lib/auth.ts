@@ -4,6 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { isOurCredentialsLogin } from "@/lib/authProviders";
 import { redeemOwnerLoginToken } from "@/lib/ownerLogin";
 import { takeOverUnverified } from "@/lib/ownerTakeover";
+import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { redeemClaim } from "@/lib/customerClaim";
 import { createdOnThisDevice } from "@/lib/signupDevice";
 import GoogleProvider from "next-auth/providers/google";
@@ -233,6 +234,7 @@ export const authOptions: NextAuthOptions = {
             // The owner linking Google while signed in is the same person: just verify. Anyone else arriving verified by Google takes the account over.
             if (!existing.emailVerified && linkIntentUserId !== existing.id) await takeOverUnverified(existing.id, "google", { sameDevice: await createdOnThisDevice(existing.id) });
             await prisma.user.update({ where: { id: existing.id }, data: { googleId: account.providerAccountId, emailVerified: existing.emailVerified ?? new Date() } });
+            if (!existing.emailVerified) await announceSiteLiveIfReady({ userId: existing.id }); // a held site goes public now
           } else if (existing && !existing.emailVerified) {
             await takeOverUnverified(existing.id, "google", { sameDevice: await createdOnThisDevice(existing.id) });
           }

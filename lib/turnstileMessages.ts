@@ -1,6 +1,6 @@
 // Pure, browser-safe parts of the Turnstile handling (shared by the sign-up form and the server): what each failure means and what the visitor is told.
 /** What the browser reports when it could not get a token (sent with the sign-up request). */
-export type TurnstileClientReport = { reason: "timeout" | "script-failed" | "not-loaded" | "widget-error"; code?: string; waitedMs?: number };
+export type TurnstileClientReport = { reason: "timeout" | "script-failed" | "not-loaded" | "widget-error"; code?: string; waitedMs?: number; brave?: boolean };
 
 /** The few outcomes the visitor sees, each with its own advice. */
 export type TurnstileFailureCode = "timeout" | "blocked" | "challenge" | "expired";

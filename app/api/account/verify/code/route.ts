@@ -10,6 +10,7 @@ import { ownerVerifyCodeEmail } from "@/lib/notifications/events";
 import { issueCode, consumeCode, codeIsWellFormed } from "@/lib/emailCode";
 import { logger } from "@/lib/logger";
 import { testTokenHookEnabled } from "@/lib/auth-http";
+import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { parseBody } from "@/lib/validation/common";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,7 @@ async function PUT_handler(req: NextRequest) {
   if (!parsed.ok) return parsed.res;
   const verdict = await consumeCode(prisma, user.id, parsed.data.code);
   if (verdict !== "ok") return NextResponse.json({ error: MESSAGES[verdict], code: `code-${verdict}` }, { status: 400 });
+  await announceSiteLiveIfReady({ userId: user.id }); // a held site goes public now
   return NextResponse.json({ ok: true });
 }
 

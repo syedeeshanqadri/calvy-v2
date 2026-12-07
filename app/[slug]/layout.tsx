@@ -1,7 +1,7 @@
 import { cache, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { isHeldOffline } from "@/lib/botCheck";
+import { PUBLIC_SITE_SELECT, visitorOutcome } from "@/lib/publicSite";
 
 /**
  * Unknown business -> a real HTTP 404 (with the not-found page's noindex), on a subdomain (slug.calvy.io, rewritten to /slug by proxy.ts) and on a path
@@ -10,11 +10,10 @@ import { isHeldOffline } from "@/lib/botCheck";
  * here is thrown before anything is flushed. Static routes (/login, /dashboard, /api/..., /pricing ...) never reach this segment.
  */
 export const tenantExists = cache(async (slug: string): Promise<boolean> => {
-  // A business whose owner signed up through the bot-check fallback is not published until the owner verifies their email (a real 404 until then).
-  // Decided in code, not with a NOT filter: NOT { botCheck: "fallback", ... } is NULL in SQL for an owner whose botCheck is NULL, which hid every
-  // unverified owner without a bot-check mark (Google, older accounts, sign-ups without Turnstile keys) behind a 404.
-  const row = await prisma.business.findUnique({ where: { slug }, select: { owner: { select: { botCheck: true, emailVerified: true } } } });
-  return !!row && !isHeldOffline(row.owner);
+  // The one rule for "is this site public" (lib/publicSite.ts). A held site (bot-check fallback sign-up, email not verified yet) is a real 404;
+  // a suspended one renders its "unavailable" page from the page itself.
+  const row = await prisma.business.findUnique({ where: { slug }, select: PUBLIC_SITE_SELECT });
+  return visitorOutcome(row) !== "not-found";
 });
 
 export default async function TenantLayout(props: { children: ReactNode; params: Promise<{ slug: string }> }) {

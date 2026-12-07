@@ -1,3 +1,4 @@
+import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
@@ -46,6 +47,7 @@ async function POST_handler(req: NextRequest) {
     return true;
   });
   if (!done) return invalid();
+  await announceSiteLiveIfReady({ userId: rec.userId }); // verifying the email here can publish a held site
 
   const res = NextResponse.json({ ok: true });
   // The browser that created this account keeps its session: the sign-up-ticket session is rotated into a normal one (otherwise setting the password

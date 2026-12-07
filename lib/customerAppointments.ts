@@ -1,3 +1,4 @@
+import { businessSiteUrl } from "@/lib/siteBase";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/terms";
@@ -45,7 +46,6 @@ export async function findOwned(verifiedEmail: string, id: string): Promise<Owne
   });
 }
 
-const appUrl = () => process.env.NEXT_PUBLIC_APP_URL ?? "https://calvy.io";
 
 /** Times this booking could move to on `date` (same staff member and service; its own slot counts as free). */
 export async function rescheduleSlots(verifiedEmail: string, id: string, date: string): Promise<{ ok: true; times: { time: string }[] } | Fail> {
@@ -182,7 +182,7 @@ export async function cancelByCustomer(verifiedEmail: string, id: string): Promi
   }, { kind: "booking_cancelled", staffId: a.staffId, subjectId: a.id, version: "cancelled" }).catch(() => {});
   try {
     const n = noticeFrom(a);
-    await notify(cancellation(n, `${appUrl()}/${a.business.slug}`), await ownerAlert(n, "cancelled", { byCustomer: true }));
+    await notify(cancellation(n, businessSiteUrl(a.business.slug)), await ownerAlert(n, "cancelled", { byCustomer: true }));
   } catch (err) {
     logger.error("[CustomerAppt] cancellation notification failed", { err });
   }
