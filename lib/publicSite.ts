@@ -1,6 +1,6 @@
 // ONE source of truth for "is this business's website public right now?". The tenant segment (app/[slug]) decides what visitors get from it,
 // and every screen that tells the owner the site is live ("You're live", the dashboard share card, the verify banner, the "is live" email,
-// the sitemap) asks the same function, so the owner is never told "live" while visitors get a 404 (tests/public-site.test.ts).
+// the sitemap) asks the same function, so the owner is never told "live" while visitors get a 404 (tests/public-site-state.test.ts).
 // Client-safe: no server imports.
 import { isHeldOffline } from "@/lib/botCheck";
 
