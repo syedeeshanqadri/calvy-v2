@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(async () => ({})), updateMany: vi.fn() },
   business: { findUnique: vi.fn(), update: vi.fn(async () => ({})) },
   ownerLoginToken: { findUnique: vi.fn(), updateMany: vi.fn() },
+  teamMember: { findUnique: vi.fn(), updateMany: vi.fn(async () => ({ count: 1 })) },
   adminAuditLog: { create: vi.fn(async (_a: { data: Record<string, unknown> }) => ({ id: "audit1" })) },
   $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
 }));
@@ -92,6 +93,7 @@ describe("Admin → Restore", () => {
     expect(db.user.update).toHaveBeenCalledWith({ where: { id: "o1" }, data: { disabledAt: null, verifyBy: new Date("2026-12-21T10:00:00Z"), verifyRemindersSent: 0, lastOwnerReminderAt: null } });
     expect(db.adminAuditLog.create).toHaveBeenCalledTimes(1);
     expect(db.adminAuditLog.create.mock.calls[0][0]).toMatchObject({ data: expect.objectContaining({ action: "business.restore", businessId: "b1", reason: REASON }) });
+    expect(db.teamMember.updateMany).toHaveBeenCalledWith({ where: { businessId: "b1" }, data: { suspendedAt: null } }); // staff get access back
   });
   it("refuses after the 30-day window, and for a business that is not deleted; nothing written", async () => {
     db.business.findUnique.mockResolvedValue(biz(DELETED));
@@ -99,6 +101,7 @@ describe("Admin → Restore", () => {
     db.business.findUnique.mockResolvedValue(biz(null));
     expect(await run("restore")).toMatchObject({ ok: false, status: 409 });
     expect(db.user.update).not.toHaveBeenCalled();
+    expect(db.teamMember.updateMany).not.toHaveBeenCalled();
     expect(db.adminAuditLog.create).not.toHaveBeenCalled();
   });
   it("needs a reason; the page shows Restore only for a deleted business", () => {

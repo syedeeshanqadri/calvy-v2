@@ -31,8 +31,16 @@ async function resolveAccessUncached(session: Session | null): Promise<Access | 
   }
   if (!u.id) return null;
   const m = await prisma.teamMember.findUnique({ where: { userId: u.id } });
-  if (!m) return null;
+  // Suspended: the business was soft-deleted (its owner did not verify in time). No access until an admin restores it.
+  if (!m || m.suspendedAt) return null;
   return { userId: u.id, businessId: m.businessId, isOwner: false, permissions: sanitizePermissions(m.permissions), staffId: m.staffId, roleName: m.roleName };
+}
+
+/** Is this login a staff member of a business that is soft-deleted right now? (They get /business-deleted, not the wizard.) */
+export async function hasSuspendedMembership(userId: string | undefined): Promise<boolean> {
+  if (!userId) return false;
+  const m = await prisma.teamMember.findUnique({ where: { userId }, select: { suspendedAt: true } });
+  return !!m?.suspendedAt;
 }
 
 /** Memoised per request by session object: the layout and the page share one team-member lookup. */
@@ -63,7 +71,10 @@ export async function accessSession(need?: Need): Promise<AccessSession | null> 
 export async function pageAccess(need?: Need): Promise<AccessSession> {
   const session = await getSession();
   const access = await resolveAccess(session);
-  if (!session || !access) redirect("/login");
+  if (!session || !access) {
+    if (!session?.user?.businessId && (await hasSuspendedMembership(session?.user?.id))) redirect("/business-deleted");
+    redirect("/login");
+  }
   if (!allowed(access, need)) redirect("/dashboard/no-access"); // a clear "no access" screen, not a silent bounce to the home screen
   return { ...session, user: { ...session.user, businessId: access.businessId }, access };
 }

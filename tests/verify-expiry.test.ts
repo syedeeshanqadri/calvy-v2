@@ -69,6 +69,7 @@ function fakeDb(users: U[]) {
     },
     ownerLoginToken: { deleteMany: vi.fn() },
     emailVerifyCode: { deleteMany: vi.fn() },
+    teamMember: { updateMany: vi.fn(async () => ({ count: 2 })) },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
   return db;
@@ -141,6 +142,9 @@ describe("the schedule over 8 days (a run every 2 hours)", () => {
     expect(users[0].disabledAt).toEqual(at(7 * D));
     expect(users[0].business).toMatchObject({ deletedAt: at(7 * D), deletedReason: "not_verified" });
     expect(db.ownerLoginToken.deleteMany).toHaveBeenCalledWith({ where: { userId: "u1" } });
+    // Staff of that business lose access to it (once, in the same transaction).
+    expect(db.teamMember.updateMany).toHaveBeenCalledTimes(1);
+    expect(db.teamMember.updateMany).toHaveBeenCalledWith({ where: { business: { ownerId: "u1" }, suspendedAt: null }, data: { suspendedAt: at(7 * D) } });
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ businessId: "b1", action: "account.deleted_unverified" }));
   });
   it("the reminder carries the deadline, the code (valid 3 days) and a one-click sign-in-and-verify link", async () => {

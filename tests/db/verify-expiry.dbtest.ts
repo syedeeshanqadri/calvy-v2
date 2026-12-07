@@ -27,12 +27,18 @@ async function makeOwner(label: string, verified: boolean) {
 }
 
 let gone: Awaited<ReturnType<typeof makeOwner>>, kept: Awaited<ReturnType<typeof makeOwner>>;
+// Two staff logins of the business that expires: one works only there, one also owns a business of their own.
+let staffOnly: { id: string; email: string }, staffOwner: Awaited<ReturnType<typeof makeOwner>>;
 
 beforeAll(async () => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://calvy.io");
   vi.stubEnv("VERCEL", "");
   gone = await makeOwner("gone", false);
   kept = await makeOwner("kept", true);
+  staffOwner = await makeOwner("staffowner", true);
+  staffOnly = await prisma.user.create({ data: { name: "Staff only", email: `delivered+expiry-staff-${tag}@resend.dev`, emailVerified: T0 } });
+  await prisma.teamMember.create({ data: { businessId: gone.business.id, email: staffOnly.email, name: "Staff only", roleName: "Receptionist", userId: staffOnly.id } });
+  await prisma.teamMember.create({ data: { businessId: gone.business.id, email: `delivered+expiry-staff2-${tag}@resend.dev`, name: "Staff owner", roleName: "Doctor", userId: staffOwner.user.id } });
 });
 afterAll(async () => { vi.unstubAllEnvs(); await prisma.$disconnect(); });
 
@@ -48,6 +54,12 @@ describe("verification expiry against Postgres", () => {
     const outbox = await prisma.notificationOutbox.findMany({ where: { recipient: gone.user.email }, select: { template: true } });
     expect(outbox.map((o) => o.template)).toContain("account_deleted");
     expect((await prisma.business.findUnique({ where: { id: kept.business.id }, select: { deletedAt: true } }))?.deletedAt).toBeNull();
+
+    // Staff memberships of the deleted business are suspended; their logins themselves are untouched.
+    const members = await prisma.teamMember.findMany({ where: { businessId: gone.business.id }, select: { suspendedAt: true } });
+    expect(members).toHaveLength(2);
+    expect(members.every((m) => m.suspendedAt !== null)).toBe(true);
+    expect((await prisma.user.findUnique({ where: { id: staffOnly.id }, select: { disabledAt: true } }))?.disabledAt).toBeNull();
   });
 
   it("day 37: hard delete. Everything of the account is gone, audit logs stay, the lead is anonymised, the slug is free", async () => {
@@ -71,6 +83,12 @@ describe("verification expiry against Postgres", () => {
     const newcomer = await prisma.user.create({ data: { name: "New", email: `delivered+expiry-new-${tag}@resend.dev`, emailVerified: T0 } });
     const again = await prisma.business.create({ data: { name: "Reuse", slug: gone.business.slug, ownerId: newcomer.id } });
     expect(again.slug).toBe(gone.business.slug);
+
+    // Memberships removed; the staff login with no business of its own is deleted, the one who owns a business keeps it.
+    expect(await prisma.teamMember.count({ where: { businessId: gone.business.id } })).toBe(0);
+    expect(await prisma.user.findUnique({ where: { id: staffOnly.id } })).toBeNull();
+    expect(await prisma.user.findUnique({ where: { id: staffOwner.user.id } })).not.toBeNull();
+    expect(await prisma.business.findUnique({ where: { id: staffOwner.business.id } })).not.toBeNull();
 
     expect(await prisma.business.findUnique({ where: { id: kept.business.id } })).not.toBeNull();
     expect(await prisma.appointment.count({ where: { businessId: kept.business.id } })).toBe(1);

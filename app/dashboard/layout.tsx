@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getSession, getBusinessCore } from "@/lib/requestCache";
 import { appManifestMetadata } from "@/lib/appMetadata";
 import { redirect } from "next/navigation";
-import { resolveAccess } from "@/lib/access";
+import { hasSuspendedMembership, resolveAccess } from "@/lib/access";
 import { ViewAsBanner } from "@/components/admin/ViewAsBanner";
 import { AccessProvider } from "@/components/providers/AccessProvider";
 import { prisma } from "@/lib/prisma";
@@ -58,6 +58,8 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       // A Calvy admin whose view-as ended has no business of their own: back to the admin area, never into the sign-up wizard.
       const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { isSuperAdmin: true } });
       if (me?.isSuperAdmin) redirect("/admin");
+      // A staff member of a business that was deleted (owner not verified in time): a clear screen, never the sign-up wizard.
+      if (await hasSuspendedMembership(session.user.id)) redirect("/business-deleted");
     }
     if (!biz || !biz.onboardingCompletedAt) redirect("/onboarding");
     currency = biz.currency ?? "USD";

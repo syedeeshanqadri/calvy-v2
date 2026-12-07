@@ -146,6 +146,7 @@ export async function runBusinessAction(actor: AdminActor, businessId: string, i
       await prisma.$transaction(async (tx) => {
         await tx.business.update({ where: { id: b.id }, data: { deletedAt: null, deletedReason: null } });
         await tx.user.update({ where: { id: b.owner.id }, data: { disabledAt: null, verifyBy, verifyRemindersSent: 0, lastOwnerReminderAt: null } });
+        await tx.teamMember.updateMany({ where: { businessId: b.id }, data: { suspendedAt: null } }); // staff get access back
         await adminAudit(tx, actor, { action: "business.restore", businessId: b.id, reason: why, detail: { verifyBy: verifyBy.toISOString() } });
       });
       return { ok: true, message: `Restored. The owner can sign in again and has until ${verifyBy.toISOString().slice(0, 10)} to verify their email; the site stays offline until then.` };

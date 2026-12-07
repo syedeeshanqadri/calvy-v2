@@ -931,6 +931,8 @@ model TeamMember {
   staffId     String?
   /// Set when the invite is accepted. Deleting the member also deletes this user.
   userId      String?      @unique
+  /// Set while the business is soft-deleted (owner did not verify in time): no access to it. Restore clears it.
+  suspendedAt DateTime?
   createdAt   DateTime     @default(now())
   business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
   user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)

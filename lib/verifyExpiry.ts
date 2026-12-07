@@ -5,8 +5,9 @@
 //   2. Remind on day 3 and day 6: the code + a one-click verify link. One cadence per account: never two owner reminder emails within a day
 //      (the onboarding reminders share User.lastOwnerReminderAt). Undeliverable addresses are counted and logged, never sent.
 //   3. Day 7: soft-delete. The user is disabled (sessions end, sign-in refused), the business is hidden (404) with its slug still reserved,
-//      and "Your Calvy account was deleted" goes out (reply within 30 days to restore; Admin → Restore).
-//   4. Day 37: hard-delete (lib/accountPurge.ts). Audit logs untouched, the lead anonymised, the slug freed.
+//      its staff memberships are suspended, and "Your Calvy account was deleted" goes out (reply within 30 days to restore; Admin → Restore).
+//   4. Day 37: hard-delete (lib/accountPurge.ts). Audit logs untouched, the lead anonymised, the slug freed, memberships removed, and
+//      staff users who own no business of their own deleted too.
 // "Owner" = not a Calvy admin and not a team member. Verifying at any point (code, link, Google, admin) stops all of it.
 import type { PrismaClient } from "@prisma/client";
 import { logger } from "@/lib/logger";
@@ -115,6 +116,8 @@ export async function runVerifyExpiry(db: PrismaClient, now = new Date()): Promi
           const r = await tx.user.updateMany({ where: { id: u.id, emailVerified: null, disabledAt: null, verifyBy: { lte: now } }, data: { disabledAt: now } });
           if (r.count !== 1) return false;
           await tx.business.updateMany({ where: { ownerId: u.id, deletedAt: null }, data: { deletedAt: now, deletedReason: "not_verified" } });
+          // Staff of that business lose access to it (they see /business-deleted); their own login keeps working. Restore clears this.
+          await tx.teamMember.updateMany({ where: { business: { ownerId: u.id }, suspendedAt: null }, data: { suspendedAt: now } });
           // Nothing left that could sign them in or verify them; their sessions end on the next request (lib/auth.ts jwt).
           await tx.ownerLoginToken.deleteMany({ where: { userId: u.id } });
           await tx.emailVerifyCode.deleteMany({ where: { userId: u.id } });
@@ -145,7 +148,7 @@ export async function runVerifyExpiry(db: PrismaClient, now = new Date()): Promi
     for (const { id } of purgeable) {
       try {
         const r = await purgeUnverifiedAccount(db, id, now);
-        if (r.purged) { hardDeleted++; logger.info("[verify-expiry] hard-deleted", { userId: id, businessId: r.businessId, slugFreed: r.slug }); }
+        if (r.purged) { hardDeleted++; logger.info("[verify-expiry] hard-deleted", { userId: id, businessId: r.businessId, slugFreed: r.slug, staffUsersDeleted: r.staffUsersDeleted }); }
         else logger.info("[verify-expiry] hard-delete skipped", { userId: id, reason: r.reason });
       } catch (err) {
         logger.error("[verify-expiry] hard-delete failed", { err, userId: id });
