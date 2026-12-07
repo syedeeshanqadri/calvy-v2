@@ -209,6 +209,51 @@ jobs:
         with:
           context: .
           push: false
-          load: false
+          load: true
+          tags: calvy:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # The image's entrypoint is what applies migrations in production (scripts/docker-entrypoint.sh).
+      # Prove it against a throwaway Postgres (dummy values only, no repository secrets):
+      # 1) empty database -> "migrations: applied <all>" and /api/health 200; 2) restart -> "migrations: up to date";
+      # 3) unreachable database -> "migrations: FAILED", non-zero exit, server never starts.
+      - name: Entrypoint migrates and starts
+        run: |
+          set -eu
+          docker run -d --name pg -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=calvy_ci -p 5432:5432 postgres:16
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres -d calvy_ci >/dev/null 2>&1 && break; sleep 2; done
+          DB=postgresql://postgres:postgres@127.0.0.1:5432/calvy_ci
+          ENVS="-e DATABASE_URL=$DB -e DIRECT_URL=$DB -e NEXTAUTH_SECRET=ci-dummy-secret-not-for-real-use -e NEXTAUTH_URL=http://localhost:3000 -e RESEND_API_KEY=re_dummy -e RAZORPAY_KEY_ID=rzp_test_dummy -e RAZORPAY_KEY_SECRET=dummy"
+          expected=$(ls prisma/migrations | grep -c -E '^[0-9]{14}_')
+
+          wait_health() {
+            for i in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1; then return 0; fi
+              if [ "$(docker inspect -f '{{.State.Running}}' "$1")" != "true" ]; then docker logs "$1"; echo "container exited"; return 1; fi
+              sleep 2
+            done
+            docker logs "$1"; echo "health never 200"; return 1
+          }
+
+          docker run -d --name app1 --network host $ENVS calvy:ci
+          wait_health app1
+          docker logs app1 2>&1 | grep -E '^migrations:'
+          docker logs app1 2>&1 | grep -qx "migrations: applied $expected"
+          docker rm -f app1
+
+          docker run -d --name app2 --network host $ENVS calvy:ci
+          wait_health app2
+          docker logs app2 2>&1 | grep -qx "migrations: up to date"
+          echo "restart: migrations: up to date"
+          docker rm -f app2
+
+          set +e
+          docker run --name app3 --network host -e DATABASE_URL=postgresql://x:y@127.0.0.1:1/none -e DIRECT_URL=postgresql://x:y@127.0.0.1:1/none -e NEXTAUTH_SECRET=x calvy:ci
+          code=$?
+          set -e
+          docker logs app3 2>&1 | tail -5
+          test "$code" -ne 0
+          docker logs app3 2>&1 | grep -q "migrations: FAILED"
+          if docker logs app3 2>&1 | grep -q "Ready in"; then echo "server started despite failed migrations"; exit 1; fi
+          echo "unreachable database: exit $code, server not started"
