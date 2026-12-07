@@ -67,17 +67,17 @@ describe("POST /api/bookings (public)", () => {
     expect(res.status).toBe(400);
     expect(db.business.findUnique).not.toHaveBeenCalled();
   });
-  it("503 BUSINESS_SUSPENDED when a Calvy admin suspended the business: no new bookings, nothing else is touched", async () => {
-    db.business.findUnique.mockResolvedValue({ id: "biz-A", name: "Glow", suspendedAt: new Date(), services: [], currency: "USD" });
+  it("404 (same as an unknown business) when a Calvy admin suspended the business: no new bookings, nothing else is touched", async () => {
+    db.business.findUnique.mockResolvedValue({ id: "biz-A", name: "Glow", suspendedAt: new Date(), services: [], currency: "USD", onboardingCompletedAt: new Date("2026-10-01T00:00:00Z"), owner: { botCheck: null, emailVerified: null }, });
     const res = await bookingsPost(json(valid));
-    expect(res.status).toBe(503);
-    expect((await res.json()).code).toBe("BUSINESS_SUSPENDED");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Business not found." });
     expect(db.staff.findFirst).not.toHaveBeenCalled();
     expect(db.appointment.create).not.toHaveBeenCalled();
     expect(db.client.create).not.toHaveBeenCalled();
   });
   it("404 when staffId belongs to another business", async () => {
-    db.business.findUnique.mockResolvedValue({ id: "biz-A", services: [], currency: "USD" });
+    db.business.findUnique.mockResolvedValue({ id: "biz-A", services: [], currency: "USD", onboardingCompletedAt: new Date("2026-10-01T00:00:00Z"), owner: { botCheck: null, emailVerified: null }, });
     db.staff.findFirst.mockResolvedValue(null);
     const res = await bookingsPost(json({ ...valid, staffId: "staff-of-B" }));
     expect(res.status).toBe(404);
@@ -86,7 +86,7 @@ describe("POST /api/bookings (public)", () => {
     );
   });
   it("404 when any serviceId is not in the business", async () => {
-    db.business.findUnique.mockResolvedValue({ id: "biz-A", services: [{ id: "s1", price: 1, duration: 30, name: "Cut" }] });
+    db.business.findUnique.mockResolvedValue({ id: "biz-A", services: [{ id: "s1", price: 1, duration: 30, name: "Cut" }], onboardingCompletedAt: new Date("2026-10-01T00:00:00Z"), owner: { botCheck: null, emailVerified: null }, });
     const res = await bookingsPost(json({ ...valid, serviceId: undefined, serviceIds: ["s1", "foreign"] }));
     expect(res.status).toBe(404);
   });

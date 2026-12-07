@@ -148,7 +148,10 @@ describe("suspension", () => {
   });
   it("the routes that create bookings and offer times check it (static check)", async () => {
     const { readFileSync } = await import("fs");
-    for (const f of ["app/api/bookings/route.ts", "app/api/appointments/route.ts", "app/api/availability/route.ts", "app/api/token-availability/route.ts"]) expect(readFileSync(f, "utf8")).toContain("suspendedResponse");
+    // Public booking routes: a suspended site is not public, so they answer 404 through isPubliclyLive (tests/public-booking-api.test.ts).
+    for (const f of ["app/api/bookings/route.ts", "app/api/availability/route.ts", "app/api/availability/month/route.ts", "app/api/token-availability/route.ts", "app/api/coupons/preview/route.ts"]) expect(readFileSync(f, "utf8")).toContain("!isPubliclyLive(business)");
+    // The owner's own dashboard booking route keeps its suspension message.
+    expect(readFileSync("app/api/appointments/route.ts", "utf8")).toContain("suspendedResponse");
     for (const f of ["app/[slug]/page.tsx", "app/[slug]/book/page.tsx"]) expect(readFileSync(f, "utf8")).toContain("<Unavailable");
   });
   it("it blocks NEW bookings only: reschedule, cancel, reminders and customer emails are untouched (nothing about suspension is emailed)", async () => {

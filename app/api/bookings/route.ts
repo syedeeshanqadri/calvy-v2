@@ -32,7 +32,7 @@ import { chargeFor, defaultGateway, getPayConfig, startCheckout } from "@/lib/on
 import { resolveBookingMode, resolveMeetingUrl } from "@/lib/online";
 import { loadMeetingUrl } from "@/lib/onlineDb";
 import { Prisma } from "@prisma/client";
-import { suspended, suspendedResponse } from "@/lib/suspension";
+import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
 import { checkVerifiedLimits, getVerifiedLimits, isVerifiedBooker, verifiedCustomerId } from "@/lib/verifiedLimits";
 import { FollowUpTicketError, resolveFollowUp } from "@/lib/followUpDb";
 import { claimWaiver } from "@/lib/waiver";
@@ -86,10 +86,10 @@ async function bookingHandler(req: NextRequest) {
 
   const business = await prisma.business.findUnique({
     where: { slug: businessSlug },
-    include: { services: true },
+    include: { services: true, owner: PUBLIC_SITE_SELECT.owner },
   });
-  if (!business) return NextResponse.json({ error: "Business not found." }, { status: 404 });
-  if (suspended(business)) return suspendedResponse(business.name);
+  // Not public (unpublished, held or suspended: lib/publicSite.ts) answers exactly like an unknown business, the same 404 as the page.
+  if (!business || !isPubliclyLive(business)) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   // A verified customer (proved by one of their own signed links) is held to the admin-set limits; guests keep the guest rules below.
   const verifiedBooker = await isVerifiedBooker(prisma, [parsed.data.verifiedTicket, parsed.data.followUpTicket, await readDeviceTicket()], clientEmail);
   if (verifiedBooker) {

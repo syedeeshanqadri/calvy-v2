@@ -46,3 +46,16 @@ Every change made on the VPS for this app, with how to undo it.
 **Not touched:** `AuditLog` and `AdminAuditLog` (append-only; this account had no rows in either).
 
 **How to undo:** re-insert the rows from the backup JSON in dependency order (user, business, staff, services, working hours, token, lead, outbox), for example with a small Prisma script run the same way (`createMany` per table). There is no reason to restore a QA account; the backup exists for the audit trail.
+
+## 2026-12-07: deleted the production check account `unpub-check-mxdgpyov` (owner-approved)
+
+**Why:** a test sign-up made on calvy.io (address `delivered+unpub-mxdgpyov@resend.dev`) to verify PR #123: a site is not public during the wizard (404, not in the sitemap), the signed-in owner sees the "Preview — not public yet" bar, and the last screen says "Almost live" for a fallback sign-up. The owner approved deleting it and everything it created.
+
+**What (database only; no env, proxy or app setting change):** the same script as above (slug and an owner-address guard changed), copied into the app container `5bw5zvzrptcxlqzc0otlxpe4-20261207T155935` and run with `node`:
+1. Dry run (counts): business 1, user 1, lead 1, NotificationOutbox 2, Staff 1, Service 3, WorkingHours 5, PasswordResetToken 1 (15 rows). Everything else 0, in the same 42 places.
+2. Backup of every row above: `/root/backups/calvy-v2/unpub-check-mxdgpyov-20261207T161103Z.json` on the VPS (root only, mode 600, 12,413 bytes, 15 rows).
+3. Delete in one transaction. Recount: 0 in all 42 places; `https://unpub-check-mxdgpyov.calvy.io` answers 404. The temporary script was removed from the container and from `/root`.
+
+**Not touched:** `AuditLog` and `AdminAuditLog` (no rows for this account in either).
+
+**How to undo:** as above, re-insert the rows from the backup JSON in dependency order. No reason to restore it; the backup is for the audit trail.

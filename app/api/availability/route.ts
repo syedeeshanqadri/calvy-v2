@@ -1,5 +1,5 @@
 import { safeRoute } from "@/lib/api";
-import { suspended, suspendedResponse } from "@/lib/suspension";
+import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { loadAvailability } from "@/lib/availability";
@@ -22,9 +22,9 @@ async function GET_handler(request: NextRequest) {
     );
   }
 
-  const business = await prisma.business.findUnique({ where: { slug }, select: { id: true, name: true, suspendedAt: true } });
-  if (!business) return NextResponse.json({ error: "Business not found" }, { status: 404 });
-  if (suspended(business)) return suspendedResponse(business.name);
+  const business = await prisma.business.findUnique({ where: { slug }, select: { id: true, name: true, ...PUBLIC_SITE_SELECT } });
+  // Not public (unpublished, held or suspended: lib/publicSite.ts) answers exactly like an unknown business, the same 404 as the page.
+  if (!business || !isPubliclyLive(business)) return NextResponse.json({ error: "Business not found" }, { status: 404 });
 
   const serviceIds = serviceIdsCsv?.length ? serviceIdsCsv : serviceId ? [serviceId] : [];
   const result = await loadAvailability(prisma, {

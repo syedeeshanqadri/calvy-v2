@@ -48,7 +48,8 @@ const service = { id: "s1", name: "Cut", duration: 60, price: 50, capacity: 1, i
 const business = (over: Record<string, unknown> = {}) => ({
   id: "biz", name: "Salon X", phone: "+91 99999 00000", slug: "x", currency: "INR", paymentMode: "postpaid",
   plan: "professional", planStatus: "active", trialEndsAt: null, timezone: "Asia/Kolkata",
-  slotInterval: 30, minNoticeMinutes: 0, maxAdvanceDays: 90, maxPeoplePerBooker: 4, packId: "OTHER", services: [service], ...over,
+  slotInterval: 30, minNoticeMinutes: 0, maxAdvanceDays: 90, maxPeoplePerBooker: 4, packId: "OTHER", services: [service],
+  onboardingCompletedAt: new Date("2026-10-01T00:00:00Z"), suspendedAt: null, owner: { botCheck: null, emailVerified: new Date("2026-10-01T00:00:00Z") }, ...over,
 });
 const valid = { businessSlug: "x", serviceId: "s1", date: "2026-10-20", time: "10:00", clientName: "Jo", clientEmail: "jo@x.com", clientPhone: "+91 98765 43210" };
 const staffRow = (id: string) => ({ id, services: [{ serviceId: "s1" }] });
