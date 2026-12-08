@@ -74,3 +74,22 @@ Every change made on the VPS for this app, with how to undo it.
 **Follow-up:** branch `fix/migrations-on-deploy` makes the image's entrypoint run `prisma migrate deploy` before the server starts (docs/selfhost.md). The Coolify pre-deployment command stays empty, because Coolify runs it in the old container.
 
 **How to undo:** roll the code back to before #126 first, then drop the five columns and delete the `_prisma_migrations` row for `20261207170000_verify_before_public`. The columns hold no data that existed before the migration.
+
+## 2026-12-08: production cron moved into Coolify scheduled tasks (owner-approved)
+
+**Why:** the only scheduler, cron-job.org job `8782530`, called `https://calvy-v2.vercel.app/api/cron/notifications`, which is Vercel staging. Production (calvy.io on Coolify) never received a cron call, so the verification-expiry step (PR #129, which never runs on Vercel) did not run. The owner wants ONE source of cron: production only.
+
+**What (Coolify app settings for this app only; no env, proxy or database change):** two scheduled tasks on app `5bw5zvzrptcxlqzc0otlxpe4`, created through the Coolify API on the server. Each runs inside the app's own container, calls the route on `127.0.0.1:3000` with `Bearer $CRON_SECRET` read from the container env, and exits 0 only on HTTP 200 (`process.exit(r.status-200)`), so a 204 or 401 shows as a failed run. Coolify limits the command to 255 characters.
+
+| Task | uuid | Schedule (UTC) | Route |
+|---|---|---|---|
+| `notifications-cron` | `jbnfne436a8ektzb2xpghoa8` | `*/2 * * * *` | `/api/cron/notifications` |
+| `account-deletions-cron` | `szsggu8lxlmeppawqofnpbwv` | `30 21 * * *` | `/api/cron/account-deletions` |
+
+A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.command` is varchar(255)) and created nothing.
+
+**Checked:** the first three `notifications-cron` runs (15:15, 15:16, 15:18Z) all ended with `success` (exit 0, so HTTP 200). The first run started the 7-day clock for the 7 unverified owners: `verifyBy` = 2026-12-15 15:15Z. Their reminders are due 2026-12-11 and 2026-12-14 (15:15Z), the soft delete 2026-12-15 and the hard delete 2027-01-14.
+
+**Vercel staging:** `CRON_ENABLED` exists there for Production and Preview (set 2026-11-29). It is a Secret, so its value cannot be read back. With it unset or anything but `true`/`1`, every cron route on Vercel answers 204 and does no work (`lib/cronAuth.ts`), and the verification-expiry step also refuses to run on any Vercel deployment. The owner disables cron-job.org job `8782530`.
+
+**How to undo:** delete the tasks (`DELETE /api/v1/applications/5bw5zvzrptcxlqzc0otlxpe4/scheduled-tasks/<task uuid>` through the Coolify API on the server, or Coolify → app → Scheduled Tasks). Then cron runs only wherever cron-job.org points.
