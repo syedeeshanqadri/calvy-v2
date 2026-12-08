@@ -1525,3 +1525,26 @@ model EmailVerifyCode {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+/// One row per notifications-cron run that completed (the heartbeat). Kept 7 days (lib/cronHeartbeat.ts). Counts only, no personal data.
+model CronRun {
+  id         String   @id @default(cuid())
+  job        String
+  startedAt  DateTime @db.Timestamptz(3)
+  finishedAt DateTime @db.Timestamptz(3)
+  durationMs Int
+  /// Per-step counts as the cron route reports them (-1 = that step failed).
+  counts     Json
+
+  @@index([job, finishedAt])
+}
+
+/// Stale-cron alert state per job, one row (lib/cronHeartbeat.ts): the watchdog claims an alert slot with a conditional update.
+model CronMonitor {
+  job           String    @id
+  lastSuccessAt DateTime? @db.Timestamptz(3)
+  lastAlertAt   DateTime? @db.Timestamptz(3)
+  /// Set while an alert is outstanding; the next successful run clears it and sends one recovery email.
+  alertingSince DateTime? @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt
+}

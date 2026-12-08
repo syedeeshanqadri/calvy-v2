@@ -36,6 +36,14 @@ export async function register() {
     console.warn(`[env] uploads will fail: no image storage is configured (Vercel Blob is the default; or set STORAGE_DRIVER=s3 with S3_*). Missing: ${missingStorage.join(", ")}`);
   }
 
+  // Stale-cron watchdog (lib/cronHeartbeat.ts): only where crons run (production with CRON_ENABLED, so never Vercel staging, dev or CI).
+  const { startCronWatchdog, watchdogEnabled } = await import("@/lib/cronHeartbeat");
+  if (watchdogEnabled()) {
+    const { prisma } = await import("@/lib/prisma");
+    startCronWatchdog(prisma);
+    console.warn("[cron] stale-cron watchdog on (checks every minute)");
+  }
+
   if (missingRequired.length > 0 && process.env.NODE_ENV === "production") {
     const msg = `[env] missing required environment variables: ${missingRequired.join(", ")}`;
     console.error(msg);

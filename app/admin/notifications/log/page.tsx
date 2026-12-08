@@ -3,7 +3,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { LogFilters, LogPager } from "@/components/notifications/LogFilters";
 import { LogTable } from "@/components/notifications/LogTable";
-import { adminLogWhere, failureRate, listLog, parseLogFilters, since } from "@/lib/notifications/log";
+import { adminLogWhere, failureRate, listLog, parseLogFilters, retryingWhere, since } from "@/lib/notifications/log";
 
 export const dynamic = "force-dynamic";
 const ACTION = "/admin/notifications/log";
@@ -20,11 +20,13 @@ export default async function AdminNotificationLogPage({ searchParams }: { searc
         select: { id: true }, take: 50,
       })
     : [];
-  const [{ rows, hasMore }, grouped] = await Promise.all([
+  const [{ rows, hasMore }, grouped, retrying] = await Promise.all([
     listLog(adminLogWhere(filters, now, matched.map((b) => b.id)), filters.page, { mask: true, now }),
     prisma.notificationOutbox.groupBy({
       by: ["businessId", "status"], where: { createdAt: { gte: since(filters.days, now) } }, _count: { _all: true },
     }),
+    // Retrying right now: not sent yet after at least one failed attempt (lib/notifications/process.ts backs off and tries again).
+    prisma.notificationOutbox.count({ where: retryingWhere }),
   ]);
 
   const stats = new Map<string, { businessId: string | null; sent: number; failed: number; skipped: number; total: number }>();
@@ -58,6 +60,15 @@ export default async function AdminNotificationLogPage({ searchParams }: { searc
           <p className="text-sm text-[#6b6b80]">Email and WhatsApp messages across all businesses. Recipients are masked; search an exact email or phone to find one.</p>
         </div>
         <Link href="/admin/notifications" className="text-sm text-[#0284c7] hover:underline">Push broadcast →</Link>
+      </div>
+
+      <div
+        data-testid="failed-retrying"
+        className={`rounded-xl border px-4 py-3 ${totals.failed + retrying > 0 ? "border-red-300 bg-red-50 text-red-800" : "border-[#f0ede8] bg-white text-[#0f0f1a]"}`}
+      >
+        <div className="text-xs font-semibold">Failed / retrying</div>
+        <div className="text-xl font-semibold">{totals.failed} failed · {retrying} retrying</div>
+        <div className="text-xs opacity-80">Failed for good in the last {period}; retrying = waiting for another attempt right now.</div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
