@@ -11,6 +11,7 @@ import { enqueueDailySummaries } from "@/lib/notifications/summary";
 import { runWhatsAppHealth } from "@/lib/whatsapp/health";
 import { queueOnboardingReminders } from "@/lib/onboardingReminders";
 import { runVerifyExpiry } from "@/lib/verifyExpiry";
+import { cronCounts, NOTIFICATIONS_JOB, recordCronRun } from "@/lib/cronHeartbeat";
 import { processDueSubscriptions } from "@/lib/subscriptions/service";
 import { processRazorpayDue } from "@/lib/subscriptions/razorpayService";
 
@@ -29,6 +30,7 @@ const step = (name: string, run: () => Promise<number>) =>
 async function GET_handler(req: NextRequest) {
   const gate = cronGate(req);
   if (gate) return gate;
+  const startedAt = new Date();
   const expiredHolds = await step("hold sweep", () => releaseExpiredHolds());
   const expiredOverrides = await step("plan overrides", () => expirePlanOverrides(prisma));
   const subscriptions = await processDueSubscriptions().catch((err) => { logger.error("[Cron] subscriptions failed", { err }); return null; });
@@ -39,7 +41,10 @@ async function GET_handler(req: NextRequest) {
   // Before the onboarding reminders: on a day both are due, the verification reminder goes out (one owner email a day). Production only.
   const verifyExpiry = await runVerifyExpiry(prisma).catch((err) => { logger.error("[Cron] verify expiry failed", { err }); return null; });
   const onboardingReminders = await step("onboarding reminders", async () => (await queueOnboardingReminders(prisma)).queued);
-  return NextResponse.json({ ok: true, expiredHolds, expiredOverrides, subscriptions, razorpay, remindersQueued, summariesQueued, whatsappChecked, verifyExpiry, onboardingReminders, ...(await runOutbox()) });
+  const reply = { ok: true, expiredHolds, expiredOverrides, subscriptions, razorpay, remindersQueued, summariesQueued, whatsappChecked, verifyExpiry, onboardingReminders, ...(await runOutbox()) };
+  // The heartbeat (lib/cronHeartbeat.ts): /api/health, Admin → Overview and the stale-cron watchdog read it. A failure to record never fails the run.
+  await recordCronRun(prisma, NOTIFICATIONS_JOB, startedAt, cronCounts(reply)).catch((err) => logger.error("[Cron] heartbeat not recorded", { err }));
+  return NextResponse.json(reply);
 }
 
 export const GET = safeRoute(GET_handler);

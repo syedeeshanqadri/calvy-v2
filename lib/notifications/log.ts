@@ -247,3 +247,6 @@ export async function resendFailed(id: string, businessId: string | undefined, n
   const after = await prisma.notificationOutbox.findUnique({ where: { id }, select: { status: true } });
   return { ok: true, status: after?.status ?? "PENDING" };
 }
+
+/** Rows the outbox is still retrying right now: pending or in flight after at least one failed attempt (Admin → Delivery log, red count). */
+export const retryingWhere: Prisma.NotificationOutboxWhereInput = { status: { in: ["PENDING", "SENDING"] }, attempts: { gt: 0 } };

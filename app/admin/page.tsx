@@ -2,6 +2,9 @@ import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin/auth";
 import { loadAdminStats } from "@/lib/admin/stats";
 import { formatCurrencyAmount } from "@/lib/currency";
+import { prisma } from "@/lib/prisma";
+import { cronOverview } from "@/lib/cronHeartbeat";
+import { CronPanel } from "@/components/admin/CronPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -32,13 +35,15 @@ function Breakdown({ title, data, filterKey }: { title: string; data: Record<str
 
 export default async function AdminOverviewPage() {
   await requireAdminPage();
-  const s = await loadAdminStats();
+  const [s, cron] = await Promise.all([loadAdminStats(), cronOverview(prisma)]);
   return (
     <div className="min-w-0 space-y-8">
       <div>
         <h1 className="font-syne font-bold text-2xl">Overview</h1>
         <p className="text-sm text-[#6b6b80]">Counts only. No customer details.</p>
       </div>
+
+      <CronPanel status={cron.status} lastSuccessAt={cron.lastSuccessAt} runs={cron.runs} />
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Totals">
         <Tile label="Businesses" value={s.businesses.total} sub={s.businesses.suspended ? `${s.businesses.suspended} suspended` : "none suspended"} />
