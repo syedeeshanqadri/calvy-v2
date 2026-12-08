@@ -1,5 +1,7 @@
 # Notifications scheduler: setup steps (owner)
 
+> **2026-12-08: production cron runs as Coolify scheduled tasks** (`notifications-cron` every 2 minutes, `account-deletions-cron` daily 21:30 UTC) inside the production container, which is the ONE source of cron (docs/server-changes.md). Vercel staging must not run crons: `CRON_ENABLED` unset/false there means every cron route answers 204. The cron-job.org job below (it called Vercel staging) is retired; the rest of this page is the history of that setup.
+
 Do this once chunk 1 (`/api/cron/notifications`) is merged and deployed. Vercel Hobby only allows a daily cron, so cron-job.org triggers the endpoint every 2 minutes.
 
 Since chunk 4 this one endpoint does all scheduled work: it expires unpaid holds, queues booking reminders that are due (one or two per booking, 24h before by default) and opted-in morning summaries (08:00 to 12:00 business time), then sends. The old `/api/cron/reminders` route is gone; if any external job still calls it, point it at `/api/cron/notifications`. `vercel.json` keeps one daily Vercel cron on `/api/cron/notifications` as the backstop. Without the cron-job.org job, reminders go out at most once a day, so a 2h reminder can be missed.
