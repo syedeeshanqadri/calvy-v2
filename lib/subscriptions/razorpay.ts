@@ -46,6 +46,8 @@ export interface RazorpayClient {
   createPlan(i: { period: "monthly" | "yearly"; name: string; amountMinor: number }): Promise<{ id: string }>;
   createSubscription(i: { planId: string; totalCount: number; startAt?: number; addons?: RzpAddon[]; notes: Record<string, string> }): Promise<RzpSubscription>;
   fetchSubscription(id: string): Promise<RzpSubscription>;
+  /** Ids of the payments Razorpay has collected for a subscription (its paid invoices): the reconciliation applies each one idempotently. */
+  listPaidPaymentIds?(subscriptionId: string): Promise<string[]>;
   cancelSubscription(id: string, atCycleEnd: boolean): Promise<void>;
   updateSubscriptionPlan(id: string, planId: string): Promise<void>;
   createPaymentLink(i: { amountMinor: number; description: string; referenceId: string; customer: { name: string; email: string }; notes: Record<string, string>; expireBy?: number }): Promise<RzpPaymentLink>;
@@ -72,6 +74,11 @@ export function makeRazorpayClient(cfg: RazorpayConfig, fetchImpl: typeof fetch 
       ...(i.startAt ? { start_at: i.startAt } : {}), ...(i.addons?.length ? { addons: i.addons } : {}),
     })),
     fetchSubscription: async (id) => asSub(await call("GET", `/subscriptions/${encodeURIComponent(id)}`)),
+    listPaidPaymentIds: async (id) => {
+      const j = await call("GET", `/invoices?subscription_id=${encodeURIComponent(id)}&count=20`);
+      const items: any[] = Array.isArray(j?.items) ? j.items : [];
+      return items.filter((x) => x?.status === "paid" && typeof x.payment_id === "string").map((x) => String(x.payment_id));
+    },
     cancelSubscription: async (id, atCycleEnd) => { await call("POST", `/subscriptions/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: atCycleEnd ? 1 : 0 }); },
     updateSubscriptionPlan: async (id, planId) => { await call("PATCH", `/subscriptions/${encodeURIComponent(id)}`, { plan_id: planId, schedule_change_at: "cycle_end" }); },
     createPaymentLink: async (i) => {

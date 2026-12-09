@@ -380,6 +380,29 @@ async function fetchPayment(keyId: string, keySecret: string, paymentId: string)
   } catch { return null; }
 }
 
+/**
+ * The reconciliation for a pending (or silent) Razorpay subscription: ask Razorpay where it stands and apply the same transitions the webhooks
+ * would, each idempotent. Returns what changed ("none" when nothing is due). Throws when Razorpay cannot be reached.
+ */
+export async function reconcileIntlSubscription(rzpSubscriptionId: string, now = new Date(), deps: { client: RazorpayClient } | null = clientOrNull()): Promise<"corrected" | "none"> {
+  if (!deps) throw new Error("Razorpay is not configured");
+  const c = razorpayConfig();
+  if (!c.ok) throw new Error("Razorpay is not configured");
+  const remote = await deps.client.fetchSubscription(rzpSubscriptionId);
+  let changed = false;
+  const applied = (r: string) => r !== "noop" && r !== "none" && r !== "duplicate" && r !== "pending";
+  if (deps.client.listPaidPaymentIds && (remote.paidCount ?? 0) > 0) {
+    for (const paymentId of await deps.client.listPaidPaymentIds(rzpSubscriptionId)) {
+      const paid = await fetchPayment(c.config.keyId, c.config.keySecret, paymentId);
+      if (paid && applied(await applyIntlPayment({ rzpSubscriptionId }, paid, now))) changed = true;
+    }
+  }
+  if (remote.status === "authenticated" || remote.status === "active") { if (applied(await onIntlAuthenticated(rzpSubscriptionId, now, deps))) changed = true; }
+  else if (remote.status === "halted") { if (applied(await onIntlHalted(rzpSubscriptionId, now))) changed = true; }
+  else if (remote.status === "cancelled" || remote.status === "completed" || remote.status === "expired") { if (applied(await onIntlEnded(rzpSubscriptionId, now))) changed = true; }
+  return changed ? "corrected" : "none";
+}
+
 /** Dispatch one verified webhook event. Always safe to repeat. */
 export async function handleRazorpayEvent(ev: RzpEvent, now = new Date()): Promise<string> {
   switch (ev.kind) {

@@ -29,7 +29,7 @@ describe("pure refund rules", () => {
     expect(feeReversalDue({ ...base, platformFeeMinor: 0, refundedMinor: 1000 })).toBe(0);
   });
   it("a late webhook never moves a refunded payment back", () => {
-    for (const s of ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const) expect(nextPayStatus(s, "FAILED")).toBeNull();
+    for (const s of ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const) expect(nextPayStatus(s, { kind: "FAILED" })).toBeNull();
   });
 });
 
