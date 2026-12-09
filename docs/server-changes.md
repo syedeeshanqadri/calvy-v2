@@ -111,3 +111,13 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 **Open:** Coolify has no email channel configured, so a failed backup does not notify anyone yet (follow-up chosen by the owner). Rs 10 test booking on clinic not made (the owner decides; online payments are on).
 
 **How to undo (roll back to Neon):** pipe the Neon `DATABASE_URL`/`DIRECT_URL` (same values as in `.env.local`) to `PATCH /api/v1/applications/5bw5zvzrptcxlqzc0otlxpe4/envs` through the API on the server, set `PROD_DB_HOSTS` back, restart the app. **Data written after 07:54Z on 2026-12-09 lives only in the Coolify database;** dump `calvy` and restore it into Neon first if it must survive. Delete the backup schedule, the S3 storage and the database resource only with the owner's written OK (the volume holds production data).
+
+## 2026-12-09: backup monitor env on the app (owner-approved)
+
+**Why:** Coolify has no email channel, so a failed daily backup to R2 would notify nobody. The app now checks the bucket itself (lib/backupHeartbeat.ts, docs/selfhost.md section 9.2).
+
+**What (app `5bw5zvzrptcxlqzc0otlxpe4` env only; no container, proxy or database change):** four new runtime env names, values from `~/.config/calvy/r2-backup.env`, sent from the laptop to the Coolify API over ssh without echoing: `R2_BACKUP_ENDPOINT`, `R2_BACKUP_BUCKET`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` (not build variables). The app only lists the bucket (ListObjectsV2); it never reads, writes or deletes a backup. Same R2 key pair Coolify uses for the upload (a separate read-only key would be better; Cloudflare R2 → Manage API tokens).
+
+**Side effect to clean up:** Coolify's bulk env endpoint also created a *preview* copy of each name (4 extra entries, `is_preview=true`). Previews are not used for this app; the API token has no delete permission, so delete them by hand: Coolify → calvy-v2 → Environment Variables → Preview Deployments → the four `R2_BACKUP_*` rows.
+
+**How to undo:** delete the four `R2_BACKUP_*` variables (and their preview copies) in Coolify and restart; the monitor then logs `[backup] backup monitor off` and stops checking.

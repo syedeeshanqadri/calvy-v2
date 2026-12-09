@@ -46,6 +46,11 @@ const optionalVars = {
   RATE_LIMIT_FAIL_CLOSED: optional,
   SENTRY_DSN: optional,
   NEXT_PUBLIC_SENTRY_DSN: optional,
+  R2_BACKUP_ENDPOINT: optional,
+  R2_BACKUP_BUCKET: optional,
+  R2_BACKUP_ACCESS_KEY_ID: optional,
+  R2_BACKUP_SECRET_ACCESS_KEY: optional,
+  R2_BACKUP_PREFIX: optional,
 };
 
 export const envSchema = z.object({ ...requiredInProduction, ...optionalVars });
