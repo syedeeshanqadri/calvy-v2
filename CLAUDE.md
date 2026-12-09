@@ -20,7 +20,7 @@ Env vars are in `.env.local` (see README "Environment Variables"). Tests only co
 
 ## Architecture
 
-Next.js 16 App Router (React 19), TypeScript, Prisma 5 on PostgreSQL (Neon), NextAuth v4 (JWT + credentials), Tailwind, Resend email, Vercel Blob uploads, Web Push. Production runs on Coolify (calvy.io); Vercel (calvy-v2.vercel.app) is staging on the same database. Cron runs ONLY on production, as Coolify scheduled tasks (`notifications-cron` every 2 min, `account-deletions-cron` daily; docs/server-changes.md 2026-12-08); on Vercel `CRON_ENABLED` must stay unset/false so every cron route answers 204.
+Next.js 16 App Router (React 19), TypeScript, Prisma 5 on PostgreSQL (production: Coolify Postgres 18 on the VPS; staging/dev: Neon), NextAuth v4 (JWT + credentials), Tailwind, Resend email, Vercel Blob uploads, Web Push. Production runs on Coolify (calvy.io); Vercel (calvy-v2.vercel.app) is staging on its own database (the old Neon DB, also used by `.env.local`); production has had its own database since 2026-12-09, so `npm run db:*` scripts only ever touch staging/dev. Cron runs ONLY on production, as Coolify scheduled tasks (`notifications-cron` every 2 min, `account-deletions-cron` daily; docs/server-changes.md 2026-12-08); on Vercel `CRON_ENABLED` must stay unset/false so every cron route answers 204.
 
 ### Multi-tenancy via subdomains
 [proxy.ts](proxy.ts) (formerly middleware.ts) rewrites `{slug}.calvy.io/<path>` to `/{slug}/<path>` internally (never for `/api/*`), so tenant public sites live in `app/[slug]/` (incl. `book-now`). `/dashboard`, `/admin`, `/crm` are wrapped in NextAuth `withAuth`; logged-in users hitting `/login`/`/signup` are redirected to `/dashboard`. Root domain comes from `NEXT_PUBLIC_ROOT_DOMAIN`. Every tenant-scoped query must be filtered by the session user's `businessId`.
@@ -59,7 +59,7 @@ Lean mode: one session, sequential work, small outputs.
 - **After each change run only:** `npm run lint`, `npx tsc --noEmit` and `npm test` (unit tests). Pipe each through `tail` and show only the last ~20 lines. **No Playwright and no screenshots per chunk.** Report results honestly; if a check cannot run, say so.
 - **Once at the end of each step, when the owner asks:** run the Playwright smoke test, the full `npm run build`, and the `security-auditor` review (the one time a subagent is used, and only on request).
 - **Do not start the dev server unless the owner asks. Never poll, sleep or wait on long commands;** run them once, in the background if they are long, and report back.
-- **Migrations are additive only (expand → migrate → contract).** The production image applies them at start-up (`scripts/docker-entrypoint.sh`, see docs/selfhost.md) while the old container and Vercel staging still run the old code on the same database. No drops, renames or new NOT NULL-without-default in the same release as the code change; remove old columns/tables in a later release.
+- **Migrations are additive only (expand → migrate → contract).** The production image applies them at start-up (`scripts/docker-entrypoint.sh`, see docs/selfhost.md) while the old container still runs the old code on the same database. Staging (Neon) is migrated separately with `npm run db:migrate`. No drops, renames or new NOT NULL-without-default in the same release as the code change; remove old columns/tables in a later release.
 - **Never run a build or any command that pushes the schema (`prisma db push`)** against a database that is not confirmed to be the dev database. Database changes use migrations only (`prisma migrate dev`).
 - **Reports: 15 lines maximum:** items done, files changed, test result, click-test steps.
 - **Commit locally with clear messages.** Shipping: the owner click-tests, then says **"ship it"** (or runs `/ship`, see `.claude/commands/ship.md`). **Never ship (push, open or merge a PR) without the owner's "ship it".** Never push to `main` directly and never force-push; merges go through a PR as a merge commit, never squash. Push permissions for this flow live in the gitignored `.claude/settings.local.json`.
@@ -75,4 +75,6 @@ Lean mode: one session, sequential work, small outputs.
 - Container name starts with: 5bw5zvzrptcxlqzc0otlxpe4
 - Repo/branch: syedeeshanqadri/calvy-v2@main
 - This folder may manage ONLY this app (see ~/.claude/CLAUDE.md).
-- Shared DB note: this app and calvy-v2.vercel.app (staging) use the same database.
+- Production DB: Coolify PostgreSQL 18 resource `calvy-prod-db` (uuid vbidish4adzmbsagvomrnio5) on the same server, internal network only (no public port); the app's DATABASE_URL and DIRECT_URL both point at it. Reach it from the laptop only through an SSH tunnel (docs/selfhost.md section 9).
+- Backups: Coolify scheduled backup daily 02:00 UTC to Cloudflare R2 bucket `calvy-db-backups`, kept 14 days; restore runbook in docs/selfhost.md 9.3, monthly test restore in docs/PLAN.md.
+- Staging/dev DB: the old Neon database (calvy-v2.vercel.app and `.env.local`). It no longer receives production data or cron runs.

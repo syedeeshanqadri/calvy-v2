@@ -10,8 +10,19 @@ set -u
 if [ "${SKIP_MIGRATIONS:-}" = "1" ]; then
   echo "migrations: skipped (SKIP_MIGRATIONS=1)"
 else
-  out=$(node node_modules/prisma/build/index.js migrate deploy 2>&1)
-  status=$?
+  # After a server reboot the database container may still be starting. Retry ONLY "cannot reach the database" errors
+  # (P1001 can't reach, P1002 timed out, P1017 server closed the connection) for up to MIGRATE_RETRY_SECONDS (default 60);
+  # any other failure (a broken migration) fails at once, because retrying it changes nothing.
+  deadline=$(( $(date +%s) + ${MIGRATE_RETRY_SECONDS:-60} ))
+  while :; do
+    out=$(node node_modules/prisma/build/index.js migrate deploy 2>&1)
+    status=$?
+    [ "$status" -eq 0 ] && break
+    printf '%s\n' "$out" | grep -q -E 'P1001|P1002|P1017' || break
+    [ "$(date +%s)" -ge "$deadline" ] && break
+    echo "migrations: database not reachable yet, retrying in 5s"
+    sleep 5
+  done
   if [ "$status" -ne 0 ]; then
     echo "$out"
     echo "migrations: FAILED (prisma migrate deploy exit $status). Not starting the server." >&2
