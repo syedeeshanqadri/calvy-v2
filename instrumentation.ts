@@ -44,6 +44,19 @@ export async function register() {
     console.warn("[cron] stale-cron watchdog on (checks every minute)");
   }
 
+  // Database backup monitor (lib/backupHeartbeat.ts): same places as the watchdog, and only when the R2_BACKUP_* names are set.
+  const { backupConfig, startBackupMonitor } = await import("@/lib/backupHeartbeat");
+  if (watchdogEnabled()) {
+    const cfg = backupConfig();
+    if (cfg) {
+      const { prisma } = await import("@/lib/prisma");
+      startBackupMonitor(prisma, cfg);
+      console.warn("[backup] backup monitor on (checks the R2 bucket hourly, alerts when the newest backup is over 26 h old)");
+    } else {
+      console.warn("[backup] backup monitor off: R2_BACKUP_* not set");
+    }
+  }
+
   if (missingRequired.length > 0 && process.env.NODE_ENV === "production") {
     const msg = `[env] missing required environment variables: ${missingRequired.join(", ")}`;
     console.error(msg);
