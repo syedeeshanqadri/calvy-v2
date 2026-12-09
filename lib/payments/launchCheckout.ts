@@ -33,8 +33,19 @@ export async function launchCheckout(c: CheckoutInfo): Promise<void> {
     window.location.assign(c.sessionId);
     return;
   }
+  // Cashfree: the checkout only runs on the platform address (a whitelisted domain), never on a tenant subdomain. The booking page navigates
+  // to https://calvy.io/pay/<order>, which opens the SDK with launchCashfreeSdk and returns to /booking/return.
+  if (c.payUrl) {
+    window.location.assign(c.payUrl);
+    return;
+  }
+  await launchCashfreeSdk(c.sessionId, c.env);
+}
+
+/** Opens Cashfree's hosted checkout from THIS page: only the platform's /pay page calls it. */
+export async function launchCashfreeSdk(sessionId: string, env: "sandbox" | "production"): Promise<void> {
   await loadPaymentScript(CASHFREE_SDK, "Cashfree");
   const factory = (window as unknown as { Cashfree?: CashfreeFactory }).Cashfree;
   if (!factory) throw notStarted("Cashfree", CASHFREE_SDK);
-  await factory({ mode: c.env }).checkout({ paymentSessionId: c.sessionId, redirectTarget: "_self" });
+  await factory({ mode: env }).checkout({ paymentSessionId: sessionId, redirectTarget: "_self" });
 }
