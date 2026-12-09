@@ -105,8 +105,8 @@ export function verifyCheckoutSignature(paymentId: string, subscriptionId: strin
 }
 
 // ── Webhook events ──
-export type RzpEventKind = "AUTHENTICATED" | "ACTIVATED" | "CHARGED" | "PENDING" | "HALTED" | "CANCELLED" | "COMPLETED" | "LINK_PAID" | "OTHER";
-export interface RzpPayment { id: string; amountMinor: number; currency: string; status: string; method: string | null }
+export type RzpEventKind = "AUTHENTICATED" | "ACTIVATED" | "CHARGED" | "PENDING" | "HALTED" | "CANCELLED" | "COMPLETED" | "LINK_PAID" | "REFUND" | "OTHER";
+export interface RzpPayment { id: string; amountMinor: number; currency: string; status: string; method: string | null; /** What Razorpay says has been refunded on this payment so far (absolute), when the payload carries it. */ amountRefundedMinor?: number | null }
 export interface RzpEvent {
   event: string;
   kind: RzpEventKind;
@@ -119,6 +119,8 @@ export interface RzpEvent {
 const KIND: Record<string, RzpEventKind> = {
   "subscription.authenticated": "AUTHENTICATED", "subscription.activated": "ACTIVATED", "subscription.charged": "CHARGED", "subscription.pending": "PENDING",
   "subscription.halted": "HALTED", "subscription.cancelled": "CANCELLED", "subscription.completed": "COMPLETED", "payment_link.paid": "LINK_PAID",
+  // Only a PROCESSED refund is money back; refund.created / refund.failed are not acted on.
+  "refund.processed": "REFUND",
 };
 
 /** Normalise a verified webhook body. Returns null when it is not JSON of the expected shape. */
@@ -129,6 +131,18 @@ export function parseRazorpayEvent(rawBody: string): RzpEvent | null {
   const p = j.payload?.payment?.entity;
   const sub = j.payload?.subscription?.entity;
   const link = j.payload?.payment_link?.entity;
+  const refund = j.payload?.refund?.entity;
+  // refund.processed names the payment in refund.payment_id; the payment entity (when sent) carries the absolute amount_refunded.
+  if (j.event === "refund.processed") {
+    const paymentId = typeof refund?.payment_id === "string" ? refund.payment_id : typeof p?.id === "string" ? p.id : null;
+    return {
+      event: j.event, kind: paymentId ? "REFUND" : "OTHER", subscriptionId: null, link: null,
+      payment: paymentId ? {
+        id: paymentId, amountMinor: typeof p?.amount === "number" ? p.amount : 0, currency: String(p?.currency ?? refund?.currency ?? "").toUpperCase(), status: String(p?.status ?? ""), method: p?.method ?? null,
+        amountRefundedMinor: typeof p?.amount_refunded === "number" ? p.amount_refunded : null,
+      } : null,
+    };
+  }
   return {
     event: j.event,
     kind: KIND[j.event] ?? "OTHER",

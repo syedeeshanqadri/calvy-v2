@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { parseSubsWebhook, webhookSecrets } from "@/lib/subscriptions/cashfree";
+import { addInvoiceRefund } from "@/lib/payments/refunds";
 import { onAuthFailed, onAuthorised, onChargeFailed, onChargeSucceeded, onMandateEnded } from "@/lib/subscriptions/service";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,13 @@ async function POST_handler(req: NextRequest) {
       if (result === "noop") { const a = await onAuthorised(event.subscriptionId, { method: event.method }); if (a !== "noop") result = a; }
       break;
     case "PAYMENT_FAILED": result = await onChargeFailed(event.subscriptionId); break;
+    case "REFUND": {
+      // The refund id is part of the event id, so a redelivery stops at the WebhookEvent row above; the amount is added once.
+      const r = await addInvoiceRefund(prisma, event.paymentId!, event.amountMinor!, "webhook:SUBSCRIPTION_REFUND_STATUS");
+      result = r.result;
+      if (r.result === "unknown_invoice") logger.warn("[Subscriptions] refund for a payment with no invoice (reconcile by hand)", { paymentId: event.paymentId, amountMinor: event.amountMinor });
+      break;
+    }
     case "ENDED": await onMandateEnded(event.subscriptionId); result = "ended"; break;
     default: logger.info("[Subscriptions] webhook ignored", { kind: event.kind, status: event.status });
   }

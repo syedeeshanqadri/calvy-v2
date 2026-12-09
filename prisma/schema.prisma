@@ -760,6 +760,8 @@ enum PayStatus {
   FAILED
   EXPIRED
   REFUNDED
+  /// Some of the amount was refunded at the gateway (Payment.refundedMinor < amountMinor).
+  PARTIALLY_REFUNDED
 }
 
 enum FeeEntryKind {
@@ -1254,6 +1256,9 @@ model SubscriptionInvoice {
   gstMinor           Int
   gstRate            Float
   paymentMethodLabel String?
+  /// Refunded at the gateway (Cashfree or Razorpay dashboard), in the same currency; set by the refund webhooks and the reconciliation. The plan itself is not changed by a refund.
+  refundedMinor      Int          @default(0)
+  refundedAt         DateTime?    @db.Timestamptz(3)
   issuedAt           DateTime     @default(now())
   business           Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
   subscription       Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)

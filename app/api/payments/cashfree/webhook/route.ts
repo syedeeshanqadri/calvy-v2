@@ -1,11 +1,13 @@
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
-import { parseCashfreeWebhook } from "@/lib/payments/cashfree";
+import { parseCashfreeWebhook, parseCashfreeRefundWebhook } from "@/lib/payments/cashfree";
 import { applyPaymentEvent } from "@/lib/payments/events";
 import { prismaPaymentEventStore } from "@/lib/payments/db";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { settlePaidPayment } from "@/lib/onlinePayment";
+import { getPaymentProvider } from "@/lib/payments";
+import { syncGatewayRefunds } from "@/lib/payments/refunds";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,22 @@ async function POST_handler(req: NextRequest) {
   if (!secret) return NextResponse.json({ error: "Payments are not configured" }, { status: 503 });
 
   const rawBody = await req.text();
+  // Refund events first: they carry no payment, so the payment parser would not read them.
+  const refund = parseCashfreeRefundWebhook(rawBody, req.headers, secret);
+  if (refund) {
+    if (!refund.providerOrderId) return NextResponse.json({ received: true, result: "no_order" });
+    const payment = await prisma.payment.findFirst({ where: { provider: "CASHFREE", providerOrderId: refund.providerOrderId, gatewayId: null }, select: { id: true, providerOrderId: true, gatewayRef: true } });
+    if (!payment) {
+      logger.warn("[Cashfree] refund webhook for an unknown order", { orderId: refund.providerOrderId });
+      return NextResponse.json({ received: true, result: "unknown_order" });
+    }
+    // The total is read back from Cashfree (absolute, idempotent); if that call fails, answer 500 so Cashfree retries.
+    const provider = getPaymentProvider();
+    if (!provider) return NextResponse.json({ error: "Payments are not configured" }, { status: 503 });
+    const out = await syncGatewayRefunds(prisma, payment, provider, `webhook:${refund.type}`);
+    return NextResponse.json({ received: true, result: out.result });
+  }
+
   const event = parseCashfreeWebhook(rawBody, req.headers, secret);
   if (!event) return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
 

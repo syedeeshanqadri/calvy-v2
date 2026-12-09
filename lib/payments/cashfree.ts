@@ -54,20 +54,40 @@ const EVENT_KIND: Record<string, PaymentEventKind> = {
 /** Verify and normalise a Cashfree payment webhook; null when the signature does not match. */
 export const CASHFREE_TOLERANCE_MS = 10 * 60_000;
 
-export function parseCashfreeWebhook(rawBody: string, headers: Headers, secretKey: string, nowMs: number = Date.now()): PaymentEvent | null {
+/** The signature check shared by payment and refund webhooks: present, fresh (the timestamp is signed, so a captured request cannot be replayed later) and correct. */
+export function cashfreeSignatureOk(rawBody: string, headers: Headers, secretKey: string, nowMs: number = Date.now()): boolean {
   const signature = headers.get("x-webhook-signature");
   const timestamp = headers.get("x-webhook-timestamp");
-  if (!signature || !timestamp) return null;
-  // Freshness: the timestamp is part of the signed text, so a captured request cannot be replayed later. Cashfree
-  // sends epoch milliseconds (seconds are accepted too).
+  if (!signature || !timestamp) return false;
+  // Cashfree sends epoch milliseconds (seconds are accepted too).
   const tsNum = Number(timestamp);
-  if (!Number.isFinite(tsNum)) return null;
+  if (!Number.isFinite(tsNum)) return false;
   const tsMs = tsNum < 1e12 ? tsNum * 1000 : tsNum;
-  if (Math.abs(nowMs - tsMs) > CASHFREE_TOLERANCE_MS) return null;
+  if (Math.abs(nowMs - tsMs) > CASHFREE_TOLERANCE_MS) return false;
   const expected = Buffer.from(cashfreeSignature(timestamp, rawBody, secretKey));
   const given = Buffer.from(signature);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
 
+/** A verified Cashfree refund webhook (REFUND_STATUS_WEBHOOK, or AUTO_REFUND_STATUS_WEBHOOK for a refund Cashfree made itself). Only the order id is used: the total refunded is read back from Cashfree, never added up from events. */
+export interface CashfreeRefundEvent { type: string; providerOrderId: string; refundId: string | null; status: string | null }
+
+/**
+ * Verify and read a refund webhook. Null when the signature is wrong, or the event is not a refund event (the payment parser handles those).
+ * `providerOrderId` is "" when a verified refund event carries no order id (nothing to apply).
+ */
+export function parseCashfreeRefundWebhook(rawBody: string, headers: Headers, secretKey: string, nowMs: number = Date.now()): CashfreeRefundEvent | null {
+  let body: { type?: string; data?: { refund?: Record<string, unknown>; auto_refund?: Record<string, unknown> } };
+  try { body = JSON.parse(rawBody); } catch { return null; }
+  if (body.type !== "REFUND_STATUS_WEBHOOK" && body.type !== "AUTO_REFUND_STATUS_WEBHOOK") return null;
+  if (!cashfreeSignatureOk(rawBody, headers, secretKey, nowMs)) return null;
+  const r = (body.data?.refund ?? body.data?.auto_refund ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : null);
+  return { type: body.type, providerOrderId: str(r.order_id) ?? "", refundId: str(r.refund_id) ?? str(r.cf_refund_id), status: str(r.refund_status)?.toUpperCase() ?? null };
+}
+
+export function parseCashfreeWebhook(rawBody: string, headers: Headers, secretKey: string, nowMs: number = Date.now()): PaymentEvent | null {
+  if (!cashfreeSignatureOk(rawBody, headers, secretKey, nowMs)) return null;
   let body: {
     type?: string;
     data?: {
@@ -143,6 +163,12 @@ export function createCashfreeProvider(config: CashfreeConfig, fetchImpl: typeof
         { refund_amount: toGatewayAmount(input.amountMinor), refund_id: input.refundId, ...(input.note ? { refund_note: input.note.slice(0, 100) } : {}) },
       );
       return { refundRef: String(r.cf_refund_id ?? r.refund_id) };
+    },
+
+    async listRefunds(providerOrderId) {
+      const r = await call<Array<{ refund_id?: string; cf_refund_id?: string | number; refund_amount?: number; refund_status?: string }>>("GET", `/orders/${encodeURIComponent(providerOrderId)}/refunds`);
+      if (!Array.isArray(r)) throw new PaymentProviderError("Cashfree refund list was not a list");
+      return r.map((x) => ({ refundId: String(x.refund_id ?? x.cf_refund_id ?? ""), amountMinor: Math.round((typeof x.refund_amount === "number" ? x.refund_amount : 0) * 100), status: String(x.refund_status ?? "").toUpperCase() }));
     },
 
     verifyWebhook(rawBody, headers) {
