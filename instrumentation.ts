@@ -20,6 +20,15 @@ export async function register() {
   const { isPlanEnforcementOn } = await import("@/lib/flags");
   console.warn(`[plans] PLAN_ENFORCEMENT is ${isPlanEnforcementOn() ? "ON: plan limits and feature gates apply" : "OFF: every business has every feature and no limits"}`);
 
+  // Payment configuration (lib/payments/envGuard.ts): strict CASHFREE_ENV, keys that match the mode, and live keys only on https://calvy.io.
+  // A bad configuration stops the server here, with the reason, instead of quietly running in the wrong mode.
+  const { paymentEnvError } = await import("@/lib/payments/envGuard");
+  const paymentError = paymentEnvError();
+  if (paymentError) {
+    console.error(paymentError);
+    throw new Error(paymentError);
+  }
+
   const { checkEnv, disabledServices, missingStorageEnv, emailSenderWarning } = await import("@/lib/env");
   const { missingRequired } = checkEnv();
 
