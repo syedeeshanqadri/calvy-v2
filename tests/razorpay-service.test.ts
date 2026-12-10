@@ -75,7 +75,7 @@ vi.mock("@/lib/coupons/service", () => {
   };
 });
 
-import { applyIntlPayment, handleRazorpayEvent, onIntlAuthenticated, onIntlEnded, onIntlHalted, onIntlLinkPaid, processRazorpayDue, startCardUpdate, startIntlCheckout } from "@/lib/subscriptions/razorpayService";
+import { reconcileIntlSubscription, applyIntlPayment, handleRazorpayEvent, onIntlAuthenticated, onIntlEnded, onIntlHalted, onIntlLinkPaid, processRazorpayDue, startCardUpdate, startIntlCheckout } from "@/lib/subscriptions/razorpayService";
 import { RazorpayApiError, type RazorpayClient } from "@/lib/subscriptions/razorpay";
 import { POST as webhook } from "@/app/api/billing/razorpay/webhook/route";
 import { createHmac } from "node:crypto";
@@ -620,5 +620,35 @@ describe("wiring (source checks)", () => {
     const ui = read("app/dashboard/billing/BillingClient.tsx");
     expect(ui).toContain("Update card");
     expect(ui).toContain("{!intl && <fieldset");
+  });
+});
+
+describe("reconciliation of a Razorpay subscription (webhooks missed)", () => {
+  const remote = (status: string, paidCount = 1) => ({ id: "sub_rzp1", status, planId: "plan_1", startAt: null, currentEnd: null, paidCount, shortUrl: null, notes: {} });
+  const stubPayment = (p: any) => vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ id: p.id, amount: p.amountMinor, currency: "USD", status: "captured", method: "card", amount_refunded: 0 }) })));
+  it("charged: a paid invoice Razorpay has and we do not is applied once (first payment, then a renewal), and a repeat changes nothing", async () => {
+    const s = await sub({ rzpSubscriptionId: "sub_rzp1" });
+    const f = fakeClient({ fetchSubscription: (async () => remote("active")) as any, listPaidPaymentIds: (async () => ["pay_1"]) as any });
+    stubPayment({ id: "pay_1", amountMinor: 600 });
+    expect(await reconcileIntlSubscription("sub_rzp1", T0, f.deps)).toBe("corrected");
+    expect(s.state).toBe("ACTIVE");
+    expect(mem.invoices).toHaveLength(1);
+    expect(await reconcileIntlSubscription("sub_rzp1", T0, f.deps)).toBe("none");
+    expect(mem.invoices).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+  it("halted: past due with the grace; cancelled: ended", async () => {
+    const a = await sub({ rzpSubscriptionId: "sub_rzp1", state: "ACTIVE", currentPeriodEnd: new Date(T0.getTime() + DAY) });
+    const halted = fakeClient({ fetchSubscription: (async () => remote("halted", 0)) as any });
+    expect(await reconcileIntlSubscription("sub_rzp1", T0, halted.deps)).toBe("corrected");
+    expect(a.state).toBe("PAST_DUE");
+    const cancelled = fakeClient({ fetchSubscription: (async () => remote("cancelled", 0)) as any });
+    expect(await reconcileIntlSubscription("sub_rzp1", T0, cancelled.deps)).toBe("corrected");
+    expect(a.state).toBe("ENDED");
+  });
+  it("an unreachable Razorpay throws (counted as an error, retried next run)", async () => {
+    await sub({ rzpSubscriptionId: "sub_rzp1" });
+    const f = fakeClient({ fetchSubscription: (async () => { throw new Error("down"); }) as any });
+    await expect(reconcileIntlSubscription("sub_rzp1", T0, f.deps)).rejects.toThrow("down");
   });
 });

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // An in-memory stand-in for the few Prisma calls the subscription service makes, so the state machine, idempotency, invoicing and
 // plan-override precedence are tested end to end (the database itself is not involved).
 const mem = vi.hoisted(() => {
-  const s = { subs: [] as any[], invoices: [] as any[], counters: {} as Record<string, number>, business: {} as Record<string, any>, notices: [] as any[], cancelled: [] as string[], charges: [] as any[], seq: 0 };
+  const s = { subs: [] as any[], invoices: [] as any[], counters: {} as Record<string, number>, business: {} as Record<string, any>, notices: [] as any[], cancelled: [] as string[], charges: [] as any[], events: new Set<string>(), seq: 0 };
   return s;
 });
 const subWhere = (r: any, w: any = {}) => Object.entries(w).every(([k, v]: [string, any]) => {
@@ -34,6 +34,13 @@ Object.assign(fake, {
     findUnique: async ({ where }: any) => mem.business[where.id] ?? null,
     update: async ({ where, data }: any) => Object.assign(mem.business[where.id], data),
   },
+  webhookEvent: {
+    create: async ({ data }: any) => {
+      if (mem.events.has(`${data.provider}:${data.eventId}`)) throw Object.assign(Object.create((await import("@prisma/client")).Prisma.PrismaClientKnownRequestError.prototype), { code: "P2002" });
+      mem.events.add(`${data.provider}:${data.eventId}`); return data;
+    },
+    deleteMany: async ({ where }: any) => { mem.events.delete(`${where.provider}:${where.eventId}`); return { count: 1 }; },
+  },
   coupon: { findUnique: async ({ where }: any) => (where.id === "c1" ? { code: "WELCOME50" } : null) },
   $executeRaw: async () => 0,
 });
@@ -41,10 +48,10 @@ fake.$transaction = async (fn: any) => fn(fake);
 vi.mock("@/lib/prisma", () => ({ prisma: fake }));
 vi.mock("@/lib/notifications/enqueue", () => ({ notify: async (...items: any[]) => { mem.notices.push(...items.filter(Boolean)); } }));
 vi.mock("@/lib/notifications/business", () => ({ alertRecipient: async () => "owner@x.com" }));
-const client = { createSubscription: vi.fn(), getSubscription: vi.fn(), charge: vi.fn(async (i: any) => { mem.charges.push(i); return { paymentId: i.paymentId, status: "INITIALIZED" }; }), cancel: vi.fn(async (id: string) => { mem.cancelled.push(id); }) };
+const client = { createSubscription: vi.fn(), getSubscription: vi.fn(), getPayment: vi.fn(), charge: vi.fn(async (i: any) => { mem.charges.push(i); return { paymentId: i.paymentId, status: "INITIALIZED" }; }), cancel: vi.fn(async (id: string) => { mem.cancelled.push(id); }) };
 vi.mock("@/lib/subscriptions/cashfree", async (orig) => ({ ...(await orig<typeof import("@/lib/subscriptions/cashfree")>()), getSubsClient: () => client }));
 
-import { applySubscriptionState, onAuthorised, onChargeFailed, onChargeSucceeded, onMandateEnded, processDueSubscriptions, scheduleChange, startCheckout } from "@/lib/subscriptions/service";
+import { reconcileCharge, reconcileMandate, applySubscriptionState, onAuthorised, onChargeFailed, onChargeSucceeded, onMandateEnded, processDueSubscriptions, scheduleChange, startCheckout } from "@/lib/subscriptions/service";
 
 const T0 = new Date("2026-11-17T06:00:00Z");
 const DAY = 86_400_000;
@@ -52,7 +59,7 @@ const sub = (over: any = {}) => fake.subscription.create({ data: { businessId: "
 const biz = () => mem.business.b1;
 
 beforeEach(() => {
-  mem.subs = []; mem.invoices = []; mem.counters = {}; mem.notices = []; mem.cancelled = []; mem.charges = []; mem.seq = 0;
+  mem.subs = []; mem.invoices = []; mem.counters = {}; mem.notices = []; mem.cancelled = []; mem.charges = []; mem.events = new Set(); mem.seq = 0;
   mem.business = { b1: { id: "b1", name: "Glow", plan: "free", planStatus: "free", currency: "INR", phone: "9999999999", email: "o@x.com", owner: { name: "Asha", email: "o@x.com" }, planOverridePlan: null, planOverrideUntil: null } };
   client.cancel.mockClear(); client.charge.mockClear();
   delete process.env.CALVY_GSTIN;
@@ -335,5 +342,63 @@ describe("Business.plan: subscription is the source of truth, the admin override
     await onMandateEnded(s.cashfreeSubscriptionId, new Date(T0.getTime() + 5 * DAY));
     expect(s.state).toBe("ENDED");
     expect(biz().plan).toBe("professional");
+  });
+});
+
+describe("reconciliation of renewals and mandates (webhooks missed)", () => {
+  async function raised() {
+    const s = await sub();
+    await onAuthorised(s.cashfreeSubscriptionId, { now: T0 });
+    await processDueSubscriptions(new Date(s.nextChargeAt.getTime() - 3_600_000), client as never);
+    return s;
+  }
+  const pay = (s: any, status: string, amountMinor = 34900) => client.getPayment.mockResolvedValueOnce({ paymentId: s.chargePaymentId, status, amountMinor, method: "upi" });
+  it("a raised charge that succeeded at Cashfree: period extended, invoiced once; a second run (or the late webhook) changes nothing", async () => {
+    const s = await raised();
+    const id = s.chargePaymentId, end0 = s.currentPeriodEnd, at = new Date(end0.getTime() + 60_000);
+    pay(s, "SUCCESS");
+    expect(await reconcileCharge(s.cashfreeSubscriptionId, client as never, at)).toBe("corrected");
+    expect(s.currentPeriodStart).toEqual(end0);
+    expect(mem.invoices).toHaveLength(2);
+    s.chargePaymentId = id; // even if it were still set, the claimed event id stops a repeat
+    client.getPayment.mockResolvedValueOnce({ paymentId: id, status: "SUCCESS", amountMinor: 34900, method: "upi" });
+    expect(await reconcileCharge(s.cashfreeSubscriptionId, client as never, at)).toBe("none");
+    expect(await onChargeSucceeded(s.cashfreeSubscriptionId, { paymentId: id, amountMinor: 34900 })).toBe("noop");
+    expect(mem.invoices).toHaveLength(2);
+  });
+  it("a raised charge that failed: dunning starts (past due), once", async () => {
+    const s = await raised();
+    pay(s, "FAILED");
+    expect(await reconcileCharge(s.cashfreeSubscriptionId, client as never, new Date(s.nextChargeAt.getTime()))).toBe("corrected");
+    expect(s.state).toBe("PAST_DUE");
+    expect(s.failedCount).toBe(1);
+    expect(s.chargePaymentId).toBeNull();
+    expect(await reconcileCharge(s.cashfreeSubscriptionId, client as never)).toBe("none");
+    expect(s.failedCount).toBe(1);
+  });
+  it("still in flight (a UPI debit raised a day ahead): nothing applied, nothing claimed", async () => {
+    const s = await raised();
+    pay(s, "INITIALIZED");
+    expect(await reconcileCharge(s.cashfreeSubscriptionId, client as never)).toBe("none");
+    expect(mem.events.size).toBe(0);
+    expect(s.state).toBe("ACTIVE");
+  });
+  it("a Cashfree outage throws and claims nothing, so the next run tries again", async () => {
+    const s = await raised();
+    client.getPayment.mockRejectedValueOnce(new Error("cashfree down"));
+    await expect(reconcileCharge(s.cashfreeSubscriptionId, client as never)).rejects.toThrow("down");
+    expect(mem.events.size).toBe(0);
+  });
+  it("a mandate cancelled at Cashfree is ended like the Status Changed webhook; an active one is left alone", async () => {
+    const s = await sub(); await onAuthorised(s.cashfreeSubscriptionId, { now: T0 });
+    client.getSubscription.mockResolvedValueOnce({ subscriptionId: s.cashfreeSubscriptionId, status: "ACTIVE" });
+    expect(await reconcileMandate(s.cashfreeSubscriptionId, client as never)).toBe("none");
+    expect(s.state).toBe("ACTIVE");
+    client.getSubscription.mockResolvedValueOnce({ subscriptionId: s.cashfreeSubscriptionId, status: "CUSTOMER_CANCELLED" });
+    expect(await reconcileMandate(s.cashfreeSubscriptionId, client as never, new Date(T0.getTime() + 5 * DAY))).toBe("corrected");
+    expect(s.state).toBe("ENDED");
+    expect(biz().plan).toBe("professional");
+    client.getSubscription.mockResolvedValueOnce({ subscriptionId: s.cashfreeSubscriptionId, status: "CUSTOMER_CANCELLED" });
+    expect(await reconcileMandate(s.cashfreeSubscriptionId, client as never)).toBe("none");
   });
 });

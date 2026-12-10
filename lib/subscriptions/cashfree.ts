@@ -63,7 +63,7 @@ export function subsSignature(timestamp: string, rawBody: string, secret: string
   return createHmac("sha256", secret).update(timestamp + rawBody).digest("base64");
 }
 
-const ENDED_STATUSES = new Set(["CUSTOMER_CANCELLED", "CANCELLED", "EXPIRED", "LINK_EXPIRED", "COMPLETED"]);
+export const ENDED_STATUSES = new Set(["CUSTOMER_CANCELLED", "CANCELLED", "EXPIRED", "LINK_EXPIRED", "COMPLETED"]);
 
 /**
  * Verify (against every candidate secret: the client secret, and a separate webhook secret if the account has one) and normalise a
@@ -123,7 +123,12 @@ export function parseSubsWebhook(rawBody: string, headers: Headers, secrets: str
   return { eventId: `${type}:${paymentId ?? subscriptionId}:${status ?? ""}`, kind, subscriptionId: subscriptionId ?? "", paymentId, amountMinor, method, status };
 }
 
+/** One subscription payment as Cashfree reports it. `status` is Cashfree's own word (SUCCESS, FAILED, CANCELLED, or still in flight). */
+export interface FetchedSubsPayment { paymentId: string; status: string; amountMinor: number | null; method: string | null }
+
 export interface SubsClient {
+  /** Where one raised charge stands (GET /subscriptions/{id}/payments/{payment_id}). Optional so test doubles need not implement it. */
+  getPayment?(subscriptionId: string, paymentId: string): Promise<FetchedSubsPayment>;
   createSubscription(i: CreateSubscriptionInput): Promise<CreatedSubscription>;
   getSubscription(subscriptionId: string): Promise<FetchedSubscription>;
   /** Raise a charge on the mandate. `scheduleDate` is the debit date (UPI and card need it; only the date is used). */
@@ -175,6 +180,11 @@ export function createSubsClient(config: SubsConfig, fetchImpl: typeof fetch = f
         authorizationAmountMinor: toMinor(r.authorisation_details?.authorization_amount),
         nextScheduleDate: r.next_schedule_date ?? null,
       };
+    },
+
+    async getPayment(subscriptionId, paymentId) {
+      const r = await call<{ payment_id?: string; payment_status?: string; payment_amount?: number; payment_method?: string; authorization_details?: { payment_method?: string } }>("GET", `/subscriptions/${encodeURIComponent(subscriptionId)}/payments/${encodeURIComponent(paymentId)}`);
+      return { paymentId: r.payment_id ?? paymentId, status: String(r.payment_status ?? "UNKNOWN").toUpperCase(), amountMinor: toMinor(r.payment_amount), method: r.payment_method ?? r.authorization_details?.payment_method ?? null };
     },
 
     async charge(i) {
