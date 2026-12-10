@@ -15,6 +15,7 @@ import {
   addInterval, classifyChange, desiredPlan, dunningDue, financialYear, graceEnd, invoiceLines, invoiceNumber, isPaidPlan, mandateCheck,
   overrideActive, planAmountMinor, planName, quoteUpgrade, retryDue, planPriceFor, taxKindFor, type Interval, type PaidPlanId,
 } from "@/lib/subscriptions/rules";
+import { invoiceMode } from "@/lib/payments/mode";
 import { ENDED_STATUSES, getSubsClient, type SubsClient } from "@/lib/subscriptions/cashfree";
 
 type Db = typeof prisma | Prisma.TransactionClient;
@@ -106,7 +107,7 @@ export async function issueInvoice(tx: Prisma.TransactionClient, sub: Subscripti
       planId: sub.planId, interval: sub.interval, periodStart: i.periodStart, periodEnd: i.periodEnd,
       grossMinor: lines.grossMinor, creditMinor: lines.creditMinor, couponMinor: lines.couponMinor, couponCode: lines.couponMinor > 0 ? i.couponCode ?? null : null, amountMinor: lines.amountMinor, taxableMinor: lines.taxableMinor, gstMinor: lines.gstMinor,
       gstRate: lines.gstRate, paymentMethodLabel: i.method, issuedAt: i.now,
-      currency: sub.currency, taxKind: lines.taxKind, lutNumber: lines.taxKind === "LUT" ? issuer.lutNumber : null,
+      currency: sub.currency, mode: invoiceMode(sub.gateway), taxKind: lines.taxKind, lutNumber: lines.taxKind === "LUT" ? issuer.lutNumber : null,
     },
   });
   return { invoice, created: true as const };

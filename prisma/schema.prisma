@@ -788,6 +788,8 @@ model Payment {
   currency           String
   status             PayStatus          @default(CREATED)
   refundedMinor      Int                @default(0)
+  /// LIVE or SANDBOX: which side of the gateway took it, stamped when the order is created (lib/payments/mode.ts). Rows before this column existed are SANDBOX (nothing was live yet).
+  mode               String             @default("SANDBOX")
   method             String?
   paymentRef         String?
   createdAt          DateTime           @default(now())
@@ -1259,6 +1261,8 @@ model SubscriptionInvoice {
   /// Refunded at the gateway (Cashfree or Razorpay dashboard), in the same currency; set by the refund webhooks and the reconciliation. The plan itself is not changed by a refund.
   refundedMinor      Int          @default(0)
   refundedAt         DateTime?    @db.Timestamptz(3)
+  /// LIVE or SANDBOX, stamped when the invoice is issued (lib/payments/mode.ts). Rows before this column existed are SANDBOX.
+  mode               String       @default("SANDBOX")
   issuedAt           DateTime     @default(now())
   business           Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
   subscription       Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)

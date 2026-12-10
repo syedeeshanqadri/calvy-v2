@@ -32,6 +32,7 @@ import { meetingUrlFor } from "@/lib/online";
 import { receiptTax } from "@/lib/receiptTax";
 import { returnUrlFor, webhookUrlFor } from "@/lib/paymentUrls";
 import { payUrlFor } from "@/lib/payments/payLaunch";
+import { paymentMode } from "@/lib/payments/mode";
 
 
 export type { PayConfig } from "@/lib/fees";
@@ -129,7 +130,7 @@ export async function startCheckout(p: {
     data: {
       businessId: p.businessId, appointmentId: p.appointmentId, provider: provider.name, providerOrderId: orderId,
       gatewayId: p.gateway?.id ?? null, amountMinor: p.charge.chargeMinor, platformFeeMinor: p.charge.platformFeeMinor,
-      businessShareMinor: p.charge.businessShareMinor, currency: p.currency.toUpperCase(),
+      businessShareMinor: p.charge.businessShareMinor, currency: p.currency.toUpperCase(), mode: paymentMode(provider.name, p.gateway),
     },
   });
   try {

@@ -8,7 +8,7 @@ export interface AdminStats {
   signups: { last7: number; last30: number };
   activity: { active: number; dormant: number };
   notificationFailures: { last7: number; byTemplate: { template: string; count: number }[] };
-  feeRevenue: { last30Minor: number; totalMinor: number; sandbox: boolean };
+  feeRevenue: { last30Minor: number; totalMinor: number; sandboxMinor: number };
 }
 
 const toMap = (rows: { key: string | null; n: number }[]) => Object.fromEntries(rows.map((r) => [r.key ?? "unknown", r.n]));
@@ -18,7 +18,7 @@ export async function loadAdminStats(now = new Date()): Promise<AdminStats> {
   const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const d7 = new Date(now.getTime() - 7 * DAY), d30 = new Date(now.getTime() - 30 * DAY);
 
-  const [total, suspended, byPack, byRegion, byPlan, today, last7, last30, su7, su30, activeIds, failures7, failuresByTemplate, feeAll, fee30] = await Promise.all([
+  const [total, suspended, byPack, byRegion, byPlan, today, last7, last30, su7, su30, activeIds, failures7, failuresByTemplate, feeAll] = await Promise.all([
     prisma.business.count(),
     prisma.business.count({ where: { suspendedAt: { not: null } } }),
     prisma.business.groupBy({ by: ["packId"], _count: { _all: true } }),
@@ -32,12 +32,12 @@ export async function loadAdminStats(now = new Date()): Promise<AdminStats> {
     prisma.appointment.groupBy({ by: ["businessId"], where: { createdAt: { gte: d30 } } }),
     prisma.notificationOutbox.count({ where: { status: "FAILED", createdAt: { gte: d7 } } }),
     prisma.notificationOutbox.groupBy({ by: ["template"], where: { status: "FAILED", createdAt: { gte: d7 } }, _count: { _all: true }, orderBy: { _count: { template: "desc" } }, take: 5 }),
-    prisma.platformFeeEntry.groupBy({ by: ["kind"], _sum: { amountMinor: true } }),
-    prisma.platformFeeEntry.groupBy({ by: ["kind"], where: { createdAt: { gte: d30 } }, _sum: { amountMinor: true } }),
+    prisma.platformFeeEntry.findMany({ select: { kind: true, amountMinor: true, createdAt: true, payment: { select: { mode: true } } } }),
   ]);
 
-  const net = (rows: { kind: string; _sum: { amountMinor: number | null } }[]) =>
-    rows.reduce((n, r) => n + (r.kind === "CHARGED" ? 1 : r.kind === "REFUNDED" ? -1 : 0) * (r._sum.amountMinor ?? 0), 0);
+  // The booking fee ledger, net of refunds, split by the mode stamped on its payment (live = real money). Rupees only: the fee is Calvy's India fee.
+  const net = (mode: "LIVE" | "SANDBOX", since?: Date) =>
+    feeAll.reduce((n, e) => ((e.payment?.mode === "LIVE" ? "LIVE" : "SANDBOX") !== mode || (since && e.createdAt < since) ? n : n + (e.kind === "CHARGED" ? 1 : e.kind === "REFUNDED" ? -1 : 0) * e.amountMinor), 0);
 
   return {
     businesses: {
@@ -51,6 +51,6 @@ export async function loadAdminStats(now = new Date()): Promise<AdminStats> {
     // Active = at least one booking made in the last 30 days; everyone else is dormant.
     activity: { active: activeIds.length, dormant: Math.max(0, total - activeIds.length) },
     notificationFailures: { last7: failures7, byTemplate: failuresByTemplate.map((r) => ({ template: r.template, count: r._count._all })) },
-    feeRevenue: { totalMinor: net(feeAll), last30Minor: net(fee30), sandbox: process.env.CASHFREE_ENV !== "production" },
+    feeRevenue: { totalMinor: net("LIVE"), last30Minor: net("LIVE", d30), sandboxMinor: net("SANDBOX") },
   };
 }
