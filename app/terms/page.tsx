@@ -28,7 +28,7 @@ export default function TermsPage() {
         <li>Your subscription renews automatically until cancelled. You authorize us to charge the applicable fees to your selected payment method each billing cycle.</li>
         <li>You may cancel at any time. Access continues until the end of the current billing period.</li>
         <li><strong>Upgrades</strong> start immediately. We credit the unused part of your current period against the new plan, so you pay only the difference for the rest of that period (the credit is shown at checkout and on your invoice), and your new billing period starts from the upgrade.</li>
-        <li>We do not refund partial billing periods unless the law requires it. See the <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>.</li>
+        <li>Subscription fees are non-refundable: we do not refund partial billing periods or unused time unless the law requires it. See the <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>.</li>
         <li>Fees are exclusive of taxes unless stated otherwise. You are responsible for any applicable taxes.</li>
       </ul>
 
@@ -37,9 +37,8 @@ export default function TermsPage() {
 
       <h2>5. Booking Confirmation Fee</h2>
       <ul>
-        <li>On the Free plan in India, a customer pays a ₹10 booking confirmation fee when booking online. The fee is paid to Calvy and is non-refundable.</li>
-        <li>If the booking is cancelled or not attended, the fee is not refunded, but the confirmation stays valid for one rebooking with the same business without paying the fee again.</li>
-        <li>Businesses on higher plans connect their own payment gateway and the ₹10 fee does not apply.</li>
+        <li>On the Free plan in India, a customer may pay a platform booking fee when booking online. The fee is paid to Calvy. See the <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>.</li>
+        <li>Businesses on higher plans connect their own payment gateway and the platform booking fee does not apply.</li>
         <li>WhatsApp messages sent through a paid plan are charged by Meta to the business&apos;s own WhatsApp Business account.</li>
         <li>The Service is delivered digitally and is available as soon as your account is created. See <Link href="/service-delivery">Service Delivery</Link>.</li>
       </ul>

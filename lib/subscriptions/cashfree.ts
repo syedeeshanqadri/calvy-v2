@@ -42,7 +42,7 @@ export interface FetchedSubscription {
 export type SubsEventKind =
   | "AUTH_SUCCESS" | "AUTH_FAILED"
   | "PAYMENT_SUCCESS" | "PAYMENT_FAILED"
-  | "ENDED" | "OTHER";
+  | "ENDED" | "REFUND" | "OTHER";
 
 /** A verified webhook, normalised. */
 export interface SubsEvent {
@@ -92,13 +92,25 @@ export function parseSubsWebhook(rawBody: string, headers: Headers, secrets: str
   const d = body.data ?? {};
   const type = body.type ?? "UNKNOWN";
   const subscriptionId: string | undefined = d.subscription_id ?? d.subscription_details?.subscription_id ?? d.subscription?.subscription_id;
-  if (!subscriptionId) return null;
+  // A refund event may name only the payment (matched to the invoice by it), so it is allowed through without a subscription id.
+  const isRefund = type === "SUBSCRIPTION_REFUND_STATUS";
+  if (!subscriptionId && !isRefund) return null;
   const paymentId: string | null = d.payment_id ?? null;
   const amountMinor = toMinor(d.payment_amount);
   const method: string | null = d.authorization_details?.payment_method ?? d.payment_method ?? null;
 
   let kind: SubsEventKind = "OTHER";
   let status: string | null = null;
+  if (isRefund) {
+    // Only a refund that went through counts; the amount is the refund (not the payment). UNVERIFIED field names: checked in sandbox.
+    const refundStatus = String(d.refund_status ?? d.refund_details?.refund_status ?? "").toUpperCase();
+    const refundId = String(d.refund_id ?? d.cf_refund_id ?? d.refund_details?.refund_id ?? "");
+    const refundAmount = toMinor(d.refund_amount ?? d.refund_details?.refund_amount);
+    if (refundStatus === "SUCCESS" && refundId && refundAmount && d.payment_id) {
+      return { eventId: `${type}:${refundId}:${refundStatus}`, kind: "REFUND", subscriptionId: subscriptionId ?? "", paymentId: String(d.payment_id), amountMinor: refundAmount, method: null, status: refundStatus };
+    }
+    return { eventId: `${type}:${refundId || paymentId}:${refundStatus}`, kind: "OTHER", subscriptionId: subscriptionId ?? "", paymentId, amountMinor: null, method: null, status: refundStatus || null };
+  }
   if (type === "SUBSCRIPTION_AUTH_STATUS") {
     status = d.authorization_details?.authorization_status ?? d.payment_status ?? null;
     kind = status === "ACTIVE" || status === "SUCCESS" ? "AUTH_SUCCESS" : status === "FAILED" || status === "CANCELLED" ? "AUTH_FAILED" : "OTHER";
@@ -108,7 +120,7 @@ export function parseSubsWebhook(rawBody: string, headers: Headers, secrets: str
     status = d.subscription_details?.subscription_status ?? null;
     if (status && ENDED_STATUSES.has(status)) kind = "ENDED";
   }
-  return { eventId: `${type}:${paymentId ?? subscriptionId}:${status ?? ""}`, kind, subscriptionId, paymentId, amountMinor, method, status };
+  return { eventId: `${type}:${paymentId ?? subscriptionId}:${status ?? ""}`, kind, subscriptionId: subscriptionId ?? "", paymentId, amountMinor, method, status };
 }
 
 export interface SubsClient {

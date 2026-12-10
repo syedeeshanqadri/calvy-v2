@@ -18,7 +18,7 @@ export async function loadPaymentRows(businessId: string): Promise<{ rows: Payme
     orderBy: { date: "desc" },
   });
   const payments = await prisma.payment.findMany({
-    where: { businessId, appointmentId: { in: appointments.map((a) => a.id) }, status: { in: ["PAID", "REFUNDED"] } },
+    where: { businessId, appointmentId: { in: appointments.map((a) => a.id) }, status: { in: ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] } },
     orderBy: { createdAt: "desc" },
     select: { id: true, appointmentId: true, provider: true, gatewayId: true, status: true, amountMinor: true, refundedMinor: true, platformFeeMinor: true },
   });
@@ -42,7 +42,7 @@ export async function loadPaymentRows(businessId: string): Promise<{ rows: Payme
       online: pay ? {
         paymentId: pay.id,
         gateway: pay.gatewayId ? ({ RAZORPAY: "Razorpay", CASHFREE: "Cashfree", PHONEPE: "PhonePe", MOCK: "Test" } as Record<string, string>)[pay.provider] ?? pay.provider : "Calvy confirmation fee",
-        status: pay.status === "REFUNDED" ? "Refunded" : "Paid",
+        status: pay.status === "REFUNDED" ? "Refunded" : pay.status === "PARTIALLY_REFUNDED" ? "Partly refunded" : "Paid",
         amountMinor: pay.amountMinor, refundedMinor: pay.refundedMinor,
         // Only money the business took through its own gateway is refunded here; the Rs 10 is Calvy's and is never refunded.
         refundable: pay.status === "PAID" && !!pay.gatewayId,

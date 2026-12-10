@@ -43,6 +43,14 @@ export interface RefundInput {
   note?: string;
 }
 
+/** One refund the gateway knows about for an order (what its refund list API returns). Only SUCCESS counts as money returned. */
+export interface GatewayRefund {
+  refundId: string;
+  amountMinor: number;
+  /** The gateway's own status text, upper-cased (Cashfree: SUCCESS, PENDING, CANCELLED, ...). */
+  status: string;
+}
+
 export type PaymentEventKind = "PAID" | "FAILED" | "DROPPED" | "OTHER";
 
 /** A verified gateway webhook, normalised. */
@@ -64,6 +72,8 @@ export interface PaymentProvider {
   /** A real, lightweight call that proves the credentials work (used by "Verify" in Settings). */
   verify?(): Promise<{ ok: true } | { ok: false; reason: string }>;
   refund(input: RefundInput): Promise<{ refundRef: string }>;
+  /** Every refund of this order, including ones made in the gateway dashboard (the refund webhooks and the reconciliation read it: the total is absolute, so repeats are harmless). */
+  listRefunds?(providerOrderId: string, gatewayRef?: string | null): Promise<GatewayRefund[]>;
   /** Returns the normalised event, or null when the signature is missing or wrong. May be async (PayPal verifies with a call). */
   verifyWebhook(rawBody: string, headers: Headers): PaymentEvent | null | Promise<PaymentEvent | null>;
 }

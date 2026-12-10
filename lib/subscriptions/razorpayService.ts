@@ -20,6 +20,7 @@ import { notify } from "@/lib/notifications/enqueue";
 import { regionOf } from "@/lib/payments/region";
 import { CouponUnavailableError, redeemForSubscription } from "@/lib/coupons/service";
 import { addInterval, classifyChange, dunningDue, graceEnd, intlPlanAmountMinor, isPaidPlan, planName, RZP_DUNNING_DAYS, type Interval, type PaidPlanId } from "@/lib/subscriptions/rules";
+import { applyInvoiceRefundTotal } from "@/lib/payments/refunds";
 import { TX, applySubscriptionState, currentSubscription, firstInvoiceDiscounts, issueInvoice, lock, quoteFor, sendNotice } from "@/lib/subscriptions/service";
 import {
   RAZORPAY_BILLING_CURRENCY, isRecurringUnsupported, makeRazorpayClient, razorpayConfig, verifyCheckoutSignature,
@@ -375,8 +376,31 @@ async function fetchPayment(keyId: string, keySecret: string, paymentId: string)
     const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}` } });
     if (!res.ok) return null;
     const p = await res.json();
-    return typeof p.id === "string" && typeof p.amount === "number" ? { id: p.id, amountMinor: p.amount, currency: String(p.currency ?? "").toUpperCase(), status: String(p.status ?? ""), method: p.method ?? null } : null;
+    return typeof p.id === "string" && typeof p.amount === "number" ? { id: p.id, amountMinor: p.amount, currency: String(p.currency ?? "").toUpperCase(), status: String(p.status ?? ""), method: p.method ?? null, amountRefundedMinor: typeof p.amount_refunded === "number" ? p.amount_refunded : null } : null;
   } catch { return null; }
+}
+
+/**
+ * The reconciliation for a pending (or silent) Razorpay subscription: ask Razorpay where it stands and apply the same transitions the webhooks
+ * would, each idempotent. Returns what changed ("none" when nothing is due). Throws when Razorpay cannot be reached.
+ */
+export async function reconcileIntlSubscription(rzpSubscriptionId: string, now = new Date(), deps: { client: RazorpayClient } | null = clientOrNull()): Promise<"corrected" | "none"> {
+  if (!deps) throw new Error("Razorpay is not configured");
+  const c = razorpayConfig();
+  if (!c.ok) throw new Error("Razorpay is not configured");
+  const remote = await deps.client.fetchSubscription(rzpSubscriptionId);
+  let changed = false;
+  const applied = (r: string) => r !== "noop" && r !== "none" && r !== "duplicate" && r !== "pending";
+  if (deps.client.listPaidPaymentIds && (remote.paidCount ?? 0) > 0) {
+    for (const paymentId of await deps.client.listPaidPaymentIds(rzpSubscriptionId)) {
+      const paid = await fetchPayment(c.config.keyId, c.config.keySecret, paymentId);
+      if (paid && applied(await applyIntlPayment({ rzpSubscriptionId }, paid, now))) changed = true;
+    }
+  }
+  if (remote.status === "authenticated" || remote.status === "active") { if (applied(await onIntlAuthenticated(rzpSubscriptionId, now, deps))) changed = true; }
+  else if (remote.status === "halted") { if (applied(await onIntlHalted(rzpSubscriptionId, now))) changed = true; }
+  else if (remote.status === "cancelled" || remote.status === "completed" || remote.status === "expired") { if (applied(await onIntlEnded(rzpSubscriptionId, now))) changed = true; }
+  return changed ? "corrected" : "none";
 }
 
 /** Dispatch one verified webhook event. Always safe to repeat. */
@@ -389,6 +413,19 @@ export async function handleRazorpayEvent(ev: RzpEvent, now = new Date()): Promi
     }
     case "HALTED": return ev.subscriptionId ? onIntlHalted(ev.subscriptionId, now) : "no_subscription";
     case "CANCELLED": case "COMPLETED": return ev.subscriptionId ? onIntlEnded(ev.subscriptionId, now) : "no_subscription";
+    case "REFUND": {
+      if (!ev.payment) return "no_payment";
+      // The payment's absolute refunded total: from the event, else read back from Razorpay. A failed read throws, so the webhook answers 500 and Razorpay retries.
+      let total = ev.payment.amountRefundedMinor ?? null;
+      if (total == null) {
+        const c = razorpayConfig();
+        if (!c.ok) throw new Error("Razorpay is not configured");
+        const fresh = await fetchPayment(c.config.keyId, c.config.keySecret, ev.payment.id);
+        if (!fresh || fresh.amountRefundedMinor == null) throw new Error("could not read the refunded amount from Razorpay");
+        total = fresh.amountRefundedMinor;
+      }
+      return (await applyInvoiceRefundTotal(prisma, ev.payment.id, total, "webhook:refund.processed")).result;
+    }
     case "LINK_PAID": return ev.link ? onIntlLinkPaid(ev.link, ev.payment, now) : "no_link";
     default: return "ignored";
   }

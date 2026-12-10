@@ -1,5 +1,7 @@
 import { requireAdminPage } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
+import { loadAdminRefunds } from "@/lib/admin/refunds";
+import { formatCurrencyAmount } from "@/lib/currency";
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +46,7 @@ export default async function AdminRevenuePage() {
     take: 10,
   });
 
+  const refunds = await loadAdminRefunds();
   const bizMap = new Map(topTenants.map(b => [b.id, b]));
 
   const totalAllTime = await prisma.appointment.aggregate({ where: { paymentStatus: "paid" }, _sum: { price: true } });
@@ -90,6 +93,41 @@ export default async function AdminRevenuePage() {
             );
           })}
         </div>
+      </div>
+
+      {/* Refunds made at the gateway (Cashfree / Razorpay dashboards or API), recorded by the refund webhooks and the reconciliation */}
+      <div className="min-w-0 max-w-full bg-white rounded-2xl border border-[#e8e6e0] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#f0ede8]">
+          <h2 className="font-syne font-semibold text-[15px]">Auto-refunds &amp; chargebacks</h2>
+          <p className="text-[#6b6b80] text-xs mt-1">Calvy issues no refunds, so every row here is an exception (a gateway auto-refund or a chargeback) and the team is emailed. Calvy&apos;s own money only: the confirmation fee and plan payments. Fee reversed in the ledger: {formatCurrencyAmount(refunds.feeReversedMinor / 100, "INR")}</p>
+        </div>
+        {refunds.rows.length === 0 ? (
+          <div className="p-8 text-center text-[#6b6b80] text-sm">No auto-refunds or chargebacks recorded</div>
+        ) : (
+          <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="Auto-refunds and chargebacks" tabIndex={0}>
+          <table className="w-full min-w-[560px] text-sm">
+            <thead>
+              <tr className="bg-[#fafaf8] border-b border-[#f0ede8]">
+                {["When", "Type", "Business", "Reference", "Refunded", "Of"].map(h => (
+                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-[#6b6b80] first:pl-6 last:pr-6">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f5f3ef]">
+              {refunds.rows.map((r) => (
+                <tr key={`${r.kind}:${r.refId}`} className="hover:bg-[#fafaf8] transition-colors">
+                  <td className="px-4 py-3 pl-6 text-xs text-[#6b6b80]">{r.when.toISOString().slice(0, 16).replace("T", " ")}</td>
+                  <td className="px-4 py-3">{r.kind}</td>
+                  <td className="px-4 py-3 font-semibold">{r.business}</td>
+                  <td className="px-4 py-3 text-xs text-[#6b6b80]">{r.refId}</td>
+                  <td className="px-4 py-3 font-syne font-bold">{formatCurrencyAmount(r.refundedMinor / 100, r.currency)}{r.full ? " (full)" : " (partial)"}</td>
+                  <td className="px-4 py-3 pr-6 text-[#6b6b80]">{formatCurrencyAmount(r.amountMinor / 100, r.currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+        )}
       </div>
 
       {/* Top tenants by revenue */}

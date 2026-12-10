@@ -62,7 +62,8 @@ const TURNSTILE = ["https://challenges.cloudflare.com"];
 /** Matches any *.vercel.app host (a regular expression, as Next.js `has` expects). */
 export const NOINDEX_HOST = ".*\\.vercel\\.app";
 
-const privateSources = ["/dashboard/:path*", "/admin/:path*", "/crm/:path*", "/account/:path*", "/onboarding/:path*"];
+// /pay is the payment page: nothing may frame it (clickjacking).
+const privateSources = ["/dashboard/:path*", "/admin/:path*", "/crm/:path*", "/account/:path*", "/onboarding/:path*", "/pay/:path*"];
 // The sign-up and login pages are private too, with Turnstile added (their own rule below, so each source has exactly one policy).
 const turnstileSources = ["/login", "/signup"];
 
@@ -85,6 +86,8 @@ const noReferrerSources = [
   "/book-now",
   "/b/:slug",
   "/booking/:path*",
+  // The platform checkout page: its link carries a signed 15-minute claim.
+  "/pay/:path*",
   "/api/customer/use-credit",
   "/api/customer/follow-up",
   "/api/payments/:path*",

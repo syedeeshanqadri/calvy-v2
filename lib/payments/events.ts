@@ -1,14 +1,14 @@
 import type { PaymentEvent, ProviderName } from "./provider";
 
-export type PayStatus = "CREATED" | "PAID" | "FAILED" | "EXPIRED" | "REFUNDED";
+export type PayStatus = "CREATED" | "PAID" | "FAILED" | "EXPIRED" | "REFUNDED" | "PARTIALLY_REFUNDED";
 
 /**
- * Payment status after a webhook. PAID and REFUNDED are final for webhooks (a late FAILED or a
- * dropped checkout never undoes a payment); a failed attempt can still be followed by a success.
+ * Payment status after a webhook. PAID, PARTIALLY_REFUNDED and REFUNDED are final for payment webhooks (a late FAILED or a
+ * dropped checkout never undoes a payment; refunds move the status through lib/payments/refunds.ts); a failed attempt can still be followed by a success.
  * Returns null when the event changes nothing.
  */
 export function nextPayStatus(current: PayStatus, event: Pick<PaymentEvent, "kind">): PayStatus | null {
-  if (current === "PAID" || current === "REFUNDED") return null;
+  if (current === "PAID" || current === "REFUNDED" || current === "PARTIALLY_REFUNDED") return null;
   if (event.kind === "PAID") return "PAID";
   if (event.kind === "FAILED" && current === "CREATED") return "FAILED";
   return null;

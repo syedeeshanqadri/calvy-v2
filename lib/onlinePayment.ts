@@ -31,6 +31,7 @@ import { bookingForLabel } from "@/lib/patients";
 import { meetingUrlFor } from "@/lib/online";
 import { receiptTax } from "@/lib/receiptTax";
 import { returnUrlFor, webhookUrlFor } from "@/lib/paymentUrls";
+import { payUrlFor } from "@/lib/payments/payLaunch";
 
 
 export type { PayConfig } from "@/lib/fees";
@@ -95,6 +96,8 @@ export interface CheckoutInfo {
   post?: { url: string; fields: Record<string, string> };
   /** Cashfree JS SDK mode. */
   env: "sandbox" | "production";
+  /** Cashfree: the platform address that runs the SDK (https://calvy.io/pay/<order>?t=<signed, 15 min>). The browser navigates there instead of opening the SDK on a tenant site. */
+  payUrl?: string;
 }
 
 /**
@@ -142,7 +145,14 @@ export async function startCheckout(p: {
     });
     if (order.gatewayRef) await prisma.payment.update({ where: { id: payment.id }, data: { gatewayRef: order.gatewayRef } });
     const env = p.gateway ? (p.gateway.mode === "LIVE" ? "production" : "sandbox") : process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
-    return { ok: true, checkout: { provider: provider.name, orderId: order.providerOrderId, sessionId: order.sessionId, ...(order.redirect ? { redirect: true } : {}), ...(order.post ? { post: order.post } : {}), env } };
+    const sdkCheckout = provider.name === "CASHFREE" && !order.redirect && !order.post;
+    return {
+      ok: true,
+      checkout: {
+        provider: provider.name, orderId: order.providerOrderId, sessionId: order.sessionId, ...(order.redirect ? { redirect: true } : {}), ...(order.post ? { post: order.post } : {}), env,
+        ...(sdkCheckout ? { payUrl: payUrlFor({ orderId: order.providerOrderId, sessionId: order.sessionId, env }) } : {}),
+      },
+    };
   } catch (e) {
     logger.error("[Payments] createOrder failed", { err: e, orderId });
     await prisma.$transaction(async (tx) => {
