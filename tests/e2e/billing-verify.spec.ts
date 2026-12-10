@@ -31,4 +31,12 @@ test("unverified owner: choosing a plan asks for the 6-digit code first; no pric
   await expect(box).toContainText(EMAIL);
   expect(calls, "no quote or checkout before the email is verified").toEqual([]);
   await expect(page.getByRole("button", { name: /^Pay .* and start/ })).toHaveCount(0);
+
+  // The server says the same thing as the page: the quote and checkout APIs refuse an unverified owner (403, EMAIL_NOT_VERIFIED, clear message).
+  const quote = await page.request.get("/api/subscriptions/quote?planId=professional&interval=MONTHLY");
+  expect(quote.status()).toBe(403);
+  expect(await quote.json()).toMatchObject({ code: "EMAIL_NOT_VERIFIED", error: expect.stringMatching(/before paying for a plan/i) });
+  const checkout = await page.request.post("/api/subscriptions/checkout", { data: { planId: "professional", interval: "MONTHLY", method: "upi_card" } });
+  expect(checkout.status()).toBe(403);
+  expect(await checkout.json()).toMatchObject({ code: "EMAIL_NOT_VERIFIED" });
 });

@@ -17,7 +17,7 @@ vi.mock("@/lib/createBusiness", () => ({ createBusinessForUser: vi.fn() }));
 
 import { isUndeliverableEmail } from "@/lib/deliverability";
 import { verifyByFrom, VERIFY_DAYS } from "@/lib/verifyDeadline";
-import { verifyGateForApi } from "@/lib/verification";
+import { verifyGateForApi, unverifiedResponse } from "@/lib/verification";
 import { actionSchema, runBusinessAction } from "@/lib/admin/actions";
 
 const ME = { id: "a1", email: "admin@calvy.test" };
@@ -48,6 +48,26 @@ describe("the 7-day deadline", () => {
     expect(verifyByFrom(at).toISOString()).toBe("2026-12-14T12:00:00.000Z");
     expect(readFileSync("app/api/signup/route.ts", "utf8")).toContain("verifyBy: verifyByFrom()");
     expect(readFileSync("lib/admin/actions.ts", "utf8")).toContain("verifyBy: verifyByFrom()");
+  });
+});
+
+describe("billing gate", () => {
+  it("quote, checkout and card are gated; reads of the plan page and the webhooks/return are not", () => {
+    expect(verifyGateForApi("GET", "/api/subscriptions/quote")).toBe("billing");
+    expect(verifyGateForApi("POST", "/api/subscriptions/checkout")).toBe("billing");
+    expect(verifyGateForApi("POST", "/api/subscriptions/checkout/")).toBe("billing");
+    expect(verifyGateForApi("POST", "/api/subscriptions/card")).toBe("billing");
+    expect(verifyGateForApi("POST", "/api/subscriptions/webhook")).toBeNull();
+    expect(verifyGateForApi("GET", "/api/subscriptions/return")).toBeNull();
+    expect(verifyGateForApi("POST", "/api/subscriptions/return")).toBeNull();
+    expect(verifyGateForApi("GET", "/api/subscriptions/invoices/abc")).toBeNull();
+  });
+  it("the refusal is a 403 EMAIL_NOT_VERIFIED with a clear message", async () => {
+    const res = unverifiedResponse("billing");
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe("EMAIL_NOT_VERIFIED");
+    expect(body.error).toMatch(/before paying for a plan/i);
   });
 });
 
