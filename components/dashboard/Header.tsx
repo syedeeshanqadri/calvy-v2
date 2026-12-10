@@ -1,6 +1,6 @@
 "use client";
 import { releaseThisDevice } from "@/components/dashboard/PushSetup";
-import { Bell, X, HelpCircle, LogOut, Calendar, CreditCard } from "lucide-react";
+import { Bell, X, HelpCircle, LogOut, Calendar, CreditCard, Sparkles } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
@@ -97,7 +97,7 @@ export function Header({ title, subtitle }: HeaderProps) {
 
   return (
     <>
-      <header className="bg-white border-b border-[#e8e6e0] flex items-center px-4 sm:px-6 gap-3 sticky top-0 z-30 safe-header-14">
+      <header className="bg-white border-b border-[#e8e6e0] flex items-center px-3 min-[420px]:px-4 sm:px-6 gap-2 min-[420px]:gap-3 sticky top-0 z-30 safe-header-14">
         {/* Mobile: logo */}
         <Link href="/dashboard" className="md:hidden flex-shrink-0 inline-flex items-center min-h-11" aria-label="Calvy home">
           <Logo width={64} priority />
@@ -105,7 +105,7 @@ export function Header({ title, subtitle }: HeaderProps) {
 
         {/* Title */}
         <div className="flex-1 min-w-0">
-          <h1 className="font-syne font-bold text-[15px] md:text-lg leading-tight truncate">{title}</h1>
+          <h1 className="font-syne font-bold text-[14px] min-[420px]:text-[15px] md:text-lg leading-tight line-clamp-2 md:truncate">{title}</h1>
           {subtitle && <p className="text-xs text-[#6b6b80] hidden md:block">{subtitle}</p>}
         </div>
 
@@ -113,7 +113,11 @@ export function Header({ title, subtitle }: HeaderProps) {
         <div className="flex items-center gap-1 flex-shrink-0">
           {/* Free plan: a clear way to the upgrade page, for the owner. */}
           {billing.isFree && billing.available && (
-            <Link href="/dashboard/billing" data-testid="header-upgrade" className="inline-flex items-center min-h-9 rounded-xl bg-[#0f0f1a] px-3 text-xs sm:text-sm font-semibold text-white mr-1">Upgrade</Link>
+            <>
+              {/* Under ~420px a round icon button, so the greeting keeps its room; wider screens get the labelled button. */}
+              <Link href="/dashboard/billing" data-testid="header-upgrade-compact" aria-label="Upgrade your plan" title="Upgrade" className="min-[420px]:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#0f0f1a] text-white mr-1"><Sparkles size={16} /></Link>
+              <Link href="/dashboard/billing" data-testid="header-upgrade" className="hidden min-[420px]:inline-flex items-center min-h-9 rounded-xl bg-[#0f0f1a] px-3 text-sm font-semibold text-white mr-1">Upgrade</Link>
+            </>
           )}
           {/* Help — desktop only */}
           <button
@@ -151,7 +155,7 @@ export function Header({ title, subtitle }: HeaderProps) {
           </button>
 
           {/* Profile chip */}
-          <div className="flex items-center gap-2.5 pl-3 ml-1 border-l border-[#e8e6e0]">
+          <div className="flex items-center gap-2.5 pl-2 min-[420px]:pl-3 ml-0 min-[420px]:ml-1 border-l border-[#e8e6e0]">
             <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
               {initials}
             </div>

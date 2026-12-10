@@ -7,9 +7,12 @@ import { loadPaymentScript, notStarted } from "@/lib/loadPaymentScript";
 import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
 import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
 import { planName } from "@/lib/planCopy";
+import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
 
 type Interval = "MONTHLY" | "YEARLY";
 export interface BillingData {
+  /** The owner's sign-in email and whether it is verified: an unverified owner verifies inline (6-digit code) before any checkout opens. */
+  verify: { email: string; verified: boolean };
   isIndia: boolean;
   /** Who bills this business: Cashfree (India, rupees) or Razorpay (international, dollars). */
   gateway: "CASHFREE" | "RAZORPAY";
@@ -54,11 +57,15 @@ export default function BillingClient({ data }: { data: BillingData }) {
   const [method, setMethod] = useState<"upi_card" | "enach">("upi_card");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verified, setVerified] = useState(data.verify.verified);
+  const [askVerify, setAskVerify] = useState<{ planId: "professional" | "business"; code: string } | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(data.returnState === "activated" ? "Your plan is active. Thank you!" : data.returnState === "authorised" ? "Payment method set up. Your first payment is being collected." : data.returnState === "pending" ? "We are waiting for your bank to confirm. This page updates when it does." : data.returnState === "failed" ? "The payment was not completed. You have not been charged." : "");
   const sub = data.subscription && data.subscription.state !== "ENDED" ? data.subscription : null;
 
-  async function openQuote(planId: "professional" | "business", withCode = "") {
+  async function openQuote(planId: "professional" | "business", withCode = "", verifiedNow = false) {
+    // Paying needs a verified email: ask for the 6-digit code right here first, then carry on with the same plan (the box calls back with verifiedNow).
+    if (!verified && !verifiedNow) { setError(""); setAskVerify({ planId, code: withCode }); return; }
     setError(""); setBusy(true);
     try {
       const res = await fetch(`/api/subscriptions/quote?planId=${planId}&interval=${interval}${withCode ? `&coupon=${encodeURIComponent(withCode)}` : ""}`);
@@ -84,6 +91,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
 
   async function pay() {
     if (!pick) return;
+    if (!verified) { setAskVerify({ planId: pick.planId, code: "" }); return; }
     setBusy(true); setError("");
     try {
       const r = await post("/api/subscriptions/checkout", { ...pick, method, ...(quote?.coupon ? { couponCode: code } : {}) });
@@ -175,6 +183,14 @@ export default function BillingClient({ data }: { data: BillingData }) {
   const [declined, setDeclined] = useState(false); // onboarding mode: the owner backed out of the checkout
   const liveHref = "/onboarding/live";
 
+  const verifyBlock = askVerify && !verified ? (
+    <div data-testid="verify-inline" className="rounded-xl border border-sky-200 bg-sky-50/60 px-4 py-3">
+      <p className="text-sm font-semibold text-[#0f0f1a]">First, verify your email</p>
+      <p className="text-sm text-[#3d3d4d] mt-0.5 mb-3">Paying for {planName(askVerify.planId)} needs a verified email. We will send a 6-digit code to {data.verify.email}. You stay on this page, and the checkout opens right after.</p>
+      <VerifyCodeBox email={data.verify.email} tone="plain" onVerified={() => { const a = askVerify; setVerified(true); setAskVerify(null); void openQuote(a.planId, a.code, true); }} />
+    </div>
+  ) : null;
+
   if (ob) {
     const activated = ob.paid || data.returnState === "activated";
     const waiting = !activated && (data.returnState === "authorised" || data.returnState === "pending");
@@ -217,7 +233,8 @@ export default function BillingClient({ data }: { data: BillingData }) {
               <div role="group" aria-label="Billing period" className="flex gap-1 bg-[#f6f5f1] rounded-xl p-1 w-fit">
                 {(["MONTHLY", "YEARLY"] as const).map((i) => <button key={i} type="button" onClick={() => { setIntervalChoice(i); if (ob.plan) void openQuote(ob.plan); }} aria-pressed={interval === i} className={`h-9 px-3 rounded-lg text-sm font-semibold ${interval === i ? "bg-white shadow-sm" : "text-[#6b6b80]"}`}>{i === "MONTHLY" ? "Monthly" : "Yearly"}</button>)}
               </div>
-              {checkoutSection ?? <p role="status" className="text-sm text-[#6b6b80]">{busy ? "Loading your price…" : "Loading checkout…"}</p>}
+              {verifyBlock}
+              {checkoutSection ?? (verifyBlock ? null : <p role="status" className="text-sm text-[#6b6b80]">{busy ? "Loading your price…" : "Loading checkout…"}</p>)}
               <a href={liveHref} data-testid="ob-continue-free" className={`${freeBtn} text-center leading-[2.75rem]`}>Continue on Free for now</a>
             </>
           )}
@@ -296,6 +313,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
           </section>
         ) : <p className="text-sm rounded-xl bg-amber-50 text-amber-900 px-3 py-2">Plan payments are not switched on yet. Email support to change your plan.</p>}
 
+        {verifyBlock}
         {checkoutSection}
 
         <section className={card} aria-label="Invoices">
