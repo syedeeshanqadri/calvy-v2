@@ -15,6 +15,7 @@ import { chargeForConfig } from "@/lib/fees";
 import { DiscountBox, type DiscountResult } from "./DiscountBox";
 import { launchCheckout } from "@/lib/payments/launchCheckout";
 import { HOLD_MESSAGE } from "@/lib/holds";
+import { phoneProblem } from "@/lib/phone";
 import { addMyBooking, datesBookerHolds, loadBooker, loadMyBookings, saveBooker, sessionsBookerHolds, takeAgain, type MyBooking } from "@/lib/bookAgain";
 import { AnotherBooking } from "@/components/booking/AnotherBooking";
 import { CreateAccountOffer } from "@/components/booking/CreateAccountOffer";
@@ -114,6 +115,7 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
   const [mine, setMine] = useState<MyBooking[]>([]);
   const [savedName, setSavedName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   const [bookedSlots, setBookedSlots] = useState<string[]>([]);
@@ -347,6 +349,10 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
     : business.paymentMode === "postpaid" ? `Pay at ${appt1}` : "Pay now via card";
   const payAtVenue = payConfig ? payNowMinor === 0 || onlineCharge?.route === "CALVY" || payNowMinor < toMinorUnits(totalPrice, business.currency) : business.paymentMode === "postpaid";
 
+  // Inline phone check (lib/phone.ts, the same rule the booking API applies): shown once the field was left, or as soon as a full-length number is wrong.
+  const phoneMsg = phoneProblem(form.phone, { india: payConfig?.country === "IN" || business.currency === "INR" });
+  const phoneShown = phoneMsg && (phoneTouched || form.phone.replace(/\D/g, "").length >= 11) ? phoneMsg : null;
+
   async function handleConfirm() {
     setLoading(true); setError("");
     saveBooker(business.slug, { name: form.name, email: form.email, phone: form.phone });
@@ -521,8 +527,8 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
     (step === "service" && (selectedServices.length === 0 || (needsModeChoice && !bookingMode))) ||
     (step === "staff" && (provider.kind === "none" || (provider.kind === "choose" && !selectedStaff))) ||
     (step === "datetime" && (tokenMode ? !tokenPick : (!selectedDate || !selectedTime))) ||
-    (step === "details" && (!form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim())));
-  const confirmDisabled = !!refusal || loading || !form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim());
+    (step === "details" && (!!phoneMsg || !form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim())));
+  const confirmDisabled = !!phoneMsg || !!refusal || loading || !form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim());
 
   return (
     <div className={rootCls} data-pack={business.packId} style={rootStyle}>
@@ -800,7 +806,9 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
                   {[{ label: "Full name", key: "name", type: "text", placeholder: "Jane Smith" }, { label: phoneNeeded ? "Phone number *" : "Phone number (optional)", key: "phone", type: "tel", placeholder: "+91 98765 43210" }].map(f => (
                     <div key={f.key} className="bk-field">
                       <label htmlFor={`booking-${f.key}`}>{f.label}</label>
-                      <input id={`booking-${f.key}`} className="bk-input" type={f.type} placeholder={f.placeholder} value={form[f.key as keyof typeof form]} onChange={e => setForm({ ...form, [f.key]: e.target.value })} />
+                      <input id={`booking-${f.key}`} className="bk-input" type={f.type} placeholder={f.placeholder} value={form[f.key as keyof typeof form]} onChange={e => setForm({ ...form, [f.key]: e.target.value })}
+                        {...(f.key === "phone" ? { onBlur: () => setPhoneTouched(true), inputMode: "tel" as const, autoComplete: "tel", "aria-invalid": !!phoneShown, "aria-describedby": phoneShown ? "booking-phone-error" : undefined } : {})} />
+                      {f.key === "phone" && phoneShown && <p id="booking-phone-error" className="bk-note err" role="alert" style={{ marginTop: 6 }}>{phoneShown}</p>}
                     </div>
                   ))}
                 </div>
