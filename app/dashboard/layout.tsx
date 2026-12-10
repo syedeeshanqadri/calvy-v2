@@ -9,6 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { getFlags } from "@/lib/flags";
 import { FlagsProvider } from "@/components/providers/FlagsProvider";
 import { CurrencyProvider } from "@/components/providers/CurrencyProvider";
+import { BillingProvider } from "@/components/providers/BillingProvider";
+import { billingNav } from "@/lib/billingAccess";
 import { TermsProvider } from "@/components/providers/TermsProvider";
 import { VerifyCodeStep } from "@/components/auth/VerifyCodeStep";
 import Link from "next/link";
@@ -30,6 +32,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   let suspended = false;
   let completedAt: Date | null = null;
   let bizLoaded = false;
+  let plan: string | null = null;
 
   const access = await resolveAccess(session);
   if (session?.user?.businessId || (access && !access.isOwner)) {
@@ -43,6 +46,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       suspended = !!biz?.suspendedAt;
       completedAt = biz?.onboardingCompletedAt ?? null;
       bizLoaded = !!biz;
+      plan = biz?.plan ?? null;
     } catch {
       // DB cold-start — fall back to USD, page will still render
     }
@@ -52,7 +56,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     // yet — so check the DB authoritatively to avoid a redirect loop.
     const biz = await prisma.business.findUnique({
       where: { ownerId: session.user.id },
-      select: { currency: true, packId: true, termsOverride: true, bookingMode: true, onboardingCompletedAt: true, suspendedAt: true },
+      select: { currency: true, packId: true, termsOverride: true, bookingMode: true, onboardingCompletedAt: true, suspendedAt: true, plan: true },
     });
     if (!biz) {
       // A Calvy admin whose view-as ended has no business of their own: back to the admin area, never into the sign-up wizard.
@@ -68,6 +72,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     bookingMode = biz.bookingMode;
     suspended = !!biz.suspendedAt;
     completedAt = biz.onboardingCompletedAt;
+    plan = biz.plan;
   }
 
   // redirect() throws, so it stays outside the try/catch above. Team members never see the wizard.
@@ -96,10 +101,12 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     unpublished = site?.state === "unpublished";
   }
   const isOwnerHere = !viewAs && (access?.isOwner ?? true);
+  const billing = billingNav({ plan, isOwner: access?.isOwner ?? true, viewingAs: !!viewAs });
 
   return (
     <FlagsProvider flags={getFlags()}>
       <AccessProvider value={{ isOwner: access?.isOwner ?? true, permissions: access?.permissions ?? [] }}>
+        <BillingProvider value={billing}>
         <CurrencyProvider currency={currency}>
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
@@ -120,6 +127,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
             <div className={viewAs ? "h-[calc(100dvh-2.5rem)] [&>div]:!h-full" : undefined}>{children}</div>
           </TermsProvider>
         </CurrencyProvider>
+        </BillingProvider>
       </AccessProvider>
     </FlagsProvider>
   );

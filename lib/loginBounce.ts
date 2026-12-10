@@ -14,9 +14,14 @@ export const SIGNED_OUT_HINT_COOKIE = "calvy_signed_out_hint";
 /** Every cookie that can carry the NextAuth session (plain, secure-prefixed, and chunked variants). */
 export const SESSION_COOKIE_RE = /^(__Secure-)?next-auth\.session-token(\.\d+)?$/;
 
+/** Set (60 s) by the payment-return endpoints and the proxy's POST-to-GET hop: while it is there, the guard never deletes the session cookie. */
+export const PAY_RETURN_COOKIE = "calvy_pay_return";
+export const PAY_RETURN_MAX_AGE_S = 60;
+
 export type BounceDecision =
   | { action: "redirect"; cookie: string }
-  | { action: "clear" };
+  | { action: "clear" }
+  | { action: "show" };
 
 /** Cookie value is "count.firstBounceMs". */
 export function parseBounce(raw: string | undefined, now: number): { count: number; since: number } {
@@ -27,8 +32,9 @@ export function parseBounce(raw: string | undefined, now: number): { count: numb
 }
 
 /** For a visitor with a session cookie who asked for /login or /signup. */
-export function decideLoginBounce(raw: string | undefined, now: number): BounceDecision {
+export function decideLoginBounce(raw: string | undefined, now: number, paymentReturn = false): BounceDecision {
   const { count, since } = parseBounce(raw, now);
-  if (count + 1 >= BOUNCE_LIMIT) return { action: "clear" };
+  // Just back from a payment: if the pages keep refusing the session, show the sign-in page, but never delete the cookie (it may be fine).
+  if (count + 1 >= BOUNCE_LIMIT) return paymentReturn ? { action: "show" } : { action: "clear" };
   return { action: "redirect", cookie: `${count + 1}.${since}` };
 }

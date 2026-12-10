@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Bell, Users, Check, Globe, Phone, Mail, MapPin, DollarSign, Wallet, CreditCard, Lock, ScrollText, MessageCircle } from "lucide-react";
 import { CURRENCIES } from "@/lib/currency";
 import { useFlags } from "@/components/providers/FlagsProvider";
+import { useBilling } from "@/components/providers/BillingProvider";
+import { PlanBadge } from "@/components/dashboard/PlanBadge";
 import { ThemeColorPicker } from "@/components/theme/ThemeColorPicker";
 import { PackSettings } from "@/components/packs/PackSettings";
 import type { PackId } from "@/lib/packs/types";
@@ -71,6 +73,7 @@ type Tab = "profile" | "availability" | "booking" | "payments";
 
 export function SettingsClient({ business, customSlotInterval = false, stripePayments = false, tokenSessions = [], staff = [], payments }: { business: BusinessData; customSlotInterval?: boolean; stripePayments?: boolean; tokenSessions?: TokenSessionRow[]; staff?: { id: string; name: string }[]; payments?: GatewaySettingsProps }) {
   const router = useRouter();
+  const billing = useBilling();
   const { payments: paymentsEnabled } = useFlags();
   const [tab, setTab] = useState<Tab>("profile");
   const [saving, setSaving] = useState(false);
@@ -167,6 +170,19 @@ export function SettingsClient({ business, customSlotInterval = false, stripePay
             <MessageCircle size={14} />
             WhatsApp
           </Link>
+          {billing.available ? (
+            <Link href="/dashboard/billing" data-testid="settings-billing" className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-[#6b6b80] hover:text-[#0f0f1a]">
+              <CreditCard size={14} />
+              Plan &amp; billing
+              <PlanBadge plan={billing.badge} />
+            </Link>
+          ) : (
+            <span data-testid="settings-billing-unavailable" title={billing.reason ?? undefined} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-[#6b6b80] opacity-80 cursor-not-allowed">
+              <CreditCard size={14} />
+              Plan &amp; billing
+              <span className="text-[11px] font-normal text-[#6b6b80]">Owner only</span>
+            </span>
+          )}
           <Link href="/dashboard/settings/activity" className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-[#6b6b80] hover:text-[#0f0f1a]">
             <ScrollText size={14} />
             Activity

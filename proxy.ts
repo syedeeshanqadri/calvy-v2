@@ -6,7 +6,7 @@ import { canAccessOwnerArea, isCustomerToken } from "@/lib/customerAccess";
 import { ALWAYS_OPEN, ROUTE_PERMISSIONS } from "@/lib/permissions";
 import { accountBucket, csrfBlocked, ipBucket, skipsRateLimit } from "@/lib/apiGuard";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
-import { BOUNCE_COOKIE, BOUNCE_WINDOW_S, SESSION_COOKIE_RE, SIGNED_OUT_HINT_COOKIE, decideLoginBounce } from "@/lib/loginBounce";
+import { BOUNCE_COOKIE, BOUNCE_WINDOW_S, PAY_RETURN_COOKIE, PAY_RETURN_MAX_AGE_S, SESSION_COOKIE_RE, SIGNED_OUT_HINT_COOKIE, decideLoginBounce } from "@/lib/loginBounce";
 import { verifyGateForApi, unverifiedResponse } from "@/lib/verification";
 import { tenantNoindex } from "@/lib/searchVisibility";
 import { NOINDEX } from "@/lib/publicSite";
@@ -140,6 +140,16 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.next({ request: { headers }, headers: { "x-request-id": requestId } });
   }
 
+  // A gateway can send the customer back with a cross-site POST to a PAGE (pages cannot take one; the browser also withholds the Lax session cookie
+  // on it, which looked like a sign-out). Turn it into a plain GET of the same address with a 303: nothing in the body is read, the query is kept,
+  // and the GET carries the session cookie normally. New plan payments use /api/subscriptions/return; this also covers returns already in flight.
+  if (req.method === "POST" && (pathname === "/dashboard/billing" || pathname === "/booking/return")) {
+    const res = NextResponse.redirect(new URL(pathname + req.nextUrl.search, req.url), 303);
+    res.headers.set("Cache-Control", "private, no-store");
+    res.cookies.set(PAY_RETURN_COOKIE, "1", { path: "/", maxAge: PAY_RETURN_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+    return res;
+  }
+
   // Primary address: on production, calvy.io/<slug>/... is a 301 to https://<slug>.calvy.io/... (path and query kept). Staging, previews and
   // localhost keep /<slug> (lib/primaryAddress.ts). App routes and static folders are never treated as a business.
   const primary = primaryAddressRedirect({ host: req.headers.get("host"), pathname, search: req.nextUrl.search, rootDomain: ROOT_DOMAIN });
@@ -164,7 +174,8 @@ export default async function middleware(req: NextRequest) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
     if (token) {
       // A session the server pages reject (revoked) would bounce /dashboard -> /login -> /dashboard forever: after a few quick bounces, drop the dead cookie.
-      const decision = decideLoginBounce(req.cookies.get(BOUNCE_COOKIE)?.value, Date.now());
+      const decision = decideLoginBounce(req.cookies.get(BOUNCE_COOKIE)?.value, Date.now(), req.cookies.has(PAY_RETURN_COOKIE));
+      if (decision.action === "show") return NextResponse.next();
       if (decision.action === "clear") {
         const back = req.nextUrl.clone();
         back.pathname = "/login"; back.search = "?session=ended";

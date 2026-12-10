@@ -188,7 +188,7 @@ export async function startCheckout(i: { businessId: string; planId: PaidPlanId;
       subscriptionId, customer: { email, phone, name: business.owner?.name ?? business.name }, planName: `Calvy ${planName(i.planId)} ${intervalLabel(i.interval)}`.slice(0, 40),
       maxAmountMinor: q.newAmount, authorizationAmountMinor: authMinor,
       methods: i.method === "enach" ? ["enach"] : ["upi", "card"],
-      returnUrl: `${paymentBaseUrl()}/dashboard/billing?subscription_id=${encodeURIComponent(subscriptionId)}`,
+      returnUrl: `${paymentBaseUrl()}/api/subscriptions/return?subscription_id=${encodeURIComponent(subscriptionId)}`,
       expiresAt: new Date(now.getTime() + 24 * 3_600_000), tags: { businessId: i.businessId },
     });
   } catch (e) {

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { requestPushPermission } from "./PushSetup";
 import { Logo } from "@/components/ui/Logo";
 import { emitAlert } from "@/lib/alertEvents";
+import { useBilling } from "@/components/providers/BillingProvider";
 
 interface Notification {
   id: string;
@@ -39,6 +40,7 @@ export function Header({ title, subtitle }: HeaderProps) {
   const [loading, setLoading] = useState(false);
   const seenIds = useRef<Set<string> | null>(null);
 
+  const billing = useBilling();
   const { data: session, update: updateSession } = useSession();
   const userName = session?.user?.name ?? "User";
   const userEmail = session?.user?.email ?? "";
@@ -109,6 +111,10 @@ export function Header({ title, subtitle }: HeaderProps) {
 
         {/* Right actions */}
         <div className="flex items-center gap-1 flex-shrink-0">
+          {/* Free plan: a clear way to the upgrade page, for the owner. */}
+          {billing.isFree && billing.available && (
+            <Link href="/dashboard/billing" data-testid="header-upgrade" className="inline-flex items-center min-h-9 rounded-xl bg-[#0f0f1a] px-3 text-xs sm:text-sm font-semibold text-white mr-1">Upgrade</Link>
+          )}
           {/* Help — desktop only */}
           <button
             onClick={() => { setToast("Help center coming soon!"); setTimeout(() => setToast(""), 3000); }}

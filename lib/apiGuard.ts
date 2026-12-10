@@ -11,6 +11,9 @@ const NO_CSRF_PREFIXES = [
   "/api/subscriptions/webhook",
   "/api/whatsapp/webhook",
   "/api/cron/",
+  // Customers come back from a gateway with a cross-site POST. These two read nothing from the request and only answer with a 303 redirect.
+  "/api/payments/return",
+  "/api/subscriptions/return",
   // NextAuth runs its own CSRF token check (double-submit cookie) on every POST.
   "/api/auth/callback",
   "/api/auth/signin",

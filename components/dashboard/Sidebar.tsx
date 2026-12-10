@@ -15,8 +15,10 @@ import { Logo } from "@/components/ui/Logo";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { useTerms } from "@/components/providers/TermsProvider";
 import type { TermKey } from "@/lib/packs/types";
+import { useBilling } from "@/components/providers/BillingProvider";
+import { PlanBadge } from "@/components/dashboard/PlanBadge";
 
-const NAV_ITEMS: { label: string; href: string; icon: typeof LayoutDashboard; flag?: FeatureFlag; term?: TermKey; tokenOnly?: boolean; memberOnly?: boolean }[] = [
+const NAV_ITEMS: { label: string; href: string; icon: typeof LayoutDashboard; flag?: FeatureFlag; term?: TermKey; tokenOnly?: boolean; memberOnly?: boolean; billing?: boolean }[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Queue", href: "/dashboard/queue", icon: ListOrdered, tokenOnly: true },
   { term: "appointment", label: "Appointments", href: "/dashboard/appointments", icon: Calendar },
@@ -31,7 +33,7 @@ const NAV_ITEMS: { label: string; href: string; icon: typeof LayoutDashboard; fl
   { label: "Broadcasts", href: "/dashboard/broadcasts", icon: Megaphone, flag: "broadcasts" },
   { label: "Booking Page", href: "/dashboard/booking-page", icon: Link2 },
   { label: "Website", href: "/dashboard/website", icon: Globe },
-  { label: "Billing", href: "/dashboard/billing", icon: Sparkles, flag: "payments" },
+  { label: "Plan & billing", href: "/dashboard/billing", icon: Sparkles, billing: true },
   { label: "Support", href: "/dashboard/contact", icon: LifeBuoy },
   { label: "Phone alerts", href: "/dashboard/alerts", icon: Bell },
   { label: "Settings", href: "/dashboard/settings", icon: SlidersHorizontal },
@@ -46,7 +48,9 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { isOwner, allows } = useAccess();
   const { t, tokenMode } = useTerms();
   const labelOf = (i: { label: string; term?: TermKey }) => (i.term ? t(i.term, { plural: true, cap: true }) : i.label);
-  const items = NAV_ITEMS.filter((i) => (!i.flag || flags[i.flag]) && (!i.tokenOnly || tokenMode) && allows(i.href) && (!i.memberOnly || !isOwner));
+  const billing = useBilling();
+  // Plan & billing is always listed: a team member sees it greyed out with the reason instead of not finding it.
+  const items = NAV_ITEMS.filter((i) => i.billing || ((!i.flag || flags[i.flag]) && (!i.tokenOnly || tokenMode) && allows(i.href) && (!i.memberOnly || !isOwner)));
   const mainCount = tokenMode ? 5 : 4;
 
   return (
@@ -91,6 +95,19 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         {!collapsed && <p className="text-[10px] font-bold tracking-[2px] text-[#b0b0c0] uppercase px-3 pb-2 pt-4">Business</p>}
         {items.slice(mainCount).map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href);
+          if (item.billing && !billing.available) {
+            return (
+              <div key={item.label} data-testid="nav-billing-unavailable" aria-disabled="true" title={billing.reason ?? undefined} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#6b6b80] opacity-80 cursor-not-allowed", collapsed && "justify-center")}>
+                <item.icon size={18} className="flex-shrink-0" />
+                {!collapsed && (
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2 text-sm font-medium">{item.label}<PlanBadge plan={billing.badge} /></span>
+                    <span className="block text-[11px] leading-snug text-[#6b6b80] whitespace-normal">{billing.reason}</span>
+                  </span>
+                )}
+              </div>
+            );
+          }
           return (
             <Link
               key={item.label}
@@ -103,6 +120,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             >
               <item.icon size={18} className={cn("flex-shrink-0", isActive && "text-sky-600")} />
               {!collapsed && <span className="text-sm font-medium">{labelOf(item)}</span>}
+              {!collapsed && item.billing && <PlanBadge plan={billing.badge} className="ml-auto" />}
             </Link>
           );
         })}
