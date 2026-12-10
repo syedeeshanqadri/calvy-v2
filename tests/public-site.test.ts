@@ -62,9 +62,9 @@ describe("step-21 honest public site", () => {
     const privacy = read("app/privacy/page.tsx");
     for (const n of ["Cashfree", "Meta", "Google", "Resend"]) expect(privacy).toContain(n);
     const refund = read("app/refund-policy/page.tsx");
-    for (const n of ["₹10", "non-refundable", "rebook", "does not collect or hold service fees", "own payment gateway", "does not issue refunds", "last-minute", "partial billing periods"]) expect(refund).toContain(n);
+    for (const n of ["non-refundable", "rebook", "payment gateway&apos;s terms", "does not collect or hold service fees", "own payment gateway", "does not issue refunds", "last-minute", "partial billing periods"]) expect(refund).toContain(n);
     const terms = read("app/terms/page.tsx");
-    for (const n of ["does not collect or hold service fees", "non-refundable", "one rebooking", "partial billing periods"]) expect(terms).toContain(n);
+    for (const n of ["does not collect or hold service fees", "platform booking fee", "partial billing periods"]) expect(terms).toContain(n);
     for (const f of ["app/refund-policy/page.tsx", "app/terms/page.tsx", "app/contact/page.tsx", "app/privacy/page.tsx"]) expect(read(f), f).not.toMatch(/wallet credit|wallet/i);
     expect(read("app/service-delivery/page.tsx")).toMatch(/digital/i);
     // Razorpay is no longer Calvy's own processor: it may appear only as one of the gateways a BUSINESS connects (privacy page).

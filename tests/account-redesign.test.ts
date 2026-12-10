@@ -66,12 +66,13 @@ describe("fee wording: signed-in customers see their actual fee, the public mark
     expect(code("app/account/(app)/LevelUpCelebration.tsx")).toContain("{feeLabel}");
     expect(code("lib/notifications/templates.tsx")).toMatch(/feeLabel=\{`Rs \$\{p\.feeMinor \/ 100\}`\}/);
   });
-  it("the public marketing home page and About carry no Calvy fee amount (they say 'nominal fee'); checkout, terms, refund policy, help and owner settings keep exact amounts", () => {
+  it("the public marketing home page and About carry no Calvy fee amount (they say 'nominal fee'); checkout, help and owner settings keep exact amounts; the legal pages carry none", () => {
     for (const f of ["app/page.tsx", "app/about/page.tsx", "lib/landingFeatures.ts", "lib/landingFaq.ts", "lib/pricing.ts", "lib/planCopy.ts", ...readdirSync("components/landing").map((n) => `components/landing/${n}`)]) expect(code(f), f).not.toMatch(FEE);
     expect(code("lib/landingFeatures.ts")).toMatch(/nominal confirmation fee/);
     expect(code("lib/planCopy.ts")).toMatch(/nominal platform fee/);
-    expect(code("app/terms/page.tsx")).toContain("\u20B910");
-    expect(code("app/refund-policy/page.tsx")).toContain("\u20B910");
+    // The legal pages deliberately carry no fee amount (the fee may change): the refund policy alone says the fee is non-refundable.
+    expect(code("app/terms/page.tsx")).not.toMatch(FEE);
+    expect(code("app/refund-policy/page.tsx")).not.toMatch(FEE);
     expect(code("lib/helpArticles.ts")).toContain("Rs 10");
   });
   it("level perks carry no amount", () => {
