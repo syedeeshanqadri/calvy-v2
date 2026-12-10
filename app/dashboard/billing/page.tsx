@@ -32,8 +32,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     if (owned) returnState = await reconcileSubscription(returned).catch(() => "pending");
   }
 
-  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { plan: true, planStatus: true, currency: true, planOverridePlan: true, planOverrideUntil: true, intendedPlan: true } });
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { plan: true, planStatus: true, currency: true, planOverridePlan: true, planOverrideUntil: true, intendedPlan: true, ownerId: true } });
   if (!business) redirect("/login");
+  const owner = await prisma.user.findUnique({ where: { id: business.ownerId }, select: { email: true, emailVerified: true } });
   const sub = await currentSubscription(prisma, businessId);
   const invoices = await prisma.subscriptionInvoice.findMany({ where: { businessId }, orderBy: { issuedAt: "desc" }, take: 36 });
   const now = new Date();
@@ -48,6 +49,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const intended = parsePlanParam(planParam) ?? parsePlanParam(business.intendedPlan);
 
   const data: BillingData = {
+    verify: { email: owner?.email ?? session.user.email ?? "", verified: !!owner?.emailVerified },
     isIndia: gateway === "CASHFREE",
     gateway,
     currency: gateway === "RAZORPAY" ? "USD" : "INR",
