@@ -70,7 +70,7 @@ async function stubCashfreeSdk(page: Page, seen: { sdkOrigin: string | null; mod
 
 const continueBtn = (page: Page) => page.getByRole("button", { name: /^continue/i });
 
-async function bookFromTenant(page: Page, phone: string) {
+async function bookFromTenant(page: Page, phone: string, opts: { stopAtDetails?: boolean } = {}) {
   await page.goto(`${TENANT_ORIGIN}/book`);
   await expect(page.getByRole("heading", { name: "Choose services" })).toBeVisible();
   await page.getByRole("checkbox", { name: /^Pay Test Cut\b/ }).first().click();
@@ -98,6 +98,7 @@ async function bookFromTenant(page: Page, phone: string) {
   await page.locator("#booking-name").fill(`E2E Payer ${id}`);
   await page.locator("#booking-phone").fill(phone);
   await page.locator("#booking-email-address").fill(`e2e-pay-${id}@calvy.test`);
+  if (opts.stopAtDetails) return;
   await continueBtn(page).click();
 }
 
@@ -137,14 +138,24 @@ test("tenant booking → apex /pay → Cashfree → /booking/return → back to 
   expect(crossOrigin, "no cross-origin fetch from the tenant page").toEqual([]);
 });
 
-test("a phone number the gateway would refuse is stopped before any hold is made, with a message the customer can act on", async ({ page }) => {
+test("a number the gateway would refuse is caught inline on the form, so the pay step is never reached", async ({ page }) => {
   const before = orders.size;
   const posts: number[] = [];
   page.on("response", (res) => { if (res.request().method() === "POST" && res.url().includes("/api/bookings")) posts.push(res.status()); });
-  await bookFromTenant(page, "979797997");
-  await page.getByRole("button", { name: /Pay .*10.* book|Confirm booking/ }).click();
-  await expect(page.getByText("Please enter a valid 10-digit mobile number to pay online.")).toBeVisible({ timeout: 30_000 });
-  expect(posts).toEqual([400]);
-  expect(orders.size).toBe(before); // nothing reached Cashfree
+  await bookFromTenant(page, "979797997", { stopAtDetails: true }); // the 9-digit number from the production failure
+  const phone = page.locator("#booking-phone");
+  await phone.blur();
+  const msg = page.getByText("Enter a 10-digit mobile number starting with 6, 7, 8 or 9.");
+  await expect(msg).toBeVisible();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await expect(continueBtn(page)).toBeDisabled();
+  // Starts with 5: also refused. A valid number clears the message and lets the customer continue.
+  await phone.fill("5876543210");
+  await expect(msg).toBeVisible();
+  await phone.fill("+91 98765 43210");
+  await expect(msg).toHaveCount(0);
+  await expect(continueBtn(page)).toBeEnabled();
+  expect(posts).toEqual([]);
+  expect(orders.size).toBe(before); // nothing reached the booking API or Cashfree
   await expect(page.getByText("Network error")).toHaveCount(0);
 });

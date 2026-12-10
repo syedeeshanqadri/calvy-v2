@@ -40,6 +40,20 @@ export function validIndianMobile(raw: unknown, tz?: string | null): boolean {
   return /^\+91[6-9]\d{9}$/.test(e164);
 }
 
+export const PHONE_INDIA_MESSAGE = "Enter a 10-digit mobile number starting with 6, 7, 8 or 9.";
+export const PHONE_INTL_MESSAGE = "Enter a valid phone number with its country code, for example +44 7700 900123.";
+
+/**
+ * What is wrong with a typed phone number, or null when it is fine or empty (whether it is REQUIRED is the form's own check).
+ * India (`india`): a 10-digit mobile starting 6-9, with or without +91. Elsewhere: a number that is, or becomes, valid E.164 (8 to 15 digits;
+ * start it with + and the country code to be exact).
+ */
+export function phoneProblem(raw: string, opts: { india: boolean; tz?: string | null }): string | null {
+  if (!raw.trim()) return null;
+  if (opts.india) return validIndianMobile(raw, opts.tz) ? null : PHONE_INDIA_MESSAGE;
+  return normalizePhone(raw, opts.tz) ? null : PHONE_INTL_MESSAGE;
+}
+
 /**
  * Normalise a typed phone number to E.164, or null when it cannot be one
  * (empty, or not 8 to 15 digits). Spaces, dashes, dots and brackets are ignored.
