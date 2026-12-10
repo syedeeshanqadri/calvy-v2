@@ -2,6 +2,9 @@
 // minutes, on the production cron only, this asks the gateways what they know and applies the SAME transitions the webhooks would, idempotently:
 //   - Payments still CREATED after 10 minutes: if the gateway says the order is paid, apply PAID and settle (confirm the booking / refund a lapsed hold).
 //   - Subscriptions still PENDING after 10 minutes (Cashfree and Razorpay): fetch them and apply authorised / paid / halted / ended.
+//   - Renewal charges Calvy raised that no webhook confirmed after 15 minutes: Cashfree's payment status is read and applied (period + invoice, or dunning);
+//     Razorpay subscriptions whose paid period ended without a recorded charge are re-read the same way.
+//   - Once a day: every live subscription's mandate is re-read (Cashfree: cancelled/ended; Razorpay: charged/halted/cancelled), like the Status Changed webhooks.
 //   - Once a day: re-read the refunds of recent Calvy-fee payments, so a lost refund webhook is caught within a day.
 // Every correction is logged ("[Reconcile] corrected ...") and counted. A failing gateway call is counted as an error, never thrown: one bad row
 // or one gateway outage must not stop the rest. The numbers are kept in CronRun (job "reconcile"), and once a day a summary is logged and, when
@@ -18,6 +21,9 @@ const HOUR = 60 * MIN;
 export const RECONCILE_JOB = "reconcile";
 export const RECONCILE_SUMMARY_JOB = "reconcile-summary";
 export const RECONCILE_REFUNDS_JOB = "reconcile-refunds";
+export const RECONCILE_MANDATES_JOB = "reconcile-mandates";
+/** A raised charge is looked at once it has been unconfirmed this long. */
+export const CHARGE_MIN_AGE_MS = 15 * MIN;
 export const RECONCILE_EVERY_MS = 15 * MIN;
 /** Only a payment/subscription this old is looked at: younger ones are still in the customer's hands (the return page and the webhook handle them). */
 export const RECONCILE_MIN_AGE_MS = 10 * MIN;
@@ -31,9 +37,11 @@ export interface ReconcileCounts {
   paymentsChecked: number; paymentsCorrected: number;
   subscriptionsChecked: number; subscriptionsCorrected: number;
   refundsChecked: number; refundsCorrected: number;
+  renewalsChecked: number; renewalsCorrected: number;
+  mandatesChecked: number; mandatesCorrected: number;
   errors: number;
 }
-const zero = (): ReconcileCounts => ({ paymentsChecked: 0, paymentsCorrected: 0, subscriptionsChecked: 0, subscriptionsCorrected: 0, refundsChecked: 0, refundsCorrected: 0, errors: 0 });
+const zero = (): ReconcileCounts => ({ paymentsChecked: 0, paymentsCorrected: 0, subscriptionsChecked: 0, subscriptionsCorrected: 0, refundsChecked: 0, refundsCorrected: 0, renewalsChecked: 0, renewalsCorrected: 0, mandatesChecked: 0, mandatesCorrected: 0, errors: 0 });
 
 /** Everything that touches a gateway or applies a transition, injectable so the tests need no network. */
 export interface ReconcileDeps {
@@ -44,6 +52,10 @@ export interface ReconcileDeps {
   syncRefunds(payment: { id: string; providerOrderId: string; gatewayRef: string | null }, provider: PaymentProvider): Promise<boolean>;
   cashfreeSubscription(cfSubscriptionId: string): Promise<"corrected" | "none">;
   razorpaySubscription(rzpSubscriptionId: string): Promise<"corrected" | "none">;
+  /** A raised Cashfree renewal charge: read its payment status and apply success or failure. */
+  cashfreeCharge(cfSubscriptionId: string): Promise<"corrected" | "none">;
+  /** Cashfree mandate status: apply cancelled/ended. */
+  cashfreeMandate(cfSubscriptionId: string): Promise<"corrected" | "none">;
 }
 
 /** Pure: is a job due? Never run, or last run at least `every` ago. */
@@ -109,7 +121,39 @@ export async function runReconciliation(db: PrismaClient, deps: ReconcileDeps, n
     }
   });
 
-  // 3. Once a day: refunds of recent Calvy-fee payments.
+  // 3. Renewal charges: Cashfree charges Calvy raised and no webhook confirmed; Razorpay subscriptions whose paid period ended with no charge recorded.
+  const charges = await db.subscription.findMany({
+    where: { gateway: "CASHFREE", state: { in: ["ACTIVE", "AUTHORISED", "PAST_DUE"] }, chargePaymentId: { not: null }, chargeRaisedAt: { lte: new Date(now.getTime() - CHARGE_MIN_AGE_MS), gte: new Date(now.getTime() - 30 * 24 * HOUR) } },
+    orderBy: { chargeRaisedAt: "asc" }, take: BATCH, select: { id: true, cashfreeSubscriptionId: true },
+  });
+  await each(charges, c, async (s) => {
+    c.renewalsChecked++;
+    if ((await deps.cashfreeCharge(s.cashfreeSubscriptionId)) === "corrected") { c.renewalsCorrected++; logger.warn("[Reconcile] corrected: a renewal charge result (webhook) was missing", { subscriptionId: s.id, gateway: "CASHFREE" }); }
+  });
+  const overdue = await db.subscription.findMany({
+    where: { gateway: "RAZORPAY", billingMode: "RECURRING", state: { in: ["ACTIVE", "PAST_DUE"] }, rzpSubscriptionId: { not: null }, currentPeriodEnd: { lte: new Date(now.getTime() - CHARGE_MIN_AGE_MS), gte: new Date(now.getTime() - RECONCILE_MAX_AGE_MS) } },
+    orderBy: { currentPeriodEnd: "asc" }, take: BATCH, select: { id: true, rzpSubscriptionId: true },
+  });
+  await each(overdue, c, async (s) => {
+    c.renewalsChecked++;
+    if ((await deps.razorpaySubscription(s.rzpSubscriptionId!)) === "corrected") { c.renewalsCorrected++; logger.warn("[Reconcile] corrected: a renewal charge (webhook) was missing", { subscriptionId: s.id, gateway: "RAZORPAY" }); }
+  });
+
+  // 4. Once a day: every live subscription's mandate, like the Status Changed / halted / cancelled webhooks.
+  if (await claim(db, RECONCILE_MANDATES_JOB, REFUND_SWEEP_EVERY_MS, now)) {
+    const live = await db.subscription.findMany({
+      where: { state: { in: ["ACTIVE", "AUTHORISED", "PAST_DUE"] } }, orderBy: { updatedAt: "asc" }, take: 200,
+      select: { id: true, gateway: true, cashfreeSubscriptionId: true, rzpSubscriptionId: true },
+    });
+    await each(live, c, async (s) => {
+      const r = s.gateway === "RAZORPAY" ? (s.rzpSubscriptionId ? await deps.razorpaySubscription(s.rzpSubscriptionId) : null) : await deps.cashfreeMandate(s.cashfreeSubscriptionId);
+      if (r === null) return;
+      c.mandatesChecked++;
+      if (r === "corrected") { c.mandatesCorrected++; logger.warn("[Reconcile] corrected: a subscription status change (webhook) was missing", { subscriptionId: s.id, gateway: s.gateway }); }
+    });
+  }
+
+  // 5. Once a day: refunds of recent Calvy-fee payments.
   if (await claim(db, RECONCILE_REFUNDS_JOB, REFUND_SWEEP_EVERY_MS, now)) {
     const recent = await db.payment.findMany({
       where: { gatewayId: null, status: { in: ["PAID", "PARTIALLY_REFUNDED"] }, createdAt: { gte: new Date(now.getTime() - 30 * 24 * HOUR) } },
@@ -124,10 +168,31 @@ export async function runReconciliation(db: PrismaClient, deps: ReconcileDeps, n
     }
   }
 
+  await alertCorrections(c, now).catch((err) => logger.error("[Reconcile] correction alert failed", { err }));
   await recordCronRun(db, RECONCILE_JOB, startedAt, { ...c }, now).catch((err) => logger.error("[Reconcile] heartbeat not recorded", { err }));
   // recordCronRun stamps lastSuccessAt = now, which is what claim() reads for the next run.
   await dailySummary(db, now).catch((err) => logger.error("[Reconcile] daily summary failed", { err }));
   return c;
+}
+
+const correctedOf = (t: ReconcileCounts) => t.paymentsCorrected + t.subscriptionsCorrected + t.refundsCorrected + t.renewalsCorrected + t.mandatesCorrected;
+
+/** A correction means a webhook was missed (or not applied): tell the team now, not only in the daily summary. One email per run that corrected something. */
+async function alertCorrections(c: ReconcileCounts, now: Date): Promise<void> {
+  const n = correctedOf(c);
+  if (n === 0) return;
+  await notify({
+    event: "platform.alert", audience: "PLATFORM", subjectId: "reconcile-correction", version: now.toISOString(), recipient: TEAM_EMAIL, template: "form_notification",
+    payload: {
+      title: `A payment webhook was missed: the reconciliation made ${n} correction${n === 1 ? "" : "s"}`,
+      fields: {
+        "Payments": String(c.paymentsCorrected), "Plan sign-ups": String(c.subscriptionsCorrected), "Renewal charges": String(c.renewalsCorrected),
+        "Subscription status changes (cancelled / ended / halted)": String(c.mandatesCorrected), "Refunds": String(c.refundsCorrected),
+        "What to do": "Nothing is lost: the state was brought up to date from the gateway. If this repeats, check that the webhook URL and events are registered in the gateway dashboard and delivering (docs/payments-prelive.md).",
+      },
+      at: now.toUTCString(),
+    },
+  });
 }
 
 /** Pure: add up the runs of a period. */
@@ -145,7 +210,7 @@ export async function dailySummary(db: PrismaClient, now = new Date()): Promise<
   if (!(await claim(db, RECONCILE_SUMMARY_JOB, SUMMARY_EVERY_MS, now))) return "skipped";
   const rows = await db.cronRun.findMany({ where: { job: RECONCILE_JOB, finishedAt: { gte: new Date(now.getTime() - 24 * HOUR) } }, select: { counts: true } });
   const t = sumCounts(rows);
-  const corrected = t.paymentsCorrected + t.subscriptionsCorrected + t.refundsCorrected;
+  const corrected = correctedOf(t);
   logger.info("[Reconcile] daily summary", { runs: rows.length, ...t });
   if (corrected === 0 && t.errors === 0) return "logged";
   await notify({
@@ -156,6 +221,8 @@ export async function dailySummary(db: PrismaClient, now = new Date()): Promise<
         "Runs": String(rows.length),
         "Payments corrected / checked": `${t.paymentsCorrected} / ${t.paymentsChecked}`,
         "Plan subscriptions corrected / checked": `${t.subscriptionsCorrected} / ${t.subscriptionsChecked}`,
+        "Renewal charges corrected / checked": `${t.renewalsCorrected} / ${t.renewalsChecked}`,
+        "Subscription status changes corrected / checked": `${t.mandatesCorrected} / ${t.mandatesChecked}`,
         "Refunds corrected / checked": `${t.refundsCorrected} / ${t.refundsChecked}`,
         "Errors (gateway or database)": String(t.errors),
         "What a correction means": "A gateway event (webhook) did not reach us or was not applied; the reconciliation fixed it. Several a day means the webhook URL or events need checking in the gateway dashboard.",

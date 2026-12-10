@@ -5,7 +5,7 @@ import { prismaPaymentEventStore } from "@/lib/payments/db";
 import { providerForPayment, settlePaidPayment } from "@/lib/onlinePayment";
 import { syncGatewayRefunds } from "@/lib/payments/refunds";
 import { getSubsClient } from "@/lib/subscriptions/cashfree";
-import { reconcileSubscription } from "@/lib/subscriptions/service";
+import { reconcileCharge, reconcileMandate, reconcileSubscription } from "@/lib/subscriptions/service";
 import { reconcileIntlSubscription } from "@/lib/subscriptions/razorpayService";
 import type { ReconcileDeps } from "@/lib/payments/reconcile";
 
@@ -32,4 +32,6 @@ export const defaultReconcileDeps: ReconcileDeps = {
     return before?.state !== after?.state ? "corrected" : "none";
   },
   razorpaySubscription: (id) => reconcileIntlSubscription(id),
+  cashfreeCharge: (id) => reconcileCharge(id),
+  cashfreeMandate: (id) => reconcileMandate(id),
 };

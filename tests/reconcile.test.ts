@@ -10,7 +10,7 @@ import { dailySummary, isDue, runReconciliation, sumCounts, type ReconcileDeps }
 const NOW = new Date("2026-12-10T06:00:00Z");
 const min = (n: number) => new Date(NOW.getTime() - n * 60_000);
 
-function fakeDb(opts: { payments?: unknown[]; subs?: unknown[]; recent?: unknown[]; monitor?: Record<string, Date | null>; runs?: { counts: unknown }[] } = {}) {
+function fakeDb(opts: { payments?: unknown[]; subs?: unknown[]; charges?: unknown[]; overdue?: unknown[]; live?: unknown[]; recent?: unknown[]; monitor?: Record<string, Date | null>; runs?: { counts: unknown }[] } = {}) {
   const monitor: Record<string, Date | null> = { ...(opts.monitor ?? {}) };
   const runs: { job: string; counts: unknown }[] = [];
   const db = {
@@ -29,7 +29,10 @@ function fakeDb(opts: { payments?: unknown[]; subs?: unknown[]; recent?: unknown
       findMany: vi.fn(async () => opts.runs ?? runs.filter((r) => r.job === "reconcile")),
     },
     payment: { findMany: vi.fn(async ({ where }: { where: { status: unknown } }) => (where.status === "CREATED" ? opts.payments ?? [] : opts.recent ?? [])) },
-    subscription: { findMany: vi.fn(async () => opts.subs ?? []) },
+    subscription: {
+      findMany: vi.fn(async ({ where }: { where: { state?: unknown; chargePaymentId?: unknown; billingMode?: unknown } }) =>
+        where.state === "PENDING" ? opts.subs ?? [] : where.chargePaymentId ? opts.charges ?? [] : where.billingMode ? opts.overdue ?? [] : opts.live ?? []),
+    },
   };
   return { db: db as never, monitor, runs };
 }
@@ -39,7 +42,8 @@ function deps(over: Partial<ReconcileDeps> = {}): ReconcileDeps {
   return {
     providerFor: async () => provider("PAID"),
     applyPaid: vi.fn(async () => true), settle: vi.fn(async () => undefined), syncRefunds: vi.fn(async () => false),
-    cashfreeSubscription: vi.fn(async () => "corrected" as const), razorpaySubscription: vi.fn(async () => "none" as const), ...over,
+    cashfreeSubscription: vi.fn(async () => "corrected" as const), razorpaySubscription: vi.fn(async () => "none" as const),
+    cashfreeCharge: vi.fn(async () => "none" as const), cashfreeMandate: vi.fn(async () => "none" as const), ...over,
   };
 }
 const pay = { id: "p1", provider: "CASHFREE", providerOrderId: "o1", gatewayId: null, gatewayRef: null };
@@ -105,6 +109,33 @@ describe("pending subscriptions", () => {
     expect(await runReconciliation(db, d, NOW)).toMatchObject({ subscriptionsChecked: 2, subscriptionsCorrected: 1 });
     expect(d.cashfreeSubscription).toHaveBeenCalledWith("c1");
     expect(d.razorpaySubscription).toHaveBeenCalledWith("sub_r2");
+  });
+});
+
+describe("renewal charges and mandates", () => {
+  it("unconfirmed Cashfree charges are polled and counted; Razorpay overdue renewals use the Razorpay reconcile", async () => {
+    const { db } = fakeDb({ charges: [{ id: "s1", cashfreeSubscriptionId: "c1" }], overdue: [{ id: "s2", rzpSubscriptionId: "sub_r2" }] });
+    const d = deps({ cashfreeCharge: vi.fn(async () => "corrected" as const), razorpaySubscription: vi.fn(async () => "corrected" as const) });
+    expect(await runReconciliation(db, d, NOW)).toMatchObject({ renewalsChecked: 2, renewalsCorrected: 2 });
+    expect(d.cashfreeCharge).toHaveBeenCalledWith("c1");
+    expect(d.razorpaySubscription).toHaveBeenCalledWith("sub_r2");
+  });
+  it("the mandate check runs once a day, by gateway", async () => {
+    const live = [{ id: "s1", gateway: "CASHFREE", cashfreeSubscriptionId: "c1", rzpSubscriptionId: null }, { id: "s2", gateway: "RAZORPAY", cashfreeSubscriptionId: "c2", rzpSubscriptionId: "sub_r2" }];
+    const { db } = fakeDb({ live });
+    const d = deps({ cashfreeMandate: vi.fn(async () => "corrected" as const) });
+    expect(await runReconciliation(db, d, NOW)).toMatchObject({ mandatesChecked: 2, mandatesCorrected: 1 });
+    expect(d.cashfreeMandate).toHaveBeenCalledWith("c1");
+    expect(d.razorpaySubscription).toHaveBeenCalledWith("sub_r2");
+    expect(await runReconciliation(db, d, new Date(NOW.getTime() + 16 * 60_000))).toMatchObject({ mandatesChecked: 0 });
+  });
+  it("a correction emails the team at once; a clean run does not", async () => {
+    h.notify.mockClear();
+    await runReconciliation(fakeDb({ charges: [{ id: "s1", cashfreeSubscriptionId: "c1" }] }).db, deps({ cashfreeCharge: vi.fn(async () => "corrected" as const) }), NOW);
+    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ recipient: "team@calvy.io", subjectId: "reconcile-correction" }));
+    h.notify.mockClear();
+    await runReconciliation(fakeDb({ charges: [{ id: "s1", cashfreeSubscriptionId: "c1" }] }).db, deps(), NOW);
+    expect(h.notify).not.toHaveBeenCalled();
   });
 });
 

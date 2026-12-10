@@ -15,7 +15,7 @@ import {
   addInterval, classifyChange, desiredPlan, dunningDue, financialYear, graceEnd, invoiceLines, invoiceNumber, isPaidPlan, mandateCheck,
   overrideActive, planAmountMinor, planName, quoteUpgrade, retryDue, planPriceFor, taxKindFor, type Interval, type PaidPlanId,
 } from "@/lib/subscriptions/rules";
-import { getSubsClient, type SubsClient } from "@/lib/subscriptions/cashfree";
+import { ENDED_STATUSES, getSubsClient, type SubsClient } from "@/lib/subscriptions/cashfree";
 
 type Db = typeof prisma | Prisma.TransactionClient;
 export const TX = { timeout: 20_000, maxWait: 10_000 } as const;
@@ -302,6 +302,50 @@ export async function onChargeSucceeded(cashfreeSubscriptionId: string, p: { pay
     await sendNotice(n.sub, n.kind, { amountLabel: inr(n.amountMinor), dateLabel: dateLabel(n.end), invoiceNumber: n.invoiceNumber, ...(n.creditMinor > 0 ? { creditLabel: inr(n.creditMinor) } : {}), version: `${n.kind}:${n.invoiceNumber}` });
   }
   return out;
+}
+
+/**
+ * The reconciliation for a renewal charge Calvy raised that no webhook has confirmed: ask Cashfree where that payment stands and apply the same
+ * transition the webhook would. The event is claimed under the id the webhook would use (WebhookEvent), so the webhook and this can never both
+ * apply it; a failure while applying releases the claim so the next run tries again. Throws when Cashfree cannot be reached.
+ */
+export async function reconcileCharge(cashfreeSubscriptionId: string, client: SubsClient | null = getSubsClient(), now = new Date()): Promise<"corrected" | "none"> {
+  if (!client?.getPayment) throw new Error("Cashfree Subscriptions is not configured");
+  const sub = await prisma.subscription.findUnique({ where: { cashfreeSubscriptionId }, select: { chargePaymentId: true, state: true } });
+  if (!sub?.chargePaymentId) return "none";
+  const pay = await client.getPayment(cashfreeSubscriptionId, sub.chargePaymentId);
+  const type = pay.status === "SUCCESS" ? "SUBSCRIPTION_PAYMENT_SUCCESS" : pay.status === "FAILED" ? "SUBSCRIPTION_PAYMENT_FAILED" : pay.status === "CANCELLED" ? "SUBSCRIPTION_PAYMENT_CANCELLED" : null;
+  if (!type) return "none"; // still in flight (a UPI debit is raised a day ahead): nothing to apply yet
+  const eventId = `subs:${type}:${pay.paymentId}:${pay.status}`;
+  try {
+    await prisma.webhookEvent.create({ data: { provider: "CASHFREE", eventId, kind: pay.status === "SUCCESS" ? "PAYMENT_SUCCESS" : "PAYMENT_FAILED" } });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return "none"; // the webhook (or an earlier run) already applied it
+    throw e;
+  }
+  try {
+    if (pay.status === "SUCCESS") {
+      const r = await onChargeSucceeded(cashfreeSubscriptionId, { paymentId: pay.paymentId, amountMinor: pay.amountMinor, method: pay.method, now });
+      if (r === "amount_mismatch") logger.error("[Subscriptions] reconciled charge amount does not match the plan price", { cashfreeSubscriptionId, paymentId: pay.paymentId });
+      return r === "renewed" || r === "activated" ? "corrected" : "none";
+    }
+    return (await onChargeFailed(cashfreeSubscriptionId, now)) === "past_due" ? "corrected" : "none";
+  } catch (err) {
+    await prisma.webhookEvent.deleteMany({ where: { provider: "CASHFREE", eventId } }).catch(() => {});
+    throw err;
+  }
+}
+
+/** The daily mandate check: ask Cashfree whether the mandate was cancelled or ended and apply it like the Status Changed webhook. */
+export async function reconcileMandate(cashfreeSubscriptionId: string, client: SubsClient | null = getSubsClient(), now = new Date()): Promise<"corrected" | "none"> {
+  if (!client) throw new Error("Cashfree Subscriptions is not configured");
+  const before = await prisma.subscription.findUnique({ where: { cashfreeSubscriptionId }, select: { state: true } });
+  if (!before || before.state === "ENDED" || before.state === "PENDING") return "none";
+  const remote = await client.getSubscription(cashfreeSubscriptionId);
+  if (!ENDED_STATUSES.has(remote.status)) return "none";
+  await onMandateEnded(cashfreeSubscriptionId, now);
+  const after = await prisma.subscription.findUnique({ where: { cashfreeSubscriptionId }, select: { state: true } });
+  return after?.state === "ENDED" ? "corrected" : "none";
 }
 
 /** A charge failed. The first failure starts the 7-day grace; paid features stay until it ends (Business.plan follows desiredPlan). */
