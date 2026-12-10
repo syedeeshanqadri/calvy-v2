@@ -7,12 +7,28 @@
 //   - Payment.status becomes PARTIALLY_REFUNDED, or REFUNDED once the whole amount is back.
 //   - The platform fee ledger gets a REFUNDED entry for the part of Calvy's fee that went back, so Admin fee revenue nets it out. A fee that was
 //     already reversed (for example by refundPayment) is never reversed twice: the ledger is summed, not guessed.
+// Calvy issues NO refunds by policy (the Rs 10 fee and plan fees are non-refundable; business payments are the business's own). So anything
+// recorded here is an exception: a gateway auto-refund or a chargeback. It is tracked as a safety net and the team is emailed (alertTeam).
 // Plan invoices (SubscriptionInvoice) record refunds on refundedMinor the same way; the plan itself is NOT changed by a refund (an admin decides).
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { logger } from "@/lib/logger";
+import { notify } from "@/lib/notifications/enqueue";
+import { TEAM_EMAIL } from "@/lib/site";
 import type { GatewayRefund, PaymentProvider } from "./provider";
 
 type Db = PrismaClient | Prisma.TransactionClient;
+
+/** Email the team: a refund or chargeback is never expected, so every one is looked at. One email per payment and refunded total. Never throws. */
+export async function alertTeam(what: string, ref: string, fields: Record<string, string>): Promise<void> {
+  try {
+    await notify({
+      event: "platform.alert", audience: "PLATFORM", subjectId: `refund-${ref}`, version: fields["Refunded in total"] ?? "1", recipient: TEAM_EMAIL, template: "form_notification",
+      payload: { title: `Auto-refund or chargeback: ${what}`, fields: { ...fields, "Why you are seeing this": "Calvy issues no refunds. The gateway refunded this itself (auto-refund) or the customer's bank reversed it (chargeback). Check the payment in the gateway dashboard." }, at: new Date().toUTCString() },
+    });
+  } catch (err) {
+    logger.error("[Refunds] team alert not queued", { err, ref });
+  }
+}
 const TX = { timeout: 15_000, maxWait: 10_000 } as const;
 
 export type RefundableStatus = "CREATED" | "PAID" | "FAILED" | "EXPIRED" | "REFUNDED" | "PARTIALLY_REFUNDED";
@@ -41,7 +57,7 @@ export function feeReversalDue(i: { platformFeeMinor: number; amountMinor: numbe
 export type RefundOutcome =
   | { result: "unknown_payment" }
   | { result: "unchanged"; paymentId: string; status: RefundableStatus; refundedMinor: number }
-  | { result: "applied"; paymentId: string; from: RefundableStatus; to: RefundableStatus; refundedMinor: number; deltaMinor: number; feeReversedMinor: number };
+  | { result: "applied"; gatewayId: string | null; currency: string; amountMinor: number; paymentId: string; from: RefundableStatus; to: RefundableStatus; refundedMinor: number; deltaMinor: number; feeReversedMinor: number };
 
 /**
  * Set a payment's refunded total (absolute, never lowered) and everything that follows from it, under the same per-payment lock the other refund
@@ -50,7 +66,7 @@ export type RefundOutcome =
 export async function applyRefundTotal(db: PrismaClient, paymentId: string, totalRefundedMinor: number, source: string): Promise<RefundOutcome> {
   const out = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"payment:" + paymentId}, 0))`;
-    const p = await tx.payment.findUnique({ where: { id: paymentId }, select: { id: true, status: true, amountMinor: true, refundedMinor: true, platformFeeMinor: true, businessId: true, appointmentId: true } });
+    const p = await tx.payment.findUnique({ where: { id: paymentId }, select: { id: true, status: true, amountMinor: true, refundedMinor: true, platformFeeMinor: true, businessId: true, appointmentId: true, gatewayId: true, currency: true } });
     if (!p) return { result: "unknown_payment" as const };
     const total = Math.min(Math.max(0, Math.round(totalRefundedMinor)), p.amountMinor);
     if (total <= p.refundedMinor) return { result: "unchanged" as const, paymentId: p.id, status: p.status as RefundableStatus, refundedMinor: p.refundedMinor };
@@ -62,9 +78,13 @@ export async function applyRefundTotal(db: PrismaClient, paymentId: string, tota
     ]);
     const feeDue = feeReversalDue({ platformFeeMinor: p.platformFeeMinor, amountMinor: p.amountMinor, refundedMinor: total, charged: charged > 0, alreadyReversedMinor: reversed._sum.amountMinor ?? 0 });
     if (feeDue > 0) await tx.platformFeeEntry.create({ data: { businessId: p.businessId, appointmentId: p.appointmentId, paymentId: p.id, kind: "REFUNDED", amountMinor: feeDue } });
-    return { result: "applied" as const, paymentId: p.id, from: p.status as RefundableStatus, to, refundedMinor: total, deltaMinor: total - p.refundedMinor, feeReversedMinor: feeDue };
+    return { result: "applied" as const, gatewayId: p.gatewayId, currency: p.currency, amountMinor: p.amountMinor, paymentId: p.id, from: p.status as RefundableStatus, to, refundedMinor: total, deltaMinor: total - p.refundedMinor, feeReversedMinor: feeDue };
   }, TX);
   if (out.result === "applied") logger.warn("[Refunds] gateway refund recorded", { source, paymentId, from: out.from, to: out.to, refundedMinor: out.refundedMinor, deltaMinor: out.deltaMinor, feeReversedMinor: out.feeReversedMinor });
+  // Calvy's own money only (the Rs 10): a business's own gateway refunds are the business's matter.
+  if (out.result === "applied" && out.gatewayId === null) {
+    await alertTeam("confirmation fee", paymentId, { "Payment": paymentId, "Source": source, "Refunded in total": `${out.refundedMinor / 100} ${out.currency} of ${out.amountMinor / 100}`, "Status now": out.to });
+  }
   return out;
 }
 
@@ -92,6 +112,7 @@ export async function applyInvoiceRefundTotal(db: Db, paymentKey: string, totalR
   const claimed = await db.subscriptionInvoice.updateMany({ where: { id: inv.id, refundedMinor: { lt: total } }, data: { refundedMinor: total, refundedAt: now } });
   if (claimed.count !== 1) return { result: "unchanged", refundedMinor: inv.refundedMinor };
   logger.warn("[Refunds] plan payment refund recorded", { source, invoice: inv.number, refundedMinor: total, deltaMinor: total - inv.refundedMinor });
+  await alertTeam("plan payment", inv.number, { "Invoice": inv.number, "Source": source, "Refunded in total": `${total / 100} of ${inv.amountMinor / 100}` });
   return { result: "applied", invoiceNumber: inv.number, refundedMinor: total, deltaMinor: total - inv.refundedMinor };
 }
 
@@ -107,5 +128,6 @@ export async function addInvoiceRefund(db: Db, paymentKey: string, refundMinor: 
   const claimed = await db.subscriptionInvoice.updateMany({ where: { id: inv.id, refundedMinor: inv.refundedMinor }, data: { refundedMinor: total, refundedAt: now } });
   if (claimed.count !== 1) return { result: "unchanged", refundedMinor: inv.refundedMinor };
   logger.warn("[Refunds] plan payment refund recorded", { source, invoice: inv.number, refundedMinor: total, deltaMinor: total - inv.refundedMinor });
+  await alertTeam("plan payment", inv.number, { "Invoice": inv.number, "Source": source, "Refunded in total": `${total / 100} of ${inv.amountMinor / 100}` });
   return { result: "applied", invoiceNumber: inv.number, refundedMinor: total, deltaMinor: total - inv.refundedMinor };
 }

@@ -28,7 +28,7 @@ export default function TermsPage() {
         <li>Your subscription renews automatically until cancelled. You authorize us to charge the applicable fees to your selected payment method each billing cycle.</li>
         <li>You may cancel at any time. Access continues until the end of the current billing period.</li>
         <li><strong>Upgrades</strong> start immediately. We credit the unused part of your current period against the new plan, so you pay only the difference for the rest of that period (the credit is shown at checkout and on your invoice), and your new billing period starts from the upgrade.</li>
-        <li>We do not refund partial billing periods unless the law requires it. See the <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>.</li>
+        <li>Subscription fees are non-refundable: we do not refund partial billing periods or unused time unless the law requires it. See the <Link href="/refund-policy">Refund &amp; Cancellation Policy</Link>.</li>
         <li>Fees are exclusive of taxes unless stated otherwise. You are responsible for any applicable taxes.</li>
       </ul>
 

@@ -1,7 +1,9 @@
 // Pre-live hardening item 2: refunds made at the gateway are recorded (status, refunded total, fee ledger), idempotently, from verified events only.
 import { describe, it, expect, vi } from "vitest";
 
+const h = vi.hoisted(() => ({ notify: vi.fn(async () => undefined) }));
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
+vi.mock("@/lib/notifications/enqueue", () => ({ notify: h.notify }));
 
 import { applyInvoiceRefundTotal, addInvoiceRefund, applyRefundTotal, feeReversalDue, refundedTotal, statusAfterRefund, syncGatewayRefunds } from "@/lib/payments/refunds";
 import { cashfreeSignature, parseCashfreeRefundWebhook, parseCashfreeWebhook } from "@/lib/payments/cashfree";
@@ -35,7 +37,7 @@ describe("pure refund rules", () => {
 
 // A tiny in-memory stand-in for the parts of Prisma the refund code touches.
 function fakeDb(p: { status: string; amountMinor: number; refundedMinor: number; platformFeeMinor: number }, charged = 1) {
-  const pay = { id: "p1", businessId: "b1", appointmentId: "a1", ...p };
+  const pay = { id: "p1", businessId: "b1", appointmentId: "a1", gatewayId: null, currency: "INR", ...p };
   const entries: { kind: string; amountMinor: number }[] = [];
   const tx = {
     $executeRaw: vi.fn(async () => 1),
@@ -76,6 +78,17 @@ describe("applyRefundTotal", () => {
     const { db, entries } = fakeDb({ status: "PAID", amountMinor: 1000, refundedMinor: 0, platformFeeMinor: 1000 }, 0);
     await applyRefundTotal(db, "p1", 1000, "t");
     expect(entries).toHaveLength(0);
+  });
+});
+
+describe("the team is emailed", () => {
+  it("once per new refund total of a Calvy-fee payment, never for a repeat", async () => {
+    h.notify.mockClear();
+    const { db } = fakeDb({ status: "PAID", amountMinor: 1000, refundedMinor: 0, platformFeeMinor: 1000 });
+    await applyRefundTotal(db, "p1", 1000, "webhook:REFUND_STATUS_WEBHOOK");
+    await applyRefundTotal(db, "p1", 1000, "reconcile");
+    expect(h.notify).toHaveBeenCalledTimes(1);
+    expect(h.notify).toHaveBeenCalledWith(expect.objectContaining({ recipient: "team@calvy.io", event: "platform.alert" }));
   });
 });
 

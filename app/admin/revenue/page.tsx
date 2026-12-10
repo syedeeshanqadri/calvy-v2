@@ -98,13 +98,13 @@ export default async function AdminRevenuePage() {
       {/* Refunds made at the gateway (Cashfree / Razorpay dashboards or API), recorded by the refund webhooks and the reconciliation */}
       <div className="min-w-0 max-w-full bg-white rounded-2xl border border-[#e8e6e0] overflow-hidden">
         <div className="px-6 py-4 border-b border-[#f0ede8]">
-          <h2 className="font-syne font-semibold text-[15px]">Refunds</h2>
-          <p className="text-[#6b6b80] text-xs mt-1">Calvy&apos;s own money only: the confirmation fee and plan payments. Fee reversed in the ledger: {formatCurrencyAmount(refunds.feeReversedMinor / 100, "INR")}</p>
+          <h2 className="font-syne font-semibold text-[15px]">Auto-refunds &amp; chargebacks</h2>
+          <p className="text-[#6b6b80] text-xs mt-1">Calvy issues no refunds, so every row here is an exception (a gateway auto-refund or a chargeback) and the team is emailed. Calvy&apos;s own money only: the confirmation fee and plan payments. Fee reversed in the ledger: {formatCurrencyAmount(refunds.feeReversedMinor / 100, "INR")}</p>
         </div>
         {refunds.rows.length === 0 ? (
-          <div className="p-8 text-center text-[#6b6b80] text-sm">No refunds recorded</div>
+          <div className="p-8 text-center text-[#6b6b80] text-sm">No auto-refunds or chargebacks recorded</div>
         ) : (
-          <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="Refunds" tabIndex={0}>
+          <div className="max-w-full overflow-x-auto overscroll-x-contain" role="region" aria-label="Auto-refunds and chargebacks" tabIndex={0}>
           <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="bg-[#fafaf8] border-b border-[#f0ede8]">
