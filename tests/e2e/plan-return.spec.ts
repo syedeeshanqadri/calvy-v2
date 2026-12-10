@@ -89,7 +89,7 @@ for (const [name, plan, target] of [
 
     // Back from the gateway: still on our site, still signed in (never the login page), plan active.
     if (plan === "Pro") await expect(page.getByRole("heading", { name: /Welcome to Pro 🎉/ })).toBeVisible({ timeout: 60_000 });
-    else await expect(page.getByText("Your plan is active. Thank you!")).toBeVisible({ timeout: 60_000 });
+    else await expect(page.getByText("Your plan is active. Thank you!").first()).toBeVisible({ timeout: 60_000 });
     expect(new URL(page.url()).pathname).toBe("/dashboard/billing");
     expect(page.url()).not.toContain("/login");
     const cookies = await context.cookies(APEX);
