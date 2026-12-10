@@ -24,7 +24,7 @@ import { ensureCustomerAccount } from "@/lib/customerInvite";
 import { appBaseUrl } from "@/lib/auth-http";
 import { missingContact } from "@/lib/patients";
 import { tryNormalizeEmail } from "@/lib/email-normalize";
-import { normalizePhone } from "@/lib/phone";
+import { normalizePhone, validIndianMobile } from "@/lib/phone";
 import { assertNoDuplicatePatient, assertWithinPeopleCap, contactAtDailyCap, DuplicatePatientError } from "@/lib/patientsDb";
 import { isFeatureEnabled } from "@/lib/flags";
 import { PENDING_PAYMENT, holdExpiry } from "@/lib/holds";
@@ -244,6 +244,12 @@ async function bookingHandler(req: NextRequest) {
   // A phone number is needed for the Indian gateways; a card or PayPal payment abroad does not need one.
   if (charge.chargeMinor > 0 && !clientPhone && payConfig?.country === "IN") {
     return NextResponse.json({ error: "A phone number is needed to pay online." }, { status: 400 });
+  }
+
+  // An Indian gateway rejects a number that is not a 10-digit mobile (Cashfree answers "should be a valid phone number"). Refuse it here, BEFORE a hold
+  // is created, with a message the customer can act on, instead of failing after the hold.
+  if (charge.chargeMinor > 0 && clientPhone && payConfig?.country === "IN" && !validIndianMobile(clientPhone, business.timezone)) {
+    return NextResponse.json({ error: "Please enter a valid 10-digit mobile number to pay online.", code: "INVALID_PHONE" }, { status: 400 });
   }
 
   // Token businesses book a numbered place in a session; there is no clock time to choose.
@@ -476,7 +482,7 @@ async function bookingHandler(req: NextRequest) {
     feeCoupon = coupon;
     feeLevelInfo = level;
     const gateway = payCharge.route === "GATEWAY" ? await defaultGateway(business.id) : null;
-    if (payCharge.route === "GATEWAY" && !gateway) return NextResponse.json({ error: "Online payments are temporarily unavailable. Please try again later.", code: "PAYMENT_START_FAILED" }, { status: 503 });
+    if (payCharge.route === "GATEWAY" && !gateway) return NextResponse.json({ error: "Online payments are temporarily unavailable. Please try again later.", code: "PAYMENT_START_FAILED" }, { status: 422 });
     const hold = payCharge.chargeMinor > 0 ? holdExpiry() : null;
     // Paid in full online = prepaid; a deposit or the Rs 10 fee leaves the rest to pay at the venue.
     const venueMode = payCharge.route === "GATEWAY" && payCharge.chargeMinor >= toMinor(totalPrice, business.currency) && hold ? "prepaid" : "postpaid";
@@ -501,7 +507,7 @@ async function bookingHandler(req: NextRequest) {
       client: { id: client.id, name: clientName, email: clientEmail, phone: clientPhone ?? "" },
       note: `${serviceNamesLabel} ${date} ${time}`, gateway,
     });
-    if (!started.ok) return NextResponse.json({ error: started.error, code: "PAYMENT_START_FAILED" }, { status: 502 });
+    if (!started.ok) return NextResponse.json({ error: started.error, code: "PAYMENT_START_FAILED" }, { status: 422 });
     return NextResponse.json({ success: true, appointmentId: appointment.id, pendingPayment: true, checkout: started.checkout, isOnline });
   }
 

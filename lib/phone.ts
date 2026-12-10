@@ -32,6 +32,14 @@ export function callingCodeForTimezone(tz: string | null | undefined): string {
   return "91";
 }
 
+/** An Indian mobile as the gateways want it: +91 then exactly 10 digits starting 6-9. Other countries' numbers are not judged here (null/other codes pass through as valid E.164). */
+export function validIndianMobile(raw: unknown, tz?: string | null): boolean {
+  const e164 = normalizePhone(raw, tz);
+  if (!e164) return false;
+  if (!e164.startsWith("+91")) return true;
+  return /^\+91[6-9]\d{9}$/.test(e164);
+}
+
 /**
  * Normalise a typed phone number to E.164, or null when it cannot be one
  * (empty, or not 8 to 15 digits). Spaces, dashes, dots and brackets are ignored.

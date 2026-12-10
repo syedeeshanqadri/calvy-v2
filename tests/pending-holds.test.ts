@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  HOLD_MINUTES, beforeCancellationCutoff, holdExpiry, occupiesSlot, occupyingWhere, onPaid, settleCancellation,
+  HOLD_MINUTES, HOLD_MESSAGE, HOLD_MINUTES_SHOWN, beforeCancellationCutoff, holdExpiry, occupiesSlot, occupyingWhere, onPaid, settleCancellation,
 } from "@/lib/holds";
 import { hasBookingConflict } from "@/lib/booking";
 import { assignToken } from "@/lib/tokens";
@@ -87,5 +87,14 @@ describe("when a charge applies", () => {
     expect(computeCharge(cfg).chargeMinor).toBe(1000);
     expect(computeCharge({ ...cfg, platformFeeMinorIN: 0 }).chargeMinor).toBe(0);
     expect(computeCharge({ ...cfg, country: "US" }).chargeMinor).toBe(0);
+  });
+});
+
+describe("what customers are told about the hold", () => {
+  it("says 15 minutes (the rounded number), never the extra gateway minute", () => {
+    expect(HOLD_MINUTES_SHOWN).toBe(15);
+    expect(HOLD_MINUTES).toBe(16);
+    expect(HOLD_MESSAGE).toBe("We'll hold this slot for 15 minutes while you complete the payment.");
+    expect(HOLD_MESSAGE).not.toContain("16");
   });
 });

@@ -14,7 +14,7 @@ import { TokenPicker, type TokenOption } from "@/components/tokens/TokenPicker";
 import { chargeForConfig } from "@/lib/fees";
 import { DiscountBox, type DiscountResult } from "./DiscountBox";
 import { launchCheckout } from "@/lib/payments/launchCheckout";
-import { HOLD_MINUTES } from "@/lib/holds";
+import { HOLD_MESSAGE } from "@/lib/holds";
 import { addMyBooking, datesBookerHolds, loadBooker, loadMyBookings, saveBooker, sessionsBookerHolds, takeAgain, type MyBooking } from "@/lib/bookAgain";
 import { AnotherBooking } from "@/components/booking/AnotherBooking";
 import { CreateAccountOffer } from "@/components/booking/CreateAccountOffer";
@@ -378,18 +378,23 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
           ...(searchParams?.get("vt") ? { verifiedTicket: searchParams.get("vt") } : {}),
         }),
       });
-      const data = await res.json();
+      // The reply is read leniently: a gateway or CDN error page in front of the app is not JSON and must not look like a lost connection.
+      const data = await res.json().catch(() => ({} as Record<string, any>));
+      if (res.ok && !Object.keys(data).length) throw new Error("empty reply");
       if (!res.ok) {
         // Same person already booked that day, or too many people for this booker: a friendly answer, not an error.
         if (data.code === "DUPLICATE_PATIENT" || data.code === "PEOPLE_CAP") { setRefusal({ message: data.error, code: data.code }); return; }
-        setError(data.error ?? "Something went wrong.");
+        setError(data.error ?? `We couldn't complete this booking just now (error ${res.status}). Please try again in a moment.`);
         return;
       }
       // Remember this booking in the tab, so the next one can grey out the date. A paid one counts once paid.
       const kept = { date: bookingDateIso, patient: patientLabel, label: data.token ? `Queue no. #${data.token.number}` : `${selectedTime}`, tokenSessionId: tokenMode ? tokenPick?.id : undefined, serviceIds: selectedServices, staffId: selectedStaff && selectedStaff !== "any" ? selectedStaff : null };
       if (data.checkout) {
         addMyBooking(business.slug, { ...kept, orderId: data.checkout.orderId, confirmed: false });
-        await launchCheckout(data.checkout);
+        // The hold and the order were created above on THIS origin (same-origin API). What follows is a full-page navigation to the payment page
+        // (for Cashfree: https://calvy.io/pay/<signed token>), not a fetch, so nothing here is cross-origin. A failure to open it is not a network error.
+        try { await launchCheckout(data.checkout); }
+        catch { setError("We couldn't open the payment page. Your slot is still held for a few minutes; please press the button again."); }
         return;
       }
       addMyBooking(business.slug, { ...kept, confirmed: true });
@@ -871,7 +876,7 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
                 </div>
               </div>
               {payNowMinor > 0 && (
-                <p className="bk-note ok">You&apos;ll pay {payNowLabel} securely online (UPI recommended). Your {appt1} is held for {HOLD_MINUTES} minutes while you pay.</p>
+                <p className="bk-note ok">You&apos;ll pay {payNowLabel} securely online (UPI recommended). {HOLD_MESSAGE}</p>
               )}
               {payAtVenue && payNowMinor === 0 && (
                 <p className="bk-note warn">Payment will be collected at the time of your appointment.</p>

@@ -1,3 +1,4 @@
+import { businessSiteUrl } from "@/lib/siteBase";
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -36,7 +37,7 @@ async function GET_handler(request: NextRequest) {
   return NextResponse.json({
     view,
     booking: {
-      businessName: a.business.name, businessSlug: a.business.slug, serviceName: a.service.name,
+      businessName: a.business.name, businessSlug: a.business.slug, siteUrl: businessSiteUrl(a.business.slug), serviceName: a.service.name,
       staffName: a.staff?.name ?? null, date: formatDateLabel(a.date, tz), time: formatTimeLabel(a.estimatedAt ?? a.date, tz),
       token: a.tokenNumber ? { number: a.tokenNumber, sessionName: a.tokenSession?.name ?? "", trackUrl: trackingUrl(a.business.slug, a.id) } : null,
       holdExpiresAt: view === "pending" ? a.holdExpiresAt : null,

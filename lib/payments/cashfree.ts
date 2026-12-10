@@ -13,6 +13,8 @@ export interface CashfreeConfig {
   appId: string;
   secretKey: string;
   env: "sandbox" | "production";
+  /** Tests only, sandbox only (see createCashfreeProvider). */
+  apiBaseUrl?: string;
 }
 
 /** Minor units -> Cashfree amount (rupees, 2 decimals). */
@@ -119,7 +121,8 @@ export function parseCashfreeWebhook(rawBody: string, headers: Headers, secretKe
 const ORDER_STATES: Record<string, OrderState> = { ACTIVE: "ACTIVE", PAID: "PAID", EXPIRED: "EXPIRED", TERMINATED: "TERMINATED" };
 
 export function createCashfreeProvider(config: CashfreeConfig, fetchImpl: typeof fetch = fetch): PaymentProvider {
-  const base = BASE_URL[config.env];
+  // Tests only: a stand-in Cashfree server (the e2e suite). Honoured in SANDBOX mode only, so no override can ever redirect live-key traffic.
+  const base = config.env === "sandbox" && config.apiBaseUrl ? config.apiBaseUrl.replace(/\/+$/, "") : BASE_URL[config.env];
 
   async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
     const res = await fetchImpl(`${base}${path}`, {

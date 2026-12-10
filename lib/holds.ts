@@ -9,6 +9,10 @@
  */
 export const HOLD_MINUTES = 16;
 
+/** What customers are told: the whole number, never the extra minute (HOLD_MINUTES is 16 only because Cashfree needs an expiry over 15). */
+export const HOLD_MINUTES_SHOWN = 15;
+export const HOLD_MESSAGE = `We'll hold this slot for ${HOLD_MINUTES_SHOWN} minutes while you complete the payment.`;
+
 export const PENDING_PAYMENT = "pending_payment";
 export const EXPIRED = "expired";
 

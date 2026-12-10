@@ -188,6 +188,21 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-wizard
         run: npm run test:e2e:wizard -- --output=test-results-wizard
 
+      # The tenant checkout hand-off (tests/e2e/tenant-checkout.spec.ts): book on {slug}.localhost, hand off to the apex /pay page, Cashfree (a
+      # stand-in HTTP server + a stubbed SDK, sandbox mode only), /booking/return and back. Needs the Cashfree sandbox env names pointed at the stand-in.
+      - name: Restart the app for the tenant checkout test
+        if: ${{ !cancelled() }}
+        run: |
+          pkill -f "next start" || true
+          pkill -f "next-server" || true
+          npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
+          FEATURE_ONLINE_PAYMENTS=1 CASHFREE_APP_ID=TESTCI CASHFREE_SECRET_KEY=cfsk_ma_test_ci CASHFREE_ENV=sandbox CASHFREE_SANDBOX_API_URL=http://127.0.0.1:4010 npm start > server-checkout.log 2>&1 &
+          npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
+
+      - name: Tenant checkout tests
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e:checkout
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -200,6 +215,7 @@ jobs:
             test-results-wizard/
             server.log
             server-wizard.log
+            server-checkout.log
           retention-days: 7
 
   # Build-only: a broken Dockerfile (the self-hosted Coolify image) fails the PR. Nothing is pushed to any registry.
