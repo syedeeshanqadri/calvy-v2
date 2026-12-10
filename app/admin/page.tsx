@@ -53,7 +53,7 @@ export default async function AdminOverviewPage() {
         <Tile label="Businesses" value={s.businesses.total} sub={s.businesses.suspended ? `${s.businesses.suspended} suspended` : "none suspended"} />
         <Tile label="Sign-ups" value={s.signups.last7} sub={`last 7 days · ${s.signups.last30} in 30 days`} />
         <Tile label="Active" value={s.activity.active} sub={`booked in the last 30 days · ${s.activity.dormant} dormant`} />
-        <Tile label={`Rs 10 fee revenue${s.feeRevenue.sandbox ? " (sandbox)" : ""}`} value={formatCurrencyAmount(s.feeRevenue.totalMinor / 100, "INR")} sub={`${formatCurrencyAmount(s.feeRevenue.last30Minor / 100, "INR")} in 30 days`} />
+        <Tile label="Booking fee revenue (live)" value={formatCurrencyAmount(s.feeRevenue.totalMinor / 100, "INR")} sub={`${formatCurrencyAmount(s.feeRevenue.last30Minor / 100, "INR")} in 30 days · sandbox (test) ${formatCurrencyAmount(s.feeRevenue.sandboxMinor / 100, "INR")}`} />
       </section>
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Bookings">

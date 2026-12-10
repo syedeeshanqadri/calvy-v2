@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useFlags } from "@/components/providers/FlagsProvider";
+import { formatCurrencyAmount } from "@/lib/currency";
 import { Check, Edit2, X, Plus, Infinity } from "lucide-react";
 
 interface PlanConfig {
@@ -229,7 +230,7 @@ export function PlansClient({ plans: initialPlans, tenantCounts }: Props) {
               </div>
 
               <p className="font-syne font-bold text-3xl mb-0.5">
-                {plan.price === 0 ? "Free" : `$${plan.price}`}
+                {plan.price === 0 ? "Free" : formatCurrencyAmount(plan.price, "USD")}
               </p>
               {plan.price > 0 && <p className="text-[#6b6b80] text-xs mb-3">/month</p>}
               <p className="text-[#6b6b80] text-xs mb-4">{plan.description}</p>
