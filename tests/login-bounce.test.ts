@@ -36,3 +36,14 @@ describe("dead-session redirect loop breaker", () => {
     expect(src).toMatch(/pathname === "\/login" \|\| pathname === "\/signup"[\s\S]*decideLoginBounce[\s\S]*SESSION_COOKIE_RE/);
   });
 });
+
+describe("a payment return never costs the session", () => {
+  it("after the limit, a visitor just back from a payment is shown the sign-in page; the cookie is not deleted", () => {
+    const hot = `${BOUNCE_LIMIT - 1}.${NOW - 1000}`;
+    expect(decideLoginBounce(hot, NOW)).toEqual({ action: "clear" });
+    expect(decideLoginBounce(hot, NOW, true)).toEqual({ action: "show" });
+  });
+  it("a first bounce is a normal redirect either way", () => {
+    expect(decideLoginBounce(undefined, NOW, true).action).toBe("redirect");
+  });
+});

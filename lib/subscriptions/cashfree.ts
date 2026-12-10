@@ -7,7 +7,7 @@ import { PaymentProviderError } from "@/lib/payments/provider";
 const API_VERSION = "2026-01-01";
 const BASE = { sandbox: "https://sandbox.cashfree.com/pg", production: "https://api.cashfree.com/pg" } as const;
 
-export interface SubsConfig { appId: string; secretKey: string; env: "sandbox" | "production" }
+export interface SubsConfig { appId: string; secretKey: string; env: "sandbox" | "production"; /** Tests only, sandbox only: a stand-in Cashfree server (the e2e suite). */ apiBaseUrl?: string }
 
 /** Minor units -> Cashfree amount (rupees). */
 export const toRupees = (minor: number) => Math.round(minor) / 100;
@@ -137,7 +137,8 @@ export interface SubsClient {
 }
 
 export function createSubsClient(config: SubsConfig, fetchImpl: typeof fetch = fetch): SubsClient {
-  const base = BASE[config.env];
+  // Honoured in SANDBOX mode only, so no override can ever redirect live-key traffic.
+  const base = config.env === "sandbox" && config.apiBaseUrl ? config.apiBaseUrl.replace(/\/+$/, "") : BASE[config.env];
 
   async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
     const res = await fetchImpl(`${base}${path}`, {
@@ -206,7 +207,7 @@ let cached: SubsClient | null | undefined;
 export function getSubsClient(env: NodeJS.ProcessEnv = process.env): SubsClient | null {
   if (env === process.env && cached !== undefined) return cached;
   const c = env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY
-    ? createSubsClient({ appId: env.CASHFREE_APP_ID, secretKey: env.CASHFREE_SECRET_KEY, env: env.CASHFREE_ENV === "production" ? "production" : "sandbox" })
+    ? createSubsClient({ appId: env.CASHFREE_APP_ID, secretKey: env.CASHFREE_SECRET_KEY, env: env.CASHFREE_ENV === "production" ? "production" : "sandbox", apiBaseUrl: env.CASHFREE_SANDBOX_API_URL?.trim() || undefined })
     : null;
   if (env === process.env) cached = c;
   return c;

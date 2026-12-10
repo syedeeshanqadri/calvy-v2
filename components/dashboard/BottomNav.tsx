@@ -15,6 +15,8 @@ import { useFlags } from "@/components/providers/FlagsProvider";
 import type { FeatureFlag } from "@/lib/flags";
 import { useTerms } from "@/components/providers/TermsProvider";
 import type { TermKey } from "@/lib/packs/types";
+import { useBilling } from "@/components/providers/BillingProvider";
+import { PlanBadge } from "@/components/dashboard/PlanBadge";
 
 const PRIMARY: { label: string; href: string; icon: typeof LayoutDashboard; exact?: boolean; term?: TermKey }[] = [
   { label: "Today", href: "/dashboard", icon: LayoutDashboard, exact: true },
@@ -26,7 +28,7 @@ const PRIMARY: { label: string; href: string; icon: typeof LayoutDashboard; exac
 const QUEUE_ITEM = { label: "Queue", href: "/dashboard/queue", icon: ListOrdered };
 const CALENDAR_ITEM = PRIMARY[1];
 
-const ALL_MORE_ITEMS: { label: string; href: string; icon: typeof UserCog; flag?: FeatureFlag; term?: TermKey }[] = [
+const ALL_MORE_ITEMS: { label: string; href: string; icon: typeof UserCog; flag?: FeatureFlag; term?: TermKey; billing?: boolean }[] = [
   { term: "appointment", label: "Bookings", href: "/dashboard/appointments", icon: Calendar },
   { label: "Staff", href: "/dashboard/staff", icon: UserCog },
   { label: "Payments", href: "/dashboard/payments", icon: CreditCard, flag: "payments" },
@@ -37,7 +39,7 @@ const ALL_MORE_ITEMS: { label: string; href: string; icon: typeof UserCog; flag?
   { label: "Broadcasts", href: "/dashboard/broadcasts", icon: Megaphone, flag: "broadcasts" },
   { label: "Booking Page", href: "/dashboard/booking-page", icon: Link2 },
   { label: "Website", href: "/dashboard/website", icon: Globe },
-  { label: "Billing", href: "/dashboard/billing", icon: Sparkles, flag: "payments" },
+  { label: "Plan & billing", href: "/dashboard/billing", icon: Sparkles, billing: true },
   { label: "Phone alerts", href: "/dashboard/alerts", icon: Bell },
   { label: "Settings", href: "/dashboard/settings", icon: SlidersHorizontal },
 ];
@@ -49,7 +51,9 @@ export function BottomNav() {
   const { t, tokenMode } = useTerms();
   const labelOf = (i: { label: string; term?: TermKey }) => (i.term ? t(i.term, { plural: true, cap: true }) : i.label);
   const bar = (tokenMode ? PRIMARY.map((i) => (i === CALENDAR_ITEM ? QUEUE_ITEM : i)) : PRIMARY).filter((i) => allows(i.href));
-  const MORE_ITEMS = [...(tokenMode ? [CALENDAR_ITEM] : []), ...ALL_MORE_ITEMS].filter((i) => (!("flag" in i) || !i.flag || flags[i.flag]) && allows(i.href));
+  const billing = useBilling();
+  // Plan & billing is always listed: a team member sees it greyed out with the reason instead of not finding it.
+  const MORE_ITEMS = [...(tokenMode ? [CALENDAR_ITEM] : []), ...ALL_MORE_ITEMS].filter((i) => ("billing" in i && i.billing) || ((!("flag" in i) || !i.flag || flags[i.flag]) && allows(i.href)));
   const [showMore, setShowMore] = useState(false);
 
   const isMoreActive = MORE_ITEMS.some(item => pathname.startsWith(item.href));
@@ -97,6 +101,15 @@ export function BottomNav() {
         <div className="grid grid-cols-3 gap-2 px-4 pb-3">
           {MORE_ITEMS.map(item => {
             const isActive = pathname.startsWith(item.href);
+            if ("billing" in item && item.billing && !billing.available) {
+              return (
+                <div key={item.href} data-testid="more-billing-unavailable" role="note" className="flex flex-col items-center gap-1 p-3 rounded-2xl text-[#6b6b80] opacity-80">
+                  <item.icon size={20} strokeWidth={1.5} />
+                  <span className="text-[11px] font-medium text-center leading-tight">{labelOf(item)}</span>
+                  <span className="text-[10px] leading-tight text-center text-[#6b6b80]">Owner only</span>
+                </div>
+              );
+            }
             return (
               <Link
                 key={item.href}
@@ -109,10 +122,13 @@ export function BottomNav() {
               >
                 <item.icon size={20} strokeWidth={isActive ? 2.5 : 1.5} />
                 <span className="text-[11px] font-medium text-center leading-tight">{labelOf(item)}</span>
+                {"billing" in item && item.billing && <PlanBadge plan={billing.badge} />}
               </Link>
             );
           })}
         </div>
+
+        {!billing.available && billing.reason && <p data-testid="more-billing-reason" className="px-5 pb-2 text-[11px] leading-snug text-[#6b6b80]">Plan &amp; billing: {billing.reason}</p>}
 
         <div className="px-4 pb-3 pt-1 border-t border-[#f0ede8] mx-4 rounded-xl">
           <button

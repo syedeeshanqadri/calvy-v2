@@ -36,6 +36,7 @@ async function main() {
     for (const s of staff) await prisma.staffService.create({ data: { staffId: s.id, serviceId: service.id } });
   }
   await payFixture(business.id);
+  await planFixture(business.id);
   console.log("e2e fixtures ready");
 }
 
@@ -60,3 +61,19 @@ async function payFixture(salonId: string) {
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());
+
+/**
+ * A second Indian Free-plan business with its own owner, for tests/e2e/plan-return.spec.ts: that test really upgrades the plan, which would
+ * change the Rs 10 fee behaviour of e2e-pay-studio that the checkout test depends on, so the two must not share a business.
+ */
+async function planFixture(salonId: string) {
+  const SLUG = "e2e-plan-studio";
+  if (await prisma.business.findUnique({ where: { slug: SLUG } })) return;
+  const salon = await prisma.business.findUniqueOrThrow({ where: { id: salonId } });
+  const owner = await prisma.user.create({ data: { name: "E2E Plan Owner", email: "e2e-plan-owner@calvy.test", password: await bcrypt.hash(PASSWORD, 12), emailVerified: new Date() } });
+  const { id: _id, createdAt: _c, updatedAt: _u, ownerId: _o, slug: _s, name: _n, ...rest } = salon;
+  void _id; void _c; void _u; void _o; void _s; void _n;
+  await prisma.business.create({
+    data: { ...rest, name: "E2E Plan Studio", slug: SLUG, ownerId: owner.id, currency: "INR", plan: "free", planStatus: "free", bookingMode: "SLOT", phone: "9876543211", email: "e2e-plan-studio@calvy.test" } as never,
+  });
+}
