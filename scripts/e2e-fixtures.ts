@@ -35,7 +35,28 @@ async function main() {
     const staff = await prisma.staff.findMany({ where: { businessId: business.id, isActive: true } });
     for (const s of staff) await prisma.staffService.create({ data: { staffId: s.id, serviceId: service.id } });
   }
+  await payFixture(business.id);
   console.log("e2e fixtures ready");
+}
+
+/**
+ * An Indian business on the Basic plan with one 500-rupee service: the booking asks for Calvy's confirmation fee online, which is the
+ * checkout path tests/e2e/tenant-checkout.spec.ts drives. Copied from the demo salon so it has the same hours, then made INR + free.
+ */
+async function payFixture(salonId: string) {
+  const SLUG = "e2e-pay-studio";
+  if (await prisma.business.findUnique({ where: { slug: SLUG } })) return;
+  const salon = await prisma.business.findUniqueOrThrow({ where: { id: salonId } });
+  const owner = await prisma.user.create({ data: { name: "E2E Pay Owner", email: "e2e-pay-owner@calvy.test", password: await bcrypt.hash(PASSWORD, 12), emailVerified: new Date() } });
+  const { id: _id, createdAt: _c, updatedAt: _u, ownerId: _o, slug: _s, name: _n, ...rest } = salon;
+  void _id; void _c; void _u; void _o; void _s; void _n;
+  const biz = await prisma.business.create({
+    data: { ...rest, name: "E2E Pay Studio", slug: SLUG, ownerId: owner.id, currency: "INR", plan: "free", planStatus: "free", bookingMode: "SLOT" } as never,
+  });
+  const svc = await prisma.service.create({ data: { businessId: biz.id, name: "Pay Test Cut", description: "Fixture", duration: 30, price: 500, category: "haircare", color: "#e84545", isActive: true } });
+  const staffSrc = await prisma.staff.findFirstOrThrow({ where: { businessId: salonId, isActive: true } });
+  const staff = await prisma.staff.create({ data: { businessId: biz.id, name: "Pay Tester", role: "Stylist", email: "pay-tester@calvy.test", color: "#3b82f6", isActive: true, workingHours: staffSrc.workingHours as never } });
+  await prisma.staffService.create({ data: { staffId: staff.id, serviceId: svc.id } });
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

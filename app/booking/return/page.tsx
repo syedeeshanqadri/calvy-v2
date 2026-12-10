@@ -9,7 +9,7 @@ import { AnotherBooking } from "@/components/booking/AnotherBooking";
 
 type View = "pending" | "confirmed" | "failed" | "expired" | "refunded";
 interface Booking {
-  businessName: string; businessSlug: string; serviceName: string; staffName: string | null;
+  businessName: string; businessSlug: string; siteUrl: string; serviceName: string; staffName: string | null;
   date: string; time: string; token: { number: number; sessionName: string; trackUrl: string | null } | null;
 }
 
@@ -97,13 +97,14 @@ function ReturnInner() {
                 )}
               </div>
             )}
+            {b && <a href={b.siteUrl} data-testid="back-to-business" className="mt-5 block rounded-xl bg-[#0f0f1a] text-white px-4 py-3 text-sm font-semibold text-center">Back to {b.businessName}</a>}
             {b && <div className="mt-5"><CreateAccountOffer email={bookerEmail} /></div>}
             {b && (
               <div className="mt-5 text-left">
                 {mine?.serviceIds?.length ? (
                   <AnotherBooking slug={b.businessSlug} bookPath={`/${b.businessSlug}/book`} serviceIds={mine.serviceIds} staffId={mine.staffId ?? null} date={mine.date} appointmentWord="appointment" />
                 ) : (
-                  <Link href={`/${b.businessSlug}/book`} className="block rounded-xl border border-[#e8e6e0] px-4 py-3 text-sm font-medium text-center hover:bg-[#f8f7f4]">Book another appointment</Link>
+                  <a href={`${b.siteUrl}/book`} className="block rounded-xl border border-[#e8e6e0] px-4 py-3 text-sm font-medium text-center hover:bg-[#f8f7f4]">Book another appointment</a>
                 )}
               </div>
             )}
@@ -127,7 +128,7 @@ function ReturnInner() {
                   ? "The slot was held for a short time and has been released. Please book again."
                   : "No booking was made. You can try again."}
             </p>
-            {b && <a href={`/${b.businessSlug}/book`} className="inline-block bg-[#0f0f1a] text-white font-semibold px-6 py-3 rounded-xl text-sm">Book again</a>}
+            {b && <a href={`${b.siteUrl}/book`} className="inline-block bg-[#0f0f1a] text-white font-semibold px-6 py-3 rounded-xl text-sm">Book again</a>}
           </>
         )}
       </div>

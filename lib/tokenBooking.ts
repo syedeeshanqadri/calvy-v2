@@ -204,7 +204,7 @@ export async function bookToken(input: TokenBookingInput): Promise<NextResponse>
   if (!fee.ok) return err(fee.status, fee.error, fee.code);
   const { charge, waived, rewarded, coupon, level } = fee.value;
   const gateway = charge.route === "GATEWAY" ? await defaultGateway(business.id) : null;
-  if (charge.route === "GATEWAY" && !gateway) return err(503, "Online payments are temporarily unavailable. Please try again later.", "PAYMENT_START_FAILED");
+  if (charge.route === "GATEWAY" && !gateway) return err(422, "Online payments are temporarily unavailable. Please try again later.", "PAYMENT_START_FAILED");
   const holdExpiresAt = charge.chargeMinor > 0 ? holdExpiry() : null;
 
   // Over the contact's daily quota: still booked, but no email or WhatsApp goes to the contact.
@@ -260,7 +260,7 @@ export async function bookToken(input: TokenBookingInput): Promise<NextResponse>
       client: { id: client.id, name: input.client.name, email: input.client.email, phone: input.client.phone ?? "" },
       note: `Token #${number} ${session.name} ${date}`, gateway,
     });
-    if (!started.ok) return err(502, started.error, "PAYMENT_START_FAILED");
+    if (!started.ok) return err(422, started.error, "PAYMENT_START_FAILED");
     return NextResponse.json({ success: true, appointmentId: appointment.id, pendingPayment: true, checkout: started.checkout, token, isOnline: input.isOnline ?? false });
   }
 

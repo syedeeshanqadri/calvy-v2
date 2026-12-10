@@ -16,6 +16,7 @@ export function getPaymentProvider(env: NodeJS.ProcessEnv = process.env): Paymen
       appId: env.CASHFREE_APP_ID,
       secretKey: env.CASHFREE_SECRET_KEY,
       env: env.CASHFREE_ENV === "production" ? "production" : "sandbox",
+      apiBaseUrl: env.CASHFREE_SANDBOX_API_URL?.trim() || undefined,
     });
   } else {
     provider = env.NODE_ENV === "production" ? null : createMockProvider();
