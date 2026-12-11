@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicUrl } from "@/lib/publicUrl";
 import { PAY_RETURN_COOKIE, PAY_RETURN_MAX_AGE_S } from "@/lib/loginBounce";
 
 export const dynamic = "force-dynamic";
@@ -11,12 +12,12 @@ const SUB = /^calvy_sub_[A-Za-z0-9_-]{1,240}$/;
 
 function back(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("subscription_id") ?? "";
-  const target = new URL("/dashboard/billing", req.nextUrl.origin);
+  const target = publicUrl(req, "/dashboard/billing");
   if (SUB.test(id)) target.searchParams.set("subscription_id", id);
   const res = NextResponse.redirect(target, 303);
   res.headers.set("Cache-Control", "private, no-store");
   // Tells the login-loop guard (proxy.ts) that this visit is a payment return, so it never drops the session cookie for it.
-  res.cookies.set(PAY_RETURN_COOKIE, "1", { path: "/", maxAge: PAY_RETURN_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+  res.cookies.set(PAY_RETURN_COOKIE, "1", { path: "/", maxAge: PAY_RETURN_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: target.protocol === "https:" });
   return res;
 }
 

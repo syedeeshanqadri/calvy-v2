@@ -1,4 +1,5 @@
 import { withAuth } from "next-auth/middleware";
+import { publicUrl } from "@/lib/publicUrl";
 import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
 import { featureForApiPath, isFeatureEnabled } from "@/lib/flags";
@@ -144,9 +145,9 @@ export default async function middleware(req: NextRequest) {
   // on it, which looked like a sign-out). Turn it into a plain GET of the same address with a 303: nothing in the body is read, the query is kept,
   // and the GET carries the session cookie normally. New plan payments use /api/subscriptions/return; this also covers returns already in flight.
   if (req.method === "POST" && (pathname === "/dashboard/billing" || pathname === "/booking/return")) {
-    const res = NextResponse.redirect(new URL(pathname + req.nextUrl.search, req.url), 303);
+    const res = NextResponse.redirect(publicUrl(req, pathname + req.nextUrl.search), 303);
     res.headers.set("Cache-Control", "private, no-store");
-    res.cookies.set(PAY_RETURN_COOKIE, "1", { path: "/", maxAge: PAY_RETURN_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+    res.cookies.set(PAY_RETURN_COOKIE, "1", { path: "/", maxAge: PAY_RETURN_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: publicUrl(req, "/").protocol === "https:" });
     return res;
   }
 
@@ -160,8 +161,8 @@ export default async function middleware(req: NextRequest) {
       signedIn: req.cookies.getAll().some((c) => SESSION_COOKIE_RE.test(c.name)),
     });
     if (preview.action === "start") {
-      const res = NextResponse.redirect(new URL(preview.location, req.url), 302);
-      res.cookies.set(PREVIEW_COOKIE, preview.slug, { path: "/", maxAge: PREVIEW_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+      const res = NextResponse.redirect(publicUrl(req, preview.location), 302);
+      res.cookies.set(PREVIEW_COOKIE, preview.slug, { path: "/", maxAge: PREVIEW_MAX_AGE_S, httpOnly: true, sameSite: "lax", secure: publicUrl(req, "/").protocol === "https:" });
       res.headers.set("Cache-Control", "private, no-store");
       return res;
     }
@@ -177,20 +178,15 @@ export default async function middleware(req: NextRequest) {
       const decision = decideLoginBounce(req.cookies.get(BOUNCE_COOKIE)?.value, Date.now(), req.cookies.has(PAY_RETURN_COOKIE));
       if (decision.action === "show") return NextResponse.next();
       if (decision.action === "clear") {
-        const back = req.nextUrl.clone();
-        back.pathname = "/login"; back.search = "?session=ended";
-        const res = NextResponse.redirect(back);
+        const res = NextResponse.redirect(publicUrl(req, "/login?session=ended"));
         // The login page shows why, and pre-fills the address for the sign-in link (a short-lived cookie, so the email never goes into a URL or a log).
-        if (typeof token.email === "string") res.cookies.set(SIGNED_OUT_HINT_COOKIE, encodeURIComponent(token.email), { path: "/login", maxAge: 600, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+        if (typeof token.email === "string") res.cookies.set(SIGNED_OUT_HINT_COOKIE, encodeURIComponent(token.email), { path: "/login", maxAge: 600, sameSite: "lax", secure: publicUrl(req, "/").protocol === "https:" });
         for (const c of req.cookies.getAll()) if (SESSION_COOKIE_RE.test(c.name)) res.cookies.set(c.name, "", { path: "/", maxAge: 0, httpOnly: true, secure: c.name.startsWith("__Secure-"), sameSite: "lax" });
         res.cookies.set(BOUNCE_COOKIE, "", { path: "/", maxAge: 0 });
         return res;
       }
-      const url = req.nextUrl.clone();
-      url.pathname = isCustomerToken(token) ? "/account" : "/dashboard";
-      url.search = "";
-      const res = NextResponse.redirect(url);
-      res.cookies.set(BOUNCE_COOKIE, decision.cookie, { path: "/", maxAge: BOUNCE_WINDOW_S, httpOnly: true, sameSite: "lax", secure: req.nextUrl.protocol === "https:" });
+      const res = NextResponse.redirect(publicUrl(req, isCustomerToken(token) ? "/account" : "/dashboard"));
+      res.cookies.set(BOUNCE_COOKIE, decision.cookie, { path: "/", maxAge: BOUNCE_WINDOW_S, httpOnly: true, sameSite: "lax", secure: publicUrl(req, "/").protocol === "https:" });
       return res;
     }
     return NextResponse.next();
@@ -208,13 +204,14 @@ export default async function middleware(req: NextRequest) {
     if (token?.role === "member") {
       const listed = pathname === "/dashboard" || ALWAYS_OPEN.includes(pathname) || ROUTE_PERMISSIONS.some((r) => pathname === r.prefix || pathname.startsWith(r.prefix + "/"));
       if (!listed) {
-        const url = req.nextUrl.clone();
-        url.pathname = "/dashboard";
-        url.search = "";
-        return NextResponse.redirect(url);
+        return NextResponse.redirect(publicUrl(req, "/dashboard"));
       }
     }
-    return authMiddleware(req as Parameters<typeof authMiddleware>[0], {} as Parameters<typeof authMiddleware>[1]);
+    const res = await authMiddleware(req as Parameters<typeof authMiddleware>[0], {} as Parameters<typeof authMiddleware>[1]);
+    // next-auth builds its sign-in redirect from the request's own (internal) address.
+    const location = res?.headers.get("location");
+    if (location?.startsWith(req.nextUrl.origin)) res!.headers.set("location", publicUrl(req, location.slice(req.nextUrl.origin.length)).href);
+    return res;
   }
 
   // For all other routes, only handle subdomain rewriting

@@ -7,7 +7,7 @@ type Env = Record<string, string | undefined>;
  */
 export function paymentBaseUrl(env: Env = process.env): string {
   if (env.VERCEL_ENV === "preview" && env.VERCEL_URL) return `https://${env.VERCEL_URL}`.replace(/\/+$/, "");
-  return (env.NEXT_PUBLIC_APP_URL ?? `http://localhost:${env.PORT ?? 3000}`).replace(/\/+$/, "");
+  return (env.NEXT_PUBLIC_APP_URL || `http://localhost:${env.PORT ?? 3000}`).replace(/\/+$/, "");
 }
 
 /**

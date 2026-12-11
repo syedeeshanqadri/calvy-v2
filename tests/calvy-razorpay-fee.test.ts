@@ -143,6 +143,7 @@ describe("checkout return endpoint", () => {
     process.env.RAZORPAY_KEY_ID = "rzp_test_x";
     process.env.RAZORPAY_KEY_SECRET = SECRET;
     process.env.CALVY_PAYMENT_GATEWAY = "razorpay";
+    process.env.NEXT_PUBLIC_APP_URL = "https://calvy.io";
     Object.assign(reply, { status, amount });
     vi.stubGlobal("fetch", (globalThis as { __rzp?: typeof fetch }).__rzp ??= (async () => new Response(JSON.stringify({ id: "pay_1", order_id: "order_R1", currency: "INR", method: "upi", ...reply }))) as typeof fetch);
     db.payment.findUnique.mockResolvedValue({ id: "p1", provider: "RAZORPAY", gatewayId: null, gatewayRef: "order_R1", amountMinor: 1000, currency: "INR" });

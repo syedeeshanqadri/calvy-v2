@@ -1,5 +1,5 @@
 // Admin -> Payments: every payment Calvy itself received. Two sources, one list:
-//   - the booking fee a customer pays Calvy (Payment rows with no business gateway, taken through Calvy's own Cashfree);
+//   - the booking fee a customer pays Calvy (Payment rows with no business gateway, taken through Calvy's own gateway, Razorpay or earlier Cashfree);
 //   - plan payments (SubscriptionInvoice): the first payment of a plan, and each renewal.
 // A business's own gateway payments are NOT Calvy's money and never appear here. Display only.
 import { prisma } from "@/lib/prisma";
@@ -7,13 +7,16 @@ import type { Prisma } from "@prisma/client";
 import { adminPayStatus, istDayStart, lastFour, maskName, type AdminPayStatus } from "@/lib/admin/money";
 import type { PayMode } from "@/lib/payments/mode";
 
+export type GatewayName = "Cashfree" | "Razorpay" | "Test";
+const gatewayName = (provider: string): GatewayName => (provider === "RAZORPAY" ? "Razorpay" : provider === "CASHFREE" ? "Cashfree" : "Test");
+
 export type PayType = "fee" | "plan" | "renewal";
 export const TYPE_LABEL: Record<PayType, string> = { fee: "Booking fee", plan: "Plan subscription", renewal: "Renewal" };
 
 export interface PaymentFilters { from?: string; to?: string; type?: string; status?: string; business?: string; mode?: string }
 export interface PaymentRow {
   key: string; at: Date; type: PayType; businessId: string; business: string; customer: string; phoneLast4: string;
-  amountMinor: number; refundedMinor: number; currency: string; gateway: "Cashfree" | "Razorpay"; ref: string; status: AdminPayStatus; mode: PayMode;
+  amountMinor: number; refundedMinor: number; currency: string; gateway: GatewayName; ref: string; status: AdminPayStatus; mode: PayMode;
 }
 
 const isType = (v?: string): v is PayType => v === "fee" || v === "plan" || v === "renewal";
@@ -40,13 +43,15 @@ export async function loadPayments(f: PaymentFilters, limit = PAYMENTS_LIMIT): P
     const pays = await prisma.payment.findMany({
       where: { gatewayId: null, ...(status ? { status: { in: statusIn[status] as never[] } } : {}), ...(mode ? { mode } : {}), ...range("createdAt"), ...(businessWhere ? { business: businessWhere } : {}) },
       orderBy: { createdAt: "desc" }, take: limit,
-      select: { id: true, createdAt: true, amountMinor: true, refundedMinor: true, currency: true, status: true, mode: true, providerOrderId: true, businessId: true, business: { select: { name: true } }, appointment: { select: { client: { select: { name: true, phone: true } } } } },
+      select: { id: true, createdAt: true, amountMinor: true, refundedMinor: true, currency: true, status: true, mode: true, providerOrderId: true, provider: true, paymentRef: true, gatewayRef: true, businessId: true, business: { select: { name: true } }, appointment: { select: { client: { select: { name: true, phone: true } } } } },
     });
     for (const p of pays) {
       rows.push({
         key: `fee:${p.id}`, at: p.createdAt, type: "fee", businessId: p.businessId, business: p.business.name,
         customer: maskName(p.appointment?.client.name), phoneLast4: lastFour(p.appointment?.client.phone),
-        amountMinor: p.amountMinor, refundedMinor: p.refundedMinor, currency: p.currency, gateway: "Cashfree", ref: p.providerOrderId,
+        amountMinor: p.amountMinor, refundedMinor: p.refundedMinor, currency: p.currency, gateway: gatewayName(p.provider),
+        // Razorpay: its payment id once paid (pay_...), else its order id (order_...). Cashfree: our order id, which is what its dashboard shows.
+        ref: p.provider === "RAZORPAY" ? p.paymentRef ?? p.gatewayRef ?? p.providerOrderId : p.providerOrderId,
         status: adminPayStatus(p.status), mode: p.mode === "LIVE" ? "LIVE" : "SANDBOX",
       });
     }

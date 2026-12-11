@@ -128,6 +128,9 @@ test("tenant booking → apex /pay → Razorpay → /booking/return → back to 
   const posts: { url: string; status: number }[] = [];
   page.on("response", (res) => { if (res.request().method() === "POST" && res.url().includes("/api/bookings")) posts.push({ url: res.url(), status: res.status() }); });
 
+  const returned: string[] = [];
+  page.on("response", (res) => { if (res.url().includes("/api/payments/razorpay/return")) returned.push(res.headers()["location"] ?? ""); });
+
   await bookFromTenant(page, "9876543210");
   const pay = page.getByRole("button", { name: /Pay .*10.* book|Confirm booking/ });
   await expect(pay).toBeVisible();
@@ -142,6 +145,9 @@ test("tenant booking → apex /pay → Razorpay → /booking/return → back to 
   expect(posts[0].status).toBe(200);
   expect(seen.sdkOrigin).toBe(APEX_ORIGIN);
   expect(new URL(page.url()).origin).toBe(APEX_ORIGIN);
+  // The redirect itself names the public address, never the one the server listens on.
+  expect(returned).toHaveLength(1);
+  expect(returned[0].startsWith(`${APEX_ORIGIN}/booking/return?order_id=`), returned[0]).toBe(true);
   expect([...orders.values()].at(-1)?.body.amount).toBe(1000);
   expect(seen.options?.callback_url).toContain(`${APEX_ORIGIN}/api/payments/razorpay/return?order_id=`);
   expect(seen.options?.config?.display?.sequence?.[0]).toBe("block.upi");

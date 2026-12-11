@@ -95,6 +95,7 @@ describe("the Payments list helpers", () => {
   });
   it("links Razorpay payments to the dashboard; Cashfree ids are copy-only", () => {
     expect(gatewayLink("Razorpay", "pay_ABC123", "LIVE")).toBe("https://dashboard.razorpay.com/app/payments/pay_ABC123");
+    expect(gatewayLink("Razorpay", "order_ABC123", "LIVE")).toBe("https://dashboard.razorpay.com/app/orders/order_ABC123");
     expect(gatewayLink("Cashfree", "calvy_x", "LIVE")).toBeNull();
   });
   it("CSV cells are quoted and a formula start is defused", () => {
@@ -123,7 +124,7 @@ describe("mode stamping", () => {
 });
 
 describe("loadPayments", () => {
-  const pay = (over: any = {}) => ({ id: "p1", createdAt: at("2026-12-10T10:00:00Z"), amountMinor: 1000, refundedMinor: 0, currency: "INR", status: "PAID", mode: "LIVE", providerOrderId: "calvy_a_b", businessId: "b1", business: { name: "Glow" }, appointment: { client: { name: "Asha Kapoor", phone: "+919876543210" } }, ...over });
+  const pay = (over: any = {}) => ({ id: "p1", createdAt: at("2026-12-10T10:00:00Z"), amountMinor: 1000, refundedMinor: 0, currency: "INR", status: "PAID", mode: "LIVE", provider: "CASHFREE", paymentRef: null, gatewayRef: null, providerOrderId: "calvy_a_b", businessId: "b1", business: { name: "Glow" }, appointment: { client: { name: "Asha Kapoor", phone: "+919876543210" } }, ...over });
   const inv = (id: string, subscriptionId: string, over: any = {}) => ({ id, subscriptionId, issuedAt: at("2026-12-09T10:00:00Z"), amountMinor: 34900, refundedMinor: 0, currency: "INR", mode: "LIVE", paymentKey: `pk_${id}`, number: `INV-${id}`, businessId: "b1", business: { name: "Glow", phone: "+919876543210", owner: { name: "Asha Kapoor" } }, subscription: { gateway: "CASHFREE" }, ...over });
 
   it("lists Calvy's own booking fees (never a business gateway's) with masked customers, and tells a first plan payment from a renewal", async () => {
@@ -138,6 +139,18 @@ describe("loadPayments", () => {
     expect(by["inv:i2"].type).toBe("renewal");
     expect(by["inv:i3"]).toMatchObject({ gateway: "Razorpay", currency: "USD", ref: "pay_XYZ" });
     expect(rows.map((r) => r.at.getTime())).toEqual([...rows.map((r) => r.at.getTime())].sort((a, b) => b - a));
+  });
+  it("names the gateway that took each fee, with Razorpay's own ids", async () => {
+    h.payments = [
+      pay({ id: "paid", provider: "RAZORPAY", paymentRef: "pay_Q1", gatewayRef: "order_Q1" }),
+      pay({ id: "open", provider: "RAZORPAY", status: "CREATED", gatewayRef: "order_Q2" }),
+      pay({ id: "old" }),
+    ];
+    h.invoices = []; h.firsts = [];
+    const by = Object.fromEntries((await loadPayments({ type: "fee" })).map((r) => [r.key, r]));
+    expect(by["fee:paid"]).toMatchObject({ gateway: "Razorpay", ref: "pay_Q1" });
+    expect(by["fee:open"]).toMatchObject({ gateway: "Razorpay", ref: "order_Q2", status: "pending" });
+    expect(by["fee:old"]).toMatchObject({ gateway: "Cashfree", ref: "calvy_a_b" });
   });
   it("filters by type, status and mode; a refunded invoice shows as refunded", async () => {
     h.payments = [pay({ id: "p2", status: "REFUNDED", refundedMinor: 1000 })];

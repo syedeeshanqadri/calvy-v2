@@ -92,7 +92,13 @@ export async function runReconciliation(db: PrismaClient, deps: ReconcileDeps, n
     where: { createdAt: { lte: old, gte: young }, OR: [{ status: "CREATED" }, { status: "FAILED", provider: "RAZORPAY", gatewayId: null }] }, orderBy: { createdAt: "asc" }, take: BATCH,
     select: { id: true, provider: true, providerOrderId: true, gatewayId: true, gatewayRef: true },
   });
-  await each(pending, c, async (p) => {
+  // The hold sweep marks an unpaid row EXPIRED after 16 minutes, but a Razorpay order itself never expires: a payment whose webhook was lost
+  // would be hidden behind that status. Ask about those too, newest first.
+  const lapsed = await db.payment.findMany({
+    where: { createdAt: { lte: old, gte: young }, status: "EXPIRED", provider: "RAZORPAY", gatewayId: null }, orderBy: { createdAt: "desc" }, take: BATCH,
+    select: { id: true, provider: true, providerOrderId: true, gatewayId: true, gatewayRef: true },
+  });
+  await each([...pending, ...lapsed], c, async (p) => {
     const provider = await deps.providerFor(p);
     if (!provider || provider.name !== p.provider) return;
     c.paymentsChecked++;

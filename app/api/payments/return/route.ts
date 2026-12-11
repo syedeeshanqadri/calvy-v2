@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publicUrl } from "@/lib/publicUrl";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ const ORDER = /^[A-Za-z0-9_-]{1,64}$/;
 
 function back(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("order_id") ?? "";
-  const target = new URL("/booking/return", req.nextUrl.origin);
+  const target = publicUrl(req, "/booking/return");
   if (ORDER.test(id)) target.searchParams.set("order_id", id);
   return NextResponse.redirect(target, 303);
 }
