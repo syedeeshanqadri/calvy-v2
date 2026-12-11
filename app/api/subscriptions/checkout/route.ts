@@ -9,7 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { startCheckout } from "@/lib/subscriptions/service";
 import { getSubsClient } from "@/lib/subscriptions/cashfree";
 import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
-import { billingGateway, startIntlCheckout } from "@/lib/subscriptions/razorpayService";
+import { billingCurrencyOf, billingGateway, startIntlCheckout } from "@/lib/subscriptions/razorpayService";
+import { razorpayConfig } from "@/lib/subscriptions/razorpay";
 
 export const dynamic = "force-dynamic";
 
@@ -27,13 +28,16 @@ async function POST_handler(req: NextRequest) {
   if (!parsed.ok) return parsed.res;
   const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true } });
   if (!business) return NextResponse.json({ error: "Business not found." }, { status: 404 });
-  // Region routing: India -> Cashfree, everywhere else -> Razorpay. Neither path can reach the other.
+  // Everyone is billed on Razorpay (rupees for India, dollars abroad); India can be pinned back to Cashfree with CALVY_INDIA_PLAN_GATEWAY=cashfree.
   if (billingGateway(business) === "RAZORPAY") {
+    // India without Razorpay keys: the friendly "being set up" message, like the Cashfree path used to give.
+    if (billingCurrencyOf(business) === "INR" && !razorpayConfig().ok) return NextResponse.json({ error: PAYMENTS_BEING_SET_UP }, { status: 503 });
     const x = await startIntlCheckout({ businessId, planId: parsed.data.planId, interval: parsed.data.interval, couponCode: parsed.data.couponCode });
     if (!x.ok) return NextResponse.json({ error: x.error }, { status: x.status });
-    return NextResponse.json(x.mode === "RECURRING"
-      ? { gateway: "RAZORPAY", mode: "RECURRING", subscriptionId: x.subscriptionId, razorpaySubscriptionId: x.razorpaySubscriptionId, keyId: x.keyId, quote: x.quote }
-      : { gateway: "RAZORPAY", mode: "LINKS", subscriptionId: x.subscriptionId, url: x.url, quote: x.quote });
+    if (x.mode === "LINKS") return NextResponse.json({ gateway: "RAZORPAY", mode: "LINKS", subscriptionId: x.subscriptionId, url: x.url, quote: x.quote });
+    // ORDER: step 1 of 2 (pay the first period on the plain hosted page). MANDATE / RECURRING: open the subscription checkout (shortUrl = Razorpay's own page, the fallback).
+    if (x.mode === "ORDER") return NextResponse.json({ gateway: "RAZORPAY", mode: "ORDER", subscriptionId: x.subscriptionId, payUrl: x.payUrl, quote: x.quote });
+    return NextResponse.json({ gateway: "RAZORPAY", mode: x.mode, subscriptionId: x.subscriptionId, razorpaySubscriptionId: x.razorpaySubscriptionId, shortUrl: x.shortUrl, keyId: x.keyId, quote: x.quote });
   }
   if (!getSubsClient()) return NextResponse.json({ error: PAYMENTS_BEING_SET_UP }, { status: 503 });
   const r = await startCheckout({ businessId, ...parsed.data });

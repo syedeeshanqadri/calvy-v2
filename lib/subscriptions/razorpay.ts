@@ -1,4 +1,4 @@
-// Razorpay for INTERNATIONAL businesses buying Calvy plans (USD, cards). India plan billing is Cashfree and never touches this file.
+// Razorpay subscriptions for Calvy plans: dollars for international businesses, rupees (UPI Autopay, cards, e-mandate) for India. The currency is passed per call and follows the business.
 //  - Config comes from RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET. The values are never logged or returned.
 //  - A live key (rzp_live_...) is refused unless NODE_ENV=production, so a developer's machine cannot take real money.
 //  - The API client takes a fetch so tests never touch the network. Written against Razorpay's Subscriptions API; see docs/razorpay-international.md.
@@ -6,7 +6,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 const BASE = "https://api.razorpay.com/v1";
 
-export interface RazorpayConfig { keyId: string; keySecret: string; webhookSecret: string | null; live: boolean }
+export interface RazorpayConfig { keyId: string; keySecret: string; webhookSecret: string | null; live: boolean; /** Tests only, test keys only: a stand-in Razorpay server (the e2e suite). */ apiBaseUrl?: string }
 export type ConfigResult = { ok: true; config: RazorpayConfig } | { ok: false; reason: "missing" | "live_key_outside_production" };
 
 /** Read the three env names. Missing keys, or a live key outside production, give no config at all (never a half-working one). */
@@ -16,10 +16,11 @@ export function razorpayConfig(env: NodeJS.ProcessEnv = process.env): ConfigResu
   if (!keyId || !keySecret) return { ok: false, reason: "missing" };
   const live = keyId.startsWith("rzp_live_");
   if (live && env.NODE_ENV !== "production") return { ok: false, reason: "live_key_outside_production" };
-  return { ok: true, config: { keyId, keySecret, webhookSecret: (env.RAZORPAY_WEBHOOK_SECRET ?? "").trim() || null, live } };
+  const apiBaseUrl = !live && keyId.startsWith("rzp_test_") ? (env.RAZORPAY_API_URL ?? "").trim().replace(/\/+$/, "") || undefined : undefined;
+  return { ok: true, config: { keyId, keySecret, webhookSecret: (env.RAZORPAY_WEBHOOK_SECRET ?? "").trim() || null, live, ...(apiBaseUrl ? { apiBaseUrl } : {}) } };
 }
 
-/** Billing in USD only: Razorpay is never used for rupees. */
+/** The default (international) billing currency. India plans pass INR explicitly: the currency follows the business, never the gateway. */
 export const RAZORPAY_BILLING_CURRENCY = "USD" as const;
 
 export class RazorpayApiError extends Error {
@@ -43,14 +44,14 @@ export interface RzpSubscription { id: string; status: string; planId: string | 
 export interface RzpPaymentLink { id: string; shortUrl: string; status: string }
 
 export interface RazorpayClient {
-  createPlan(i: { period: "monthly" | "yearly"; name: string; amountMinor: number }): Promise<{ id: string }>;
+  createPlan(i: { period: "monthly" | "yearly"; name: string; amountMinor: number; currency?: string }): Promise<{ id: string }>;
   createSubscription(i: { planId: string; totalCount: number; startAt?: number; addons?: RzpAddon[]; notes: Record<string, string> }): Promise<RzpSubscription>;
   fetchSubscription(id: string): Promise<RzpSubscription>;
   /** Ids of the payments Razorpay has collected for a subscription (its paid invoices): the reconciliation applies each one idempotently. */
   listPaidPaymentIds?(subscriptionId: string): Promise<string[]>;
   cancelSubscription(id: string, atCycleEnd: boolean): Promise<void>;
   updateSubscriptionPlan(id: string, planId: string): Promise<void>;
-  createPaymentLink(i: { amountMinor: number; description: string; referenceId: string; customer: { name: string; email: string }; notes: Record<string, string>; expireBy?: number }): Promise<RzpPaymentLink>;
+  createPaymentLink(i: { currency?: string; amountMinor: number; description: string; referenceId: string; customer: { name: string; email: string }; notes: Record<string, string>; expireBy?: number }): Promise<RzpPaymentLink>;
 }
 
 const asSub = (j: any): RzpSubscription => ({
@@ -62,13 +63,13 @@ const asSub = (j: any): RzpSubscription => ({
 export function makeRazorpayClient(cfg: RazorpayConfig, fetchImpl: typeof fetch = fetch): RazorpayClient {
   const auth = `Basic ${Buffer.from(`${cfg.keyId}:${cfg.keySecret}`).toString("base64")}`;
   async function call(method: string, path: string, body?: unknown): Promise<any> {
-    const res = await fetchImpl(`${BASE}${path}`, { method, headers: { Authorization: auth, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const res = await fetchImpl(`${cfg.apiBaseUrl ?? BASE}${path}`, { method, headers: { Authorization: auth, "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new RazorpayApiError(res.status, json?.error?.code ?? null, String(json?.error?.description ?? res.statusText ?? "request failed"));
     return json;
   }
   return {
-    createPlan: async (i) => ({ id: String((await call("POST", "/plans", { period: i.period, interval: 1, item: { name: i.name.slice(0, 100), amount: i.amountMinor, currency: RAZORPAY_BILLING_CURRENCY } })).id) }),
+    createPlan: async (i) => ({ id: String((await call("POST", "/plans", { period: i.period, interval: 1, item: { name: i.name.slice(0, 100), amount: i.amountMinor, currency: i.currency ?? RAZORPAY_BILLING_CURRENCY } })).id) }),
     createSubscription: async (i) => asSub(await call("POST", "/subscriptions", {
       plan_id: i.planId, total_count: i.totalCount, quantity: 1, customer_notify: 1, notes: i.notes,
       ...(i.startAt ? { start_at: i.startAt } : {}), ...(i.addons?.length ? { addons: i.addons } : {}),
@@ -83,7 +84,7 @@ export function makeRazorpayClient(cfg: RazorpayConfig, fetchImpl: typeof fetch 
     updateSubscriptionPlan: async (id, planId) => { await call("PATCH", `/subscriptions/${encodeURIComponent(id)}`, { plan_id: planId, schedule_change_at: "cycle_end" }); },
     createPaymentLink: async (i) => {
       const j = await call("POST", "/payment_links", {
-        amount: i.amountMinor, currency: RAZORPAY_BILLING_CURRENCY, description: i.description.slice(0, 250), reference_id: i.referenceId.slice(0, 40),
+        amount: i.amountMinor, currency: i.currency ?? RAZORPAY_BILLING_CURRENCY, description: i.description.slice(0, 250), reference_id: i.referenceId.slice(0, 40),
         customer: { name: i.customer.name, email: i.customer.email }, notify: { email: false, sms: false }, reminder_enable: false, notes: i.notes,
         ...(i.expireBy ? { expire_by: i.expireBy } : {}),
       });

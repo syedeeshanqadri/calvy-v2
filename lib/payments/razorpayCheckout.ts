@@ -11,6 +11,8 @@ export interface RazorpayFeeCheckout {
   /** The platform return endpoint (absolute). */
   callbackUrl: string;
   businessName: string;
+  /** What Razorpay's page says the payment is for. Default: the booking fee. A plan's first period sets its own. */
+  description?: string;
   /** Epoch ms when the held slot lapses, or null. */
   holdExpiresAt: number | null;
 }
@@ -23,7 +25,7 @@ export function razorpayFeeOptions(c: RazorpayFeeCheckout, now = Date.now()) {
     amount: c.amountMinor,
     currency: c.currency,
     name: "Calvy",
-    description: `Booking confirmation fee for ${c.businessName}`.slice(0, 250),
+    description: (c.description ?? `Booking confirmation fee for ${c.businessName}`).slice(0, 250),
     callback_url: c.callbackUrl,
     redirect: true,
     ...(left !== null ? { timeout: Math.max(30, left) } : {}),

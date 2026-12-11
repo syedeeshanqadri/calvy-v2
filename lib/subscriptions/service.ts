@@ -13,7 +13,7 @@ import { paymentBaseUrl } from "@/lib/paymentUrls";
 import { formatDateLabel } from "@/lib/time";
 import {
   addInterval, classifyChange, desiredPlan, dunningDue, financialYear, graceEnd, invoiceLines, invoiceNumber, isPaidPlan, mandateCheck,
-  overrideActive, planAmountMinor, planName, quoteUpgrade, retryDue, planPriceFor, taxKindFor, type Interval, type PaidPlanId,
+  overrideActive, planAmountMinor, planName, quoteUpgrade, retryDue, planPriceInCurrency, taxKindFor, type BillingCurrency, type Interval, type PaidPlanId,
 } from "@/lib/subscriptions/rules";
 import { invoiceMode } from "@/lib/payments/mode";
 import { ENDED_STATUSES, getSubsClient, type SubsClient } from "@/lib/subscriptions/cashfree";
@@ -95,8 +95,8 @@ export async function issueInvoice(tx: Prisma.TransactionClient, sub: Subscripti
   const existing = await tx.subscriptionInvoice.findUnique({ where: { paymentKey: i.paymentKey } });
   if (existing) return { invoice: existing, created: false as const };
   const issuer = invoiceIssuer();
-  // Tax treatment follows who bills, never the currency: India is GST; international is zero-rated under an LUT when one is set, else IGST.
-  const taxKind = taxKindFor(sub.gateway, issuer.lutNumber);
+  // Tax treatment follows the business's currency/region, never the gateway: rupees are GST (even through Razorpay); dollars are zero-rated under an LUT when one is set, else IGST.
+  const taxKind = taxKindFor(sub.currency, issuer.lutNumber);
   const lines = invoiceLines({ grossMinor: i.grossMinor, creditMinor: i.creditMinor, couponMinor: i.couponMinor, gstin: issuer.gstin, gstRatePercent: issuer.gstRatePercent, taxKind });
   const fy = financialYear(i.now);
   // Atomic per-year counter: two invoices can never get the same number.
@@ -128,13 +128,20 @@ export type CheckoutResult =
   | { ok: true; subscriptionId: string; sessionId: string; env: "sandbox" | "production"; quote: { grossMinor: number; creditMinor: number; couponMinor: number; dueMinor: number }; mandate: ReturnType<typeof mandateCheck> }
   | { ok: false; error: string; status: number };
 
-export interface CouponQuote { couponId: string; code: string; name: string; couponMinor: number }
+/** India on Razorpay splits the first period from the mandate, so nothing forces a minimum first payment; a payment of under Rs 1 cannot be taken, so it is waived. */
+export const MIN_ORDER_MINOR = 100;
+export const fullDiscountAllowed = (gateway: string, currency: string) => gateway === "RAZORPAY" && currency === "INR";
 
-export async function quoteFor(businessId: string, planId: PaidPlanId, interval: Interval, now = new Date(), couponCode?: string | null, gateway: "CASHFREE" | "RAZORPAY" = "CASHFREE") {
+/** couponMinor is what the invoice shows off; rawMinor is what the coupon itself gives (they differ only when a remainder under Rs 1 is waived). */
+export interface CouponQuote { couponId: string; code: string; name: string; couponMinor: number; rawMinor: number }
+
+export async function quoteFor(businessId: string, planId: PaidPlanId, interval: Interval, now = new Date(), couponCode?: string | null, gateway: "CASHFREE" | "RAZORPAY" = "CASHFREE", currencyArg?: BillingCurrency) {
+  // The price list follows the business's currency (rupees for India), never the gateway. Cashfree is always rupees; Razorpay defaults to dollars unless told.
+  const currency: BillingCurrency = currencyArg ?? (gateway === "RAZORPAY" ? "USD" : "INR");
   const current = await currentSubscription(prisma, businessId);
-  // Only a subscription billed by the SAME gateway can be credited or upgraded from (India and international never mix).
-  const active = current && (current.state === "ACTIVE" || current.state === "PAST_DUE") && current.gateway === gateway ? current : null;
-  const newAmount = planPriceFor(gateway, planId, interval);
+  // Only a subscription billed by the SAME gateway and in the SAME currency can be credited or upgraded from.
+  const active = current && (current.state === "ACTIVE" || current.state === "PAST_DUE") && current.gateway === gateway && current.currency === currency ? current : null;
+  const newAmount = planPriceInCurrency(currency, planId, interval);
   const kind = classifyChange(active ? { planId: active.planId, interval: active.interval as Interval } : null, { planId, interval });
   // Credit = the unused part of what the customer actually PAID for the current period (the latest invoice), not the list price.
   const lastInvoice = active ? await prisma.subscriptionInvoice.findFirst({ where: { subscriptionId: active.id }, orderBy: { issuedAt: "desc" }, select: { amountMinor: true } }) : null;
@@ -149,10 +156,13 @@ export async function quoteFor(businessId: string, planId: PaidPlanId, interval:
   if (couponCode?.trim()) {
     const { coupon: def, verdict } = await previewCoupon(prisma, { ownerKey: CALVY_OWNER, code: couponCode, ctx: { target: "SUBSCRIPTION", businessId, planId, amountMinor: base.dueMinor }, now });
     // A flat coupon is an amount of the currency it was made in (rupees, from the admin form): it never applies to a dollar plan. Percent coupons do.
-    if (def && verdict.ok && gateway === "RAZORPAY" && def.kind === "FLAT") couponError = "This code is only for India plans.";
+    if (def && verdict.ok && currency !== "INR" && def.kind === "FLAT") couponError = "This code is only for India plans.";
     else if (def && verdict.ok) {
-      const couponMinor = capSubscriptionDiscount(base.dueMinor, verdict.discountMinor);
-      if (couponMinor > 0) coupon = { couponId: def.id, code: def.code, name: def.name, couponMinor };
+      // India on Razorpay: the first period is a separate order, so a coupon may take off ALL of it (the mandate then starts at period end). Everywhere else at least Rs 1 / $1 stays.
+      const couponMinor = fullDiscountAllowed(gateway, currency)
+        ? ((cut) => (base.dueMinor - cut > 0 && base.dueMinor - cut < MIN_ORDER_MINOR ? base.dueMinor : cut))(Math.min(Math.max(0, verdict.discountMinor), base.dueMinor))
+        : capSubscriptionDiscount(base.dueMinor, verdict.discountMinor);
+      if (couponMinor > 0) coupon = { couponId: def.id, code: def.code, name: def.name, couponMinor, rawMinor: Math.min(couponMinor, Math.max(0, verdict.discountMinor)) };
       else couponError = "This code does not reduce this plan's first payment.";
     } else couponError = verdict.ok ? null : verdict.message;
   }
@@ -391,7 +401,9 @@ export async function scheduleChange(i: { businessId: string; action: "cancel" |
   if (i.action === "undo") {
     // Razorpay cannot un-cancel: once the cancel or downgrade was sent to it (in the last 2 days of the period) it can no longer be undone here.
     if (sub.gateway === "RAZORPAY" && sub.chargeRaisedAt) return { ok: false, status: 409, error: "This change was already sent to the payment provider and can no longer be undone. Subscribe again after it takes effect." };
-    await prisma.subscription.update({ where: { id: sub.id }, data: { pendingPlanId: null, pendingInterval: null } });
+    // India on Razorpay: a lower plan needed a new mandate; with the change undone, the current one is right again (a mandate waiting to be authorised stays unused).
+    const indiaRzp = sub.gateway === "RAZORPAY" && sub.currency === "INR" && !!sub.rzpSubscriptionId;
+    await prisma.subscription.update({ where: { id: sub.id }, data: { pendingPlanId: null, pendingInterval: null, ...(indiaRzp ? { autoRenewPending: false } : {}) } });
     return { ok: true };
   }
   if (i.action === "cancel") {
@@ -402,8 +414,10 @@ export async function scheduleChange(i: { businessId: string; action: "cancel" |
   if (!i.planId || !i.interval) return { ok: false, status: 400, error: "Choose a plan." };
   const kind = classifyChange({ planId: sub.planId, interval: sub.interval as Interval }, { planId: i.planId, interval: i.interval });
   if (kind === "same") return { ok: false, status: 409, error: "You are already on this plan." };
-  if (kind !== "downgrade" || planPriceFor(sub.gateway === "RAZORPAY" ? "RAZORPAY" : "CASHFREE", i.planId, i.interval) > sub.amountMinor) return { ok: false, status: 409, error: "That is an upgrade: it starts now, through checkout." };
-  await prisma.subscription.update({ where: { id: sub.id }, data: { pendingPlanId: i.planId, pendingInterval: i.interval } });
+  if (kind !== "downgrade" || planPriceInCurrency(sub.currency === "INR" ? "INR" : "USD", i.planId, i.interval) > sub.amountMinor) return { ok: false, status: 409, error: "That is an upgrade: it starts now, through checkout." };
+  // A rupee mandate has a fixed maximum, so the lower plan needs a NEW mandate (Billing asks for it); autoRenewPending keeps that visible until it is authorised.
+  const needsMandate = sub.gateway === "RAZORPAY" && sub.currency === "INR";
+  await prisma.subscription.update({ where: { id: sub.id }, data: { pendingPlanId: i.planId, pendingInterval: i.interval, ...(needsMandate ? { autoRenewPending: true } : {}) } });
   await sendNotice(sub, "downgrade_scheduled", { planName: planName(i.planId), intervalLabel: intervalLabel(i.interval), dateLabel: sub.currentPeriodEnd ? dateLabel(sub.currentPeriodEnd) : undefined, version: `downgrade:${i.planId}:${i.interval}` });
   return { ok: true };
 }

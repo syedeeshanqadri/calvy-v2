@@ -12,7 +12,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 import {
   RazorpayApiError, isRecurringUnsupported, makeRazorpayClient, parseRazorpayEvent, razorpayConfig, verifyCheckoutSignature, verifyWebhookSignature,
 } from "@/lib/subscriptions/razorpay";
-import { billingGateway, razorpayAllowedFor } from "@/lib/subscriptions/razorpayService";
+import { billingCurrencyOf, billingGateway, razorpayAllowedFor } from "@/lib/subscriptions/razorpayService";
 import { intlPlanAmountMinor, invoiceLines, planPriceFor, taxKindFor, dunningDue, RZP_DUNNING_DAYS, DUNNING_DAYS, graceEnd, GRACE_DAYS } from "@/lib/subscriptions/rules";
 import { invoiceIssuer } from "@/lib/subscriptions/service";
 import { buildInvoicePdf, type InvoicePdfInput } from "@/lib/subscriptions/invoicePdf";
@@ -179,22 +179,33 @@ describe("the Razorpay API calls", () => {
   });
 });
 
-describe("region guard: India is Cashfree, everyone else is Razorpay, and Razorpay refuses INR", () => {
-  it("routes by region", () => {
-    expect(billingGateway({ currency: "INR" })).toBe("CASHFREE");
-    expect(billingGateway({ currency: "USD" })).toBe("RAZORPAY");
+describe("region guard: everyone is on Razorpay, the currency follows the business, and a rupee plan never goes to a non-Indian business", () => {
+  const pinned = { CALVY_INDIA_PLAN_GATEWAY: "cashfree" } as unknown as NodeJS.ProcessEnv;
+  it("routes: Razorpay for everyone by default; India can be pinned back to Cashfree", () => {
+    expect(billingGateway({ currency: "INR" }, {} as NodeJS.ProcessEnv)).toBe("RAZORPAY");
+    expect(billingGateway({ currency: "USD" }, {} as NodeJS.ProcessEnv)).toBe("RAZORPAY");
     expect(billingGateway({ currency: "GBP" })).toBe("RAZORPAY");
     expect(billingGateway({})).toBe("RAZORPAY");
+    expect(billingGateway({ currency: "INR" }, pinned)).toBe("CASHFREE");
+    expect(billingGateway({ currency: "USD" }, pinned)).toBe("RAZORPAY");
+  });
+  it("the billing currency follows the business's region, never the gateway", () => {
+    expect(billingCurrencyOf({ currency: "INR" })).toBe("INR");
+    expect(billingCurrencyOf({ country: "IN", currency: "USD" })).toBe("INR");
+    expect(billingCurrencyOf({ country: "US", currency: "INR" })).toBe("USD");
+    expect(billingCurrencyOf({ currency: "GBP" })).toBe("USD");
+    expect(billingCurrencyOf({})).toBe("USD");
   });
   it("a stored country wins over the currency (the same rule the price list uses)", () => {
-    expect(billingGateway({ country: "IN", currency: "USD" })).toBe("CASHFREE");
-    expect(billingGateway({ country: "US", currency: "INR" })).toBe("RAZORPAY");
+    expect(billingGateway({ country: "IN", currency: "USD" }, pinned)).toBe("CASHFREE");
+    expect(billingGateway({ country: "US", currency: "INR" }, pinned)).toBe("RAZORPAY");
   });
-  it("Razorpay is refused for India and for rupees", () => {
-    expect(razorpayAllowedFor({ currency: "INR" })).toMatchObject({ ok: false });
-    expect(razorpayAllowedFor({ country: "IN", currency: "USD" })).toMatchObject({ ok: false });
+  it("Razorpay is allowed for India (rupees) and abroad (dollars); refused for rupees outside India and for India pinned to Cashfree", () => {
+    expect(razorpayAllowedFor({ currency: "INR" }, {} as NodeJS.ProcessEnv)).toEqual({ ok: true });
+    expect(razorpayAllowedFor({ country: "IN", currency: "USD" }, {} as NodeJS.ProcessEnv)).toEqual({ ok: true });
     expect(razorpayAllowedFor({ country: "US", currency: "INR" })).toMatchObject({ ok: false });
     expect(razorpayAllowedFor({ country: "US", currency: "USD" })).toEqual({ ok: true });
+    expect(razorpayAllowedFor({ currency: "INR" }, pinned)).toMatchObject({ ok: false });
   });
   it("prices come from each region's own list: rupees via Cashfree, dollars via Razorpay", () => {
     expect(planPriceFor("CASHFREE", "professional", "MONTHLY")).toBe(34900);
@@ -211,7 +222,7 @@ describe("region guard: India is Cashfree, everyone else is Razorpay, and Razorp
   it("the Razorpay money handlers only ever touch Razorpay-billed rows", () => {
     const src = read("lib/subscriptions/razorpayService.ts");
     expect(src).toMatch(/found\.gateway !== "RAZORPAY"/);
-    expect(src).toContain("payment.currency !== RAZORPAY_BILLING_CURRENCY");
+    expect(src).toContain("payment.currency !== sub.currency");
     // and the Cashfree cron no longer picks up Razorpay rows
     const cf = read("lib/subscriptions/service.ts");
     expect(cf).toContain('where: { gateway: "CASHFREE", state: { in: ["ACTIVE", "AUTHORISED"] }');
@@ -238,11 +249,11 @@ describe("tax lines: decided by region and the LUT, never by currency", () => {
     expect(l).toMatchObject({ kind: "TAX_INVOICE", taxKind: "LUT", gstMinor: 0, taxableMinor: 500, gstRate: 0 });
   });
   it("India stays GST", () => expect(invoiceLines({ ...base, grossMinor: 34900, gstin: "29ABCDE1234F1Z5" })).toMatchObject({ taxKind: "GST", gstRate: 18 }));
-  it("taxKindFor: Cashfree is GST; Razorpay is LUT when the number is set, IGST otherwise", () => {
-    expect(taxKindFor("CASHFREE", "LUT123")).toBe("GST");
-    expect(taxKindFor("CASHFREE", null)).toBe("GST");
-    expect(taxKindFor("RAZORPAY", null)).toBe("IGST");
-    expect(taxKindFor("RAZORPAY", "AD290000000001")).toBe("LUT");
+  it("taxKindFor follows the business's currency: rupees are GST (even paid through Razorpay), dollars are LUT when the number is set, IGST otherwise", () => {
+    expect(taxKindFor("INR", "LUT123")).toBe("GST");
+    expect(taxKindFor("INR", null)).toBe("GST");
+    expect(taxKindFor("USD", null)).toBe("IGST");
+    expect(taxKindFor("USD", "AD290000000001")).toBe("LUT");
   });
   it("CALVY_LUT_NUMBER is read from the environment and is empty by default", () => {
     expect(invoiceIssuer({} as NodeJS.ProcessEnv).lutNumber).toBeNull();

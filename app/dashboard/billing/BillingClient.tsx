@@ -23,6 +23,12 @@ export interface BillingData {
   billingMode: "RECURRING" | "LINKS" | null;
   renewalLinkUrl: string | null;
   paymentsOn: boolean;
+  /** A message from the mandate form when it could not start (no-JavaScript path). */
+  mandateError: string | null;
+  /** Who bills the subscription the owner already has (it can still be Cashfree for one created before the move to Razorpay). */
+  subscriptionGateway: "CASHFREE" | "RAZORPAY";
+  /** India on Razorpay: "finish" = first period running but auto-renew not authorised; "change" = a lower plan needs its own new mandate. */
+  mandateReason: "finish" | "change" | null;
   planId: string;
   planLabel: string;
   override: { planLabel: string; until: string | null } | null;
@@ -36,7 +42,7 @@ export interface BillingData {
   /** Set when Billing is the final step of onboarding: the plan the owner picked, and whether a paid plan is already active. */
   onboarding: { plan: "professional" | "business" | null; paid: boolean } | null;
 }
-interface Quote { kind: string; grossMinor: number; creditMinor: number; couponMinor?: number; coupon?: { code: string; name: string } | null; couponError?: string | null; dueMinor: number; mandate: { needsExtraAuth: boolean; note: string | null } }
+interface Quote { kind: string; twoStep?: boolean; grossMinor: number; creditMinor: number; couponMinor?: number; coupon?: { code: string; name: string } | null; couponError?: string | null; dueMinor: number; mandate: { needsExtraAuth: boolean; note: string | null } }
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
 const card = "bg-white rounded-2xl border border-[#e8e6e0] p-5";
@@ -44,12 +50,18 @@ const btn = "h-10 px-4 rounded-xl text-sm font-semibold disabled:opacity-50";
 const CASHFREE_SDK = "https://sdk.cashfree.com/js/v3/cashfree.js";
 const RAZORPAY_SDK = "https://checkout.razorpay.com/v1/checkout.js";
 interface RzpResponse { razorpay_payment_id: string; razorpay_subscription_id: string; razorpay_signature: string }
-type RazorpayCtor = new (o: { key: string; subscription_id: string; name: string; description: string; handler: (r: RzpResponse) => void; modal?: { ondismiss?: () => void } }) => { open(): void };
+type RazorpayCtor = new (o: { key: string; subscription_id: string; name: string; description: string; handler: (r: RzpResponse) => void; modal?: { ondismiss?: () => void }; config?: unknown }) => { open(): void };
+/** UPI first for rupee plans (Razorpay shows UPI Autopay there when the account has it); every other method it offers stays available. */
+const UPI_FIRST = { display: { blocks: { upi: { name: "Pay with UPI", instruments: [{ method: "upi" }] } }, sequence: ["block.upi"], preferences: { show_default_blocks: true } } };
 
 type CashfreeFactory = (o: { mode: "sandbox" | "production" }) => { subscriptionsCheckout(o: { subsSessionId: string; redirectTarget: "_self" }): Promise<unknown> };
 export default function BillingClient({ data }: { data: BillingData }) {
   const rs = (minor: number) => formatCurrencyAmount(minor / 100, data.currency);
-  const intl = data.gateway === "RAZORPAY";
+  const rzp = data.gateway === "RAZORPAY";
+  const inr = data.isIndia;
+  const twoStepNote = (due: number, iv: Interval) => due > 0
+    ? `Step 1: pay ${rs(due)} for your first ${iv === "YEARLY" ? "year" : "month"}. Step 2: set up auto-renew (Rs 5 verification, refunded).`
+    : `Step 1: nothing to pay, your code covers your first ${iv === "YEARLY" ? "year" : "month"}. Step 2: set up auto-renew (Rs 5 verification, refunded).`;
   const router = useRouter();
   const [interval, setIntervalChoice] = useState<Interval>(data.subscription?.interval === "YEARLY" ? "YEARLY" : "MONTHLY");
   const [pick, setPick] = useState<{ planId: "professional" | "business"; interval: Interval } | null>(null);
@@ -99,7 +111,9 @@ export default function BillingClient({ data }: { data: BillingData }) {
       if (r.json.gateway === "RAZORPAY") {
         // The fallback: Razorpay would not do recurring for this card or currency, so the plan is paid by link each period.
         if (r.json.mode === "LINKS") { window.location.href = r.json.url; return; }
-        await openRazorpay(r.json.keyId, r.json.razorpaySubscriptionId, "Calvy plan");
+        // India, discounted first period: step 1 is the plain hosted payment page (works with blockers on); the mandate comes after it.
+        if (r.json.mode === "ORDER") { window.location.href = r.json.payUrl; return; }
+        await openRazorpay(r.json.keyId, r.json.razorpaySubscriptionId, "Calvy plan", r.json.shortUrl);
         return;
       }
       await loadPaymentScript(CASHFREE_SDK, "Cashfree");
@@ -110,12 +124,13 @@ export default function BillingClient({ data }: { data: BillingData }) {
   }
 
   /** Razorpay Checkout for a subscription (or a replacement card). On success the server verifies the signature and activates the plan at once. */
-  async function openRazorpay(keyId: string, subscriptionId: string, description: string) {
-    await loadPaymentScript(RAZORPAY_SDK, "Razorpay");
+  async function openRazorpay(keyId: string, subscriptionId: string, description: string, shortUrl?: string | null) {
+    // A blocked checkout script (Brave Shields, an ad blocker) must never strand the owner: Razorpay's own hosted page for the same subscription is a plain link.
+    try { await loadPaymentScript(RAZORPAY_SDK, "Razorpay"); } catch (e) { if (shortUrl) { window.location.href = shortUrl; return; } throw e; }
     const Ctor = (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
-    if (!Ctor) throw notStarted("Razorpay", RAZORPAY_SDK);
+    if (!Ctor) { if (shortUrl) { window.location.href = shortUrl; return; } throw notStarted("Razorpay", RAZORPAY_SDK); }
     new Ctor({
-      key: keyId, subscription_id: subscriptionId, name: "Calvy", description,
+      key: keyId, subscription_id: subscriptionId, name: "Calvy", description, ...(inr ? { config: UPI_FIRST } : {}),
       handler: async (resp) => {
         await post("/api/subscriptions/razorpay/confirm", { paymentId: resp.razorpay_payment_id, razorpaySubscriptionId: resp.razorpay_subscription_id, signature: resp.razorpay_signature });
         setNotice("Thank you. Your payment went through; your plan updates in a moment.");
@@ -129,8 +144,20 @@ export default function BillingClient({ data }: { data: BillingData }) {
     try {
       const r = await post("/api/subscriptions/card", {});
       if (!r.ok) { setError(r.json.error ?? "Could not start the card update."); return; }
-      await openRazorpay(r.json.keyId, r.json.razorpaySubscriptionId, "Update your card");
+      await openRazorpay(r.json.keyId, r.json.razorpaySubscriptionId, "Update your card", r.json.shortUrl);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  }
+
+  /** India, auto-renew: ask for the mandate and open Razorpay's window. Without JavaScript (or with it blocked) the same button is a plain form post that lands on Razorpay's own page. */
+  async function setUpAutoRenew(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try {
+      const res = await fetch("/api/subscriptions/mandate", { method: "POST", headers: { Accept: "application/json" } });
+      const json = await res.json().catch(() => ({})) as Record<string, any>;
+      if (!res.ok) { setError(json.error ?? "Could not start the set-up."); return; }
+      await openRazorpay(json.keyId, json.razorpaySubscriptionId, "Set up auto-renew", json.shortUrl);
+    } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
 
   async function change(action: "cancel" | "downgrade" | "undo", planId?: string, iv?: Interval) {
@@ -156,24 +183,26 @@ export default function BillingClient({ data }: { data: BillingData }) {
         ) : (
           <>
             <dl className="text-sm space-y-1">
-              <div className="flex justify-between"><dt>Plan price{intl ? "" : " (GST included)"}</dt><dd>{rs(quote.grossMinor)}</dd></div>
+              <div className="flex justify-between"><dt>Plan price{inr ? " (GST included)" : ""}</dt><dd>{rs(quote.grossMinor)}</dd></div>
               {quote.creditMinor > 0 && <div className="flex justify-between text-emerald-700"><dt>Credit for the unused part of your current plan</dt><dd>- {rs(quote.creditMinor)}</dd></div>}
               {!!quote.couponMinor && <div className="flex justify-between text-emerald-700"><dt>Coupon {quote.coupon?.code} (−{rs(quote.couponMinor)})</dt><dd>- {rs(quote.couponMinor)}</dd></div>}
-              <div className="flex justify-between font-bold border-t border-[#e8e6e0] pt-1"><dt>Due now</dt><dd>{rs(quote.dueMinor)}</dd></div>
+              <div className="flex justify-between font-bold border-t border-[#e8e6e0] pt-1"><dt>{quote.twoStep ? "Step 1, due now" : "Due now"}</dt><dd>{rs(quote.dueMinor)}</dd></div>
             </dl>
             <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void openQuote(pick.planId, code.trim()); }}>
               <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} placeholder="Coupon code" aria-label="Coupon code" className="h-10 rounded-xl border border-[#e8e6e0] px-3 text-sm uppercase" />
               <button type="submit" disabled={busy || !code.trim()} className={`${btn} border border-[#e8e6e0]`}>Apply</button>
               {quote.couponError && <span role="alert" className="text-xs text-red-700">{quote.couponError}</span>}
             </form>
-            <p className="text-xs text-[#6b6b80]">Your plan starts now. A coupon takes money off the first payment only. After this, {rs(quote.grossMinor)} is charged every {pick.interval === "YEARLY" ? "year" : "month"} {intl ? "to your card" : "automatically"}. Cancel any time; you keep access to the end of the period.</p>
-            {!intl && <fieldset className="flex flex-wrap gap-2" aria-label="Payment method">
+            {quote.twoStep
+              ? <p data-testid="two-step-note" className="text-sm rounded-lg bg-sky-50 text-[#0f0f1a] px-3 py-2">{twoStepNote(quote.dueMinor, pick.interval)} After that, {rs(quote.grossMinor)} is charged every {pick.interval === "YEARLY" ? "year" : "month"} automatically. Cancel any time; you keep access to the end of the period.</p>
+              : <p className="text-xs text-[#6b6b80]">Your plan starts now. A coupon takes money off the first payment only. After this, {rs(quote.grossMinor)} is charged every {pick.interval === "YEARLY" ? "year" : "month"} {inr ? "automatically" : "to your card"}. Cancel any time; you keep access to the end of the period.</p>}
+            {!rzp && <fieldset className="flex flex-wrap gap-2" aria-label="Payment method">
               <button type="button" onClick={() => setMethod("upi_card")} aria-pressed={method === "upi_card"} className={`${btn} border ${method === "upi_card" ? "border-[#0f0f1a] bg-[#f6f5f1]" : "border-[#e8e6e0]"}`}>UPI Autopay or card</button>
               <button type="button" onClick={() => setMethod("enach")} aria-pressed={method === "enach"} className={`${btn} border ${method === "enach" ? "border-[#0f0f1a] bg-[#f6f5f1]" : "border-[#e8e6e0]"}`}>Bank e-mandate</button>
             </fieldset>}
-            {!intl && method === "enach" && <p className="text-xs text-[#6b6b80]">With a bank e-mandate nothing is taken while you set it up; the first payment is collected a day later.</p>}
+            {!rzp && method === "enach" && <p className="text-xs text-[#6b6b80]">With a bank e-mandate nothing is taken while you set it up; the first payment is collected a day later.</p>}
             {quote.mandate.note && <p className="text-xs rounded-lg bg-amber-50 text-amber-900 px-3 py-2">{quote.mandate.note}</p>}
-            <button type="button" disabled={busy} onClick={pay} className={`${btn} bg-[#0f0f1a] text-white`}>{busy ? "Opening…" : `Pay ${!intl && method === "enach" ? "later" : rs(quote.dueMinor)} and start`}</button>
+            <button type="button" disabled={busy} onClick={pay} className={`${btn} bg-[#0f0f1a] text-white`}>{busy ? "Opening…" : quote.twoStep && quote.dueMinor === 0 ? "Set up auto-renew and start" : quote.twoStep ? `Pay ${rs(quote.dueMinor)} (step 1 of 2)` : `Pay ${!rzp && method === "enach" ? "later" : rs(quote.dueMinor)} and start`}</button>
           </>
         )}
         <button type="button" onClick={() => { setPick(null); setQuote(null); setDeclined(true); }} className="text-sm underline text-[#6b6b80] ml-3">Cancel</button>
@@ -261,26 +290,41 @@ export default function BillingClient({ data }: { data: BillingData }) {
         {error && <p role="alert" className="text-sm rounded-xl bg-red-50 text-red-700 px-3 py-2">{error}</p>}
         {data.override && <p className="text-sm rounded-xl bg-amber-50 text-amber-900 px-3 py-2">Your plan is set to {data.override.planLabel} by Calvy support{data.override.until ? ` until ${day(data.override.until)}` : ""}. Subscription changes apply after that.</p>}
 
+        {data.mandateError && <p role="alert" className="text-sm rounded-xl bg-red-50 text-red-700 px-3 py-2">{data.mandateError}</p>}
+        {sub && data.mandateReason && (
+          <section data-testid="auto-renew-banner" className="rounded-2xl border border-sky-200 bg-sky-50/60 p-5 space-y-2" aria-label="Auto-renew">
+            <h2 className="font-syne font-bold text-lg">{data.mandateReason === "finish" ? "Finish setting up auto-renew" : sub.pendingPlanLabel && sub.pendingPlanId !== "free" ? "Approve your new lower payment" : "Approve your new payment method"}</h2>
+            <p className="text-sm text-[#3d3d4d]">
+              {data.mandateReason === "finish"
+                ? `${sub.state === "PENDING" ? "Your first period starts once auto-renew is set up." : `Your first period is paid and running${sub.periodEnd ? ` until ${day(sub.periodEnd)}` : ""}.`} Set up auto-renew (Rs 5 verification, refunded) so your plan carries on after that. Without it your plan ends${sub.periodEnd ? ` on ${day(sub.periodEnd)}` : ""} and nothing more is charged.`
+                : sub.pendingPlanLabel && sub.pendingPlanId !== "free" ? `Your plan changes to ${sub.pendingPlanLabel} at the end of this period. Your bank needs to approve the new, lower amount first (Rs 5 verification, refunded). If you skip it, your plan stops at the period end instead of renewing.` : "Approve the new payment method (Rs 5 verification, refunded). Your current one keeps working until you do."}
+            </p>
+            <form method="post" action="/api/subscriptions/mandate" onSubmit={setUpAutoRenew}>
+              <button type="submit" disabled={busy} data-testid="auto-renew-button" className={`${btn} bg-[#0f0f1a] text-white`}>{busy ? "Opening…" : data.mandateReason === "finish" ? "Set up auto-renew" : "Approve new amount"}</button>
+            </form>
+          </section>
+        )}
+
         <section className={`${card} space-y-2`} aria-label="Current plan">
           <p className="text-sm text-[#6b6b80]">Current plan</p>
           <p className="font-syne font-bold text-2xl">{data.planLabel}</p>
           {sub && (
             <div className="text-sm text-[#3d3d4d] space-y-1">
-              <p>{sub.planLabel} · {sub.interval === "YEARLY" ? "yearly" : "monthly"} · {rs(sub.amountMinor)} per {sub.interval === "YEARLY" ? "year" : "month"} {intl ? "" : " (GST included)"}</p>
+              <p>{sub.planLabel} · {sub.interval === "YEARLY" ? "yearly" : "monthly"} · {rs(sub.amountMinor)} per {sub.interval === "YEARLY" ? "year" : "month"} {inr ? " (GST included)" : ""}</p>
               {sub.state === "PAST_DUE"
-                ? <p className="text-red-700 font-semibold">Your last payment failed. Please {intl && data.billingMode === "LINKS" ? "pay your renewal link" : "update your card"}. Paid features stay on until {day(sub.graceUntil)}.</p>
+                ? <p className="text-red-700 font-semibold">Your last payment failed. Please {rzp && data.billingMode === "LINKS" ? "pay your renewal link" : inr ? "update your payment method" : "update your card"}. Paid features stay on until {day(sub.graceUntil)}.</p>
                 : sub.pendingPlanId === "free"
                   ? <p>Cancelled. You keep your plan until {day(sub.periodEnd)}, then move to Free. You will not be charged again.</p>
                   : <p>Next bill: <strong>{day(sub.periodEnd)}</strong>{sub.pendingPlanLabel ? ` · changes to ${sub.pendingPlanLabel} ${sub.pendingInterval === "YEARLY" ? "yearly" : "monthly"} then` : ""}</p>}
               {sub.method && <p>Payment method: {sub.method}</p>}
-              {intl && data.billingMode === "LINKS" && <p className="text-xs text-[#6b6b80]">Your plan is paid with a secure payment link each period; we email it to you ahead of time. Your card is not charged automatically.</p>}
+              {rzp && !inr && data.billingMode === "LINKS" && <p className="text-xs text-[#6b6b80]">Your plan is paid with a secure payment link each period; we email it to you ahead of time. Your card is not charged automatically.</p>}
             </div>
           )}
-          {!sub && data.planId === "free" && <p className="text-sm text-[#6b6b80]">{intl ? "You're on the Free plan. Paid plans unlock more staff, branding, WhatsApp and payments into your own account." : "You're on the Free plan. You pay Calvy a Rs 10 confirmation fee on online bookings. Paid plans remove that fee and let you take payments straight into your own account."}</p>}
+          {!sub && data.planId === "free" && <p className="text-sm text-[#6b6b80]">{!inr ? "You're on the Free plan. Paid plans unlock more staff, branding, WhatsApp and payments into your own account." : "You're on the Free plan. You pay Calvy a Rs 10 confirmation fee on online bookings. Paid plans remove that fee and let you take payments straight into your own account."}</p>}
           {sub && (
             <div className="flex flex-wrap gap-2 pt-2">
-              {intl && data.billingMode === "RECURRING" && <button type="button" disabled={busy} onClick={updateCard} className={`${btn} border border-[#e8e6e0]`}>Update card</button>}
-              {intl && data.billingMode === "LINKS" && data.renewalLinkUrl && <a href={data.renewalLinkUrl} className={`${btn} bg-[#0f0f1a] text-white inline-flex items-center`}>Pay your renewal</a>}
+              {data.subscriptionGateway === "RAZORPAY" && data.billingMode === "RECURRING" && !data.mandateReason && <button type="button" disabled={busy} onClick={updateCard} className={`${btn} border border-[#e8e6e0]`}>{inr ? "Update payment method" : "Update card"}</button>}
+              {rzp && !inr && data.billingMode === "LINKS" && data.renewalLinkUrl && <a href={data.renewalLinkUrl} className={`${btn} bg-[#0f0f1a] text-white inline-flex items-center`}>Pay your renewal</a>}
               {(sub.pendingPlanId) && <button type="button" disabled={busy} onClick={() => change("undo")} className={`${btn} border border-[#e8e6e0]`}>Undo scheduled change</button>}
               {!sub.pendingPlanId && <button type="button" disabled={busy} onClick={() => { if (confirm("Cancel your subscription? You keep your plan until the end of the period you paid for.")) change("cancel"); }} className={`${btn} border border-red-200 text-red-700`}>Cancel subscription</button>}
             </div>
@@ -301,7 +345,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
                 return (
                   <div key={p.id} className={`${card} space-y-3 ${current ? "ring-2 ring-[#0f0f1a]" : ""}`}>
                     <p className="font-syne font-bold text-lg">{p.name}</p>
-                    <p><span className="text-2xl font-bold">{rs(p.prices[interval])}</span> <span className="text-sm text-[#6b6b80]">per {interval === "YEARLY" ? "year" : "month"}{intl ? "" : ", GST included"}</span></p>
+                    <p><span className="text-2xl font-bold">{rs(p.prices[interval])}</span> <span className="text-sm text-[#6b6b80]">per {interval === "YEARLY" ? "year" : "month"}{inr ? ", GST included" : ""}</span></p>
                     <p className="text-sm text-[#6b6b80]">{p.blurb}</p>
                     <ul className="text-sm text-[#3d3d4d] list-disc pl-5 space-y-0.5">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
                     <button type="button" disabled={busy || !!current} onClick={() => openQuote(p.id)} className={`${btn} bg-[#0f0f1a] text-white w-full`}>{current ? "Your current plan" : sub ? "Switch to this plan" : "Choose this plan"}</button>
@@ -309,7 +353,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
                 );
               })}
             </div>
-            {!intl && data.extraAuthPlans.length > 0 && <p className="text-xs text-[#6b6b80]">Above Rs 15,000 per payment ({data.extraAuthPlans.join(", ")}) your bank asks for an extra authentication on each payment.</p>}
+            {!rzp && data.extraAuthPlans.length > 0 && <p className="text-xs text-[#6b6b80]">Above Rs 15,000 per payment ({data.extraAuthPlans.join(", ")}) your bank asks for an extra authentication on each payment.</p>}
           </section>
         ) : <p role="status" data-testid="billing-unavailable" className="text-sm rounded-xl bg-amber-50 text-amber-900 px-3 py-2">{PAYMENTS_BEING_SET_UP}</p>}
 

@@ -125,14 +125,17 @@ html[data-state] .later{visibility:visible;height:auto;overflow:visible;animatio
 html[data-state=redirecting] .on.redirecting,html[data-state=closed] .on.closed,html[data-state=blocked] .on.blocked,html[data-state=expired] .on.expired{display:block}
 html[data-state=closed] a.on.closed,html[data-state=blocked] a.on.blocked{display:inline-block;background:#fff;color:#0f0f1a;border:1px solid #d9d7d0}`;
 
-export function razorpayPayPageHtml(p: { orderId: string; checkout: RazorpayFeeCheckout; cancelUrl: string; retryPath: string; cancelled: boolean; now?: number }): string {
+/** `checkLink` replaces the "Check your booking" line for a payment that is not a booking fee (a plan's first period). */
+export function razorpayPayPageHtml(p: { orderId: string; checkout: RazorpayFeeCheckout; cancelUrl: string; retryPath: string; cancelled: boolean; now?: number; checkLink?: { href: string; intro: string; label: string } }): string {
   const now = p.now ?? Date.now();
   const c = p.checkout;
   const fields = Object.entries(razorpayHostedFields(c, p.cancelUrl)).map(([n, v]) => `<input type="hidden" name="${esc(n)}" value="${esc(v)}">`).join("");
   const left = c.holdExpiresAt ? Math.max(0, Math.floor((c.holdExpiresAt - 60_000 - now) / 1000)) : null;
   const timer = left === null ? "" : `<p data-testid="pay-hold-timer">Your slot is held for <strong id="left">${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</strong></p>`;
   const config = { orderId: p.orderId, sdk: RAZORPAY_SDK, options: razorpayFeeOptions(c, now), cancelled: p.cancelled, holdExpiresAt: c.holdExpiresAt, openMs: CHECKOUT_OPEN_TIMEOUT_MS, leaveMs: HOSTED_LEAVE_TIMEOUT_MS };
-  const check = `<p><small>Already paid? <a href="/booking/return?order_id=${esc(encodeURIComponent(p.orderId))}">Check your booking</a></small></p>`;
+  const check = p.checkLink
+    ? `<p><small>${esc(p.checkLink.intro)} <a href="${esc(p.checkLink.href)}">${esc(p.checkLink.label)}</a></small></p>`
+    : `<p><small>Already paid? <a href="/booking/return?order_id=${esc(encodeURIComponent(p.orderId))}">Check your booking</a></small></p>`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

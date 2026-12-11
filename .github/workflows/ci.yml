@@ -47,6 +47,8 @@ jobs:
       # merged. They can be removed afterwards.
       RAZORPAY_KEY_ID: rzp_test_dummy
       RAZORPAY_KEY_SECRET: dummy
+      # India plan billing is Razorpay by default; the Cashfree specs keep their gateway pinned (the Razorpay India spec restarts the app without it).
+      CALVY_INDIA_PLAN_GATEWAY: cashfree
       RESEND_API_KEY: re_dummy
 
     steps:
@@ -130,6 +132,8 @@ jobs:
       NEXT_PUBLIC_ROOT_DOMAIN: localhost
       RAZORPAY_KEY_ID: rzp_test_dummy
       RAZORPAY_KEY_SECRET: dummy
+      # India plan billing is Razorpay by default; the Cashfree specs keep their gateway pinned (the Razorpay India spec restarts the app without it).
+      CALVY_INDIA_PLAN_GATEWAY: cashfree
       RESEND_API_KEY: re_dummy
       TEST_PASSWORD: CiOnly#Passw0rd
       CI: "true"
@@ -208,6 +212,20 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run test:e2e:checkout
 
+      # India plan billing on Razorpay (tests/e2e/plan-india-razorpay.spec.ts): the same build, restarted WITHOUT the Cashfree pin, with the Razorpay stand-in on 4011.
+      - name: Restart the app for the India Razorpay test
+        if: ${{ !cancelled() }}
+        run: |
+          pkill -f "next start" || true
+          pkill -f "next-server" || true
+          npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
+          env -u CALVY_INDIA_PLAN_GATEWAY FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret RAZORPAY_API_URL=http://127.0.0.1:4011 npm start -- -H 0.0.0.0 > server-india-razorpay.log 2>&1 &
+          npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
+
+      - name: India Razorpay plan tests
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e:india-razorpay
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -221,6 +239,7 @@ jobs:
             server.log
             server-wizard.log
             server-checkout.log
+            server-india-razorpay.log
           retention-days: 7
 
   # Build-only: a broken Dockerfile (the self-hosted Coolify image) fails the PR. Nothing is pushed to any registry.

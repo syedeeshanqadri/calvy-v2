@@ -14,6 +14,8 @@ import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
 
 delete process.env.CASHFREE_APP_ID;
 delete process.env.CASHFREE_SECRET_KEY;
+delete process.env.RAZORPAY_KEY_ID;
+delete process.env.RAZORPAY_KEY_SECRET;
 
 describe("India plan billing without Calvy's Cashfree keys", () => {
   it("checkout answers with the friendly message", async () => {
@@ -28,7 +30,7 @@ describe("India plan billing without Calvy's Cashfree keys", () => {
     expect(db.subscription.findUnique).not.toHaveBeenCalled();
   });
   it("the billing page and the sign-up wizard treat it as not ready", () => {
-    expect(fs.readFileSync("app/dashboard/billing/page.tsx", "utf8")).toContain('gateway !== "CASHFREE" || !!getSubsClient()');
+    expect(fs.readFileSync("app/dashboard/billing/page.tsx", "utf8")).toContain('indiaPlansReady(getSubsClient)');
     expect(fs.readFileSync("app/onboarding/OnboardingClient.tsx", "utf8")).toContain('st.region === "IN" ? plans.indiaOn : plans.intlOn');
   });
 });

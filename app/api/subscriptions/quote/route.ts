@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { parseQuery } from "@/lib/validation/common";
 import { mandateCheck } from "@/lib/subscriptions/rules";
 import { quoteFor } from "@/lib/subscriptions/service";
-import { billingGateway, intlBillingEnabled, razorpayAllowedFor } from "@/lib/subscriptions/razorpayService";
+import { razorpayConfig } from "@/lib/subscriptions/razorpay";
+import { billingCurrencyOf, billingGateway, planBillingOn, razorpayAllowedFor } from "@/lib/subscriptions/razorpayService";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,12 @@ async function GET_handler(req: NextRequest) {
   if (billingGateway(b) === "RAZORPAY") {
     const guard = razorpayAllowedFor(b);
     if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: 403 });
-    if (!intlBillingEnabled()) return NextResponse.json({ error: "Plan payments outside India are coming soon." }, { status: 403 });
-    const r = await quoteFor(session.user.businessId, q.data.planId, q.data.interval, new Date(), q.data.coupon, "RAZORPAY");
-    return NextResponse.json({ kind: r.kind, currency: "USD", ...r.quote, coupon: r.coupon ? { code: r.coupon.code, name: r.coupon.name } : null, couponError: r.couponError, mandate: { needsExtraAuth: false, note: null } });
+    if (!planBillingOn(b) || !razorpayConfig().ok) return NextResponse.json({ error: billingCurrencyOf(b) === "INR" ? "Online plan payments are being set up." : "Plan payments outside India are coming soon." }, { status: 403 });
+    const currency = billingCurrencyOf(b);
+    const r = await quoteFor(session.user.businessId, q.data.planId, q.data.interval, new Date(), q.data.coupon, "RAZORPAY", currency);
+    // India with a discounted first period is two steps (pay the first period, then authorise auto-renew); a full coupon skips the first payment.
+    const twoStep = currency === "INR" && r.quote.dueMinor < r.newAmount && r.kind !== "downgrade";
+    return NextResponse.json({ kind: r.kind, currency, ...r.quote, twoStep, coupon: r.coupon ? { code: r.coupon.code, name: r.coupon.name } : null, couponError: r.couponError, mandate: { needsExtraAuth: false, note: null } });
   }
   const r = await quoteFor(session.user.businessId, q.data.planId, q.data.interval, new Date(), q.data.coupon);
   return NextResponse.json({ kind: r.kind, ...r.quote, coupon: r.coupon ? { code: r.coupon.code, name: r.coupon.name } : null, couponError: r.couponError, mandate: mandateCheck(r.newAmount) });
