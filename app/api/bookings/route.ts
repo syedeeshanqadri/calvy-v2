@@ -46,6 +46,8 @@ import { WaiverTakenError } from "@/lib/tokenBooking";
 import { claimReward, progressFor, RewardTakenError } from "@/lib/rewards/service";
 import { rewardApplies } from "@/lib/rewards/rules";
 import { toMinor } from "@/lib/fees";
+import { allowsMultiService, selectionProblem } from "@/lib/bookingRules";
+import { unlockedServiceIds } from "@/lib/bookingRulesDb";
 
 export const dynamic = 'force-dynamic';
 
@@ -168,6 +170,10 @@ async function bookingHandler(req: NextRequest) {
     return NextResponse.json({ error: "One of the selected services is no longer available." }, { status: 400 });
   }
 
+  // How many services one booking may hold, and which must be booked alone (lib/bookingRules.ts).
+  const mix = selectionProblem(orderedServices, allowsMultiService(business));
+  if (mix) return NextResponse.json({ error: mix.message, code: mix.code }, { status: 400 });
+
   // A downgraded plan can no longer sell group (multi-spot) services online.
   if (await checkLimit(business.id, "group", { capacity: Math.max(1, orderedServices[0].capacity ?? 1) })) {
     return NextResponse.json({ error: "This service can't be booked online right now. Please contact the business." }, { status: 402 });
@@ -202,6 +208,15 @@ async function bookingHandler(req: NextRequest) {
     err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002" && String(err.meta?.target ?? "").includes("followUpOfId");
   const followUpTakenResponse = () =>
     NextResponse.json({ error: "Your free follow-up has already been used. Please book again as a new appointment.", code: "FOLLOW_UP_USED" }, { status: 409 });
+
+  // Returning customers only: the booking email must be proved (the inline code, a signed link or the remembered device) AND have a completed
+  // visit here. A free follow-up already proves both.
+  const gated = followUpOfId ? [] : orderedServices.filter((s) => s.returningOnly);
+  if (gated.length) {
+    const unlocked = verifiedBooker ? await unlockedServiceIds(prisma, business.id, clientEmail, business.services) : [];
+    const locked = gated.find((s) => !unlocked.includes(s.id));
+    if (locked) return NextResponse.json({ error: `${locked.name} is for returning customers. Verify the email you used on your last visit, or choose another service.`, code: "RETURNING_ONLY" }, { status: 403 });
+  }
 
   let totalPrice = followUpOfId ? 0 : orderedServices.reduce((sum, s) => sum + s.price, 0);
   const totalDuration = orderedServices.reduce((sum, s) => sum + s.duration, 0);

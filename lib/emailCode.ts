@@ -25,18 +25,45 @@ export async function issueCode(db: Db, userId: string, now = new Date(), ttlMs 
 
 export type CodeVerdict = "ok" | "wrong" | "expired" | "locked" | "none";
 
-/** Check a typed code. On success the row is deleted and the user's email is marked verified (one transaction). */
-export async function consumeCode(db: PrismaClient, userId: string, typed: string, now = new Date()): Promise<CodeVerdict> {
-  const row = await db.emailVerifyCode.findUnique({ where: { userId } });
+/** The same code for a customer (booking a returning-only service). */
+export async function issueCustomerCode(db: Db, customerId: string, now = new Date()): Promise<{ code: string; id: string }> {
+  const code = generateCode();
+  const data = { codeHash: hashCode(customerId, code), expiresAt: new Date(now.getTime() + CODE_TTL_MS), attempts: 0, createdAt: now };
+  const row = await db.emailVerifyCode.upsert({ where: { customerId }, create: { customerId, ...data }, update: data });
+  return { code, id: row.id + ":" + now.getTime() };
+}
+
+/**
+ * Check a customer's typed code; on success the code is used up and the email is verified. An account that was never verified may have had a
+ * password set by someone else who typed this address, so that password is dropped (the mailbox owner can set one with "Forgot password").
+ */
+export async function consumeCustomerCode(db: PrismaClient, customerId: string, typed: string, now = new Date()): Promise<CodeVerdict> {
+  const row = await db.emailVerifyCode.findUnique({ where: { customerId } });
+  const verdict = judge(row, customerId, typed, now);
+  if (verdict === "wrong") await db.emailVerifyCode.update({ where: { customerId }, data: { attempts: { increment: 1 } } });
+  if (verdict !== "ok") return verdict;
+  await db.$transaction([
+    db.customer.updateMany({ where: { id: customerId, emailVerified: null }, data: { emailVerified: now, password: null, passwordChangedAt: now } }),
+    db.emailVerifyCode.deleteMany({ where: { customerId } }),
+  ]);
+  return "ok";
+}
+
+function judge(row: { expiresAt: Date; attempts: number; codeHash: string } | null, ownerId: string, typed: string, now: Date): CodeVerdict {
   if (!row) return "none";
   if (row.expiresAt.getTime() < now.getTime()) return "expired";
   if (row.attempts >= CODE_MAX_ATTEMPTS) return "locked";
-  const a = Buffer.from(hashCode(userId, typed), "hex");
+  const a = Buffer.from(hashCode(ownerId, typed), "hex");
   const b = Buffer.from(row.codeHash, "hex");
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    await db.emailVerifyCode.update({ where: { userId }, data: { attempts: { increment: 1 } } });
-    return "wrong";
-  }
+  return a.length === b.length && timingSafeEqual(a, b) ? "ok" : "wrong";
+}
+
+/** Check a typed code. On success the row is deleted and the user's email is marked verified (one transaction). */
+export async function consumeCode(db: PrismaClient, userId: string, typed: string, now = new Date()): Promise<CodeVerdict> {
+  const row = await db.emailVerifyCode.findUnique({ where: { userId } });
+  const verdict = judge(row, userId, typed, now);
+  if (verdict === "wrong") await db.emailVerifyCode.update({ where: { userId }, data: { attempts: { increment: 1 } } });
+  if (verdict !== "ok") return verdict;
   await db.$transaction([
     db.user.updateMany({ where: { id: userId, emailVerified: null }, data: { emailVerified: now } }),
     db.emailVerifyCode.deleteMany({ where: { userId } }),

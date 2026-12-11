@@ -34,6 +34,7 @@ const FIXTURES: Record<TemplateId, object> = {
   password_reset: { name: "Asha Rao", secret: SECRET },
   owner_account_setup: { name: "Asha Rao", secret: SECRET },
   owner_verify_code: { name: "Asha Rao", secret: "123456" },
+  customer_booking_code: { name: "Asha Rao", secret: "123456", businessName: "City Clinic" },
   team_invite: { name: "Asha Rao", secret: SECRET, businessName: "Sunrise", roleName: "Receptionist" },
   customer_verification: { name: "Riya Kapoor", secret: SECRET },
   customer_password_reset: { name: "Riya Kapoor", secret: SECRET },

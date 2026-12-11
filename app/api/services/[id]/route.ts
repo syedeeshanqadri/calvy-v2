@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 
 import { checkLimit, denialResponse } from "@/lib/limits";
 import { revalidateSite } from "@/lib/revalidateSite";
+import { ownServiceIds } from "@/lib/bookingRulesDb";
 import { parseBody } from "@/lib/validation/common";
 import { servicePatchSchema } from "@/lib/validation/dashboard";
 
@@ -43,7 +44,7 @@ async function PATCH_handler(request: NextRequest, props: { params: Promise<{ id
     if (denied) return denialResponse(denied);
   }
 
-  const updated = await prisma.service.update({ where: { id: params.id, businessId: session.user.businessId }, data: { ...body, ...(body.meetingUrl !== undefined && { meetingUrl: body.meetingUrl || null }), ...(body.imageUrl !== undefined && { imageUrl: body.imageUrl || null }) } });
+  const updated = await prisma.service.update({ where: { id: params.id, businessId: session.user.businessId }, data: { ...body, ...(body.qualifyingServiceIds && { qualifyingServiceIds: await ownServiceIds(session.user.businessId, body.qualifyingServiceIds) }), ...(body.meetingUrl !== undefined && { meetingUrl: body.meetingUrl || null }), ...(body.imageUrl !== undefined && { imageUrl: body.imageUrl || null }) } });
   await revalidateSite(session.user.businessId);
   return NextResponse.json({ service: updated });
 }

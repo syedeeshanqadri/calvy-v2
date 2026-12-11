@@ -11,6 +11,10 @@ import { parseSocialLinks, safeReviewLink } from "@/lib/brandLinks";
 import { followUpFromQuery } from "@/lib/followUpDb";
 import { oauthEnabled } from "@/lib/auth";
 import { publicOffers } from "@/lib/offers/service";
+import { allowsMultiService } from "@/lib/bookingRules";
+import { unlockedServiceIds } from "@/lib/bookingRulesDb";
+import { verifiedEmailFor } from "@/lib/verifiedLimits";
+import { readDeviceTicket } from "@/lib/verifiedDevice";
 import { getBusinessFeatures } from "@/lib/getFeatures";
 import { BookingClient } from "@/components/booking/BookingClient";
 import { headers } from "next/headers";
@@ -52,7 +56,17 @@ export default async function BookNowPage(props: { params: Promise<{ slug: strin
   if (visitorOutcome(business) === "unavailable") return <Unavailable name={business.name} />;
 
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
+  const query = await props.searchParams;
+  const multiService = allowsMultiService(business);
+  // Returning customers only: what a browser that already proved its email (signed link or remembered device) may book.
+  let member: { email: string; unlocked: string[] } | null = null;
+  if (business.services.some((s) => s.returningOnly)) {
+    const email = await verifiedEmailFor(prisma, [typeof query.vt === "string" ? query.vt : null, await readDeviceTicket()]);
+    if (email) member = { email, unlocked: await unlockedServiceIds(prisma, business.id, email, business.services) };
+  }
   const data = {
+    multiService,
+    member,
     slug: business.slug,
     name: business.name,
     primaryColor: business.primaryColor,
@@ -67,7 +81,7 @@ export default async function BookNowPage(props: { params: Promise<{ slug: strin
     phoneRequired: contactRequirements(business.currency).phone,
     whatsappOffered: await whatsappOffered(business.id),
     payConfig: await getPayConfig(business),
-    offers: await publicOffers(prisma, business.id, (await getBusinessFeatures(business.id)).offers),
+    offers: await publicOffers(prisma, business.id, (await getBusinessFeatures(business.id)).offers, { hideBundles: !multiService }),
     memberGoogleHref: oauthEnabled.google ? `${usesTenantSubdomains(root) ? `https://${root}` : ""}/account/member?business=${encodeURIComponent(business.slug)}` : null,
     termsOverride: business.termsOverride,
     description: business.description ?? "",
@@ -81,6 +95,8 @@ export default async function BookNowPage(props: { params: Promise<{ slug: strin
       duration: s.duration, price: s.price, color: s.color,
       capacity: (s as { capacity?: number }).capacity ?? 1,
       mode: s.mode,
+      returningOnly: s.returningOnly,
+      exclusive: s.exclusive,
     })),
     staff: business.staff.map(s => ({
       id: s.id, name: s.name, role: s.role, color: s.color,
@@ -89,5 +105,5 @@ export default async function BookNowPage(props: { params: Promise<{ slug: strin
   };
 
   const homeHref = siteBase(host, business.slug, process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "calvy.io") || "/";
-  return <BookingClient followUp={await followUpFromQuery((await props.searchParams).followUp, business)} business={data} fontClasses={await siteFontClasses(business.packId)} homeHref={homeHref} />;
+  return <BookingClient followUp={await followUpFromQuery(query.followUp, business)} business={data} fontClasses={await siteFontClasses(business.packId)} homeHref={homeHref} />;
 }

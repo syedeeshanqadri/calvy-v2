@@ -1,3 +1,4 @@
+import { allowsMultiService } from "@/lib/bookingRules";
 import { cache } from "react";
 import { PUBLIC_SITE_SELECT, visitorOutcome } from "@/lib/publicSite";
 import { jsonLdString } from "@/lib/jsonLd";
@@ -117,7 +118,7 @@ export default async function TenantWebsitePage(props: { params: Promise<{ slug:
     whatsappOffered(business.id),
     siteFontClasses(business.packId),
     showCalvyBadge(business.id, business.websiteJson),
-    publicOffers(prisma, business.id, true), // read alongside the plan lookup; shown only when the plan includes offers (below)
+    publicOffers(prisma, business.id, true, { hideBundles: !allowsMultiService(business) }), // read alongside the plan lookup; shown only when the plan includes offers (below)
   ]);
   const offers = features.offers ? allOffers : [];
   const bookingUrl = `${siteBase(host, business.slug, ROOT_DOMAIN)}/book`;
@@ -533,8 +534,12 @@ export default async function TenantWebsitePage(props: { params: Promise<{ slug:
           currency: business.currency ?? "USD",
           phoneRequired: contactRequirements(business.currency).phone,
           whatsappOffered: offersWhatsApp,
-          services: business.services.map(s => ({
+          multiService: allowsMultiService(business),
+          // The chat has no email step, so returning-only services are booked on the booking page.
+          hasReturningOnly: business.services.some(s => s.returningOnly),
+          services: business.services.filter(s => !s.returningOnly).map(s => ({
             id: s.id,
+            exclusive: s.exclusive,
             name: s.name,
             duration: s.duration,
             price: s.price,

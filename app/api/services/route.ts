@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { accessSession } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { linkServiceToAllStaff } from "@/lib/schedule";
+import { ownServiceIds } from "@/lib/bookingRulesDb";
 import { checkLimit, denialResponse } from "@/lib/limits";
 
 import { parseBody } from "@/lib/validation/common";
@@ -18,7 +19,7 @@ async function POST_handler(request: NextRequest) {
 
   const parsed = await parseBody(request, serviceCreateSchema);
   if (!parsed.ok) return parsed.res;
-  const { name, description, duration, price, color, category, capacity, bufferBeforeMin, bufferAfterMin, mode, meetingUrl, imageUrl } = parsed.data;
+  const { name, description, duration, price, color, category, capacity, bufferBeforeMin, bufferAfterMin, mode, meetingUrl, imageUrl, returningOnly, exclusive, qualifyingServiceIds } = parsed.data;
 
   const duplicate = await prisma.service.findFirst({
     where: { businessId: session.user.businessId, name: { equals: name, mode: "insensitive" } },
@@ -47,6 +48,9 @@ async function POST_handler(request: NextRequest) {
       mode: mode ?? "IN_PERSON",
       meetingUrl: meetingUrl || null,
       imageUrl: imageUrl || null,
+      returningOnly: returningOnly ?? false,
+      exclusive: exclusive ?? false,
+      qualifyingServiceIds: await ownServiceIds(session.user.businessId, qualifyingServiceIds),
       isActive: true,
     },
   });

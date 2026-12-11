@@ -1,8 +1,8 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { telemedicineNote } from "@/lib/online";
-import { ChevronLeft, ChevronRight, Check, Clock, Loader2, MapPin, Globe, Phone, Minus, Users, ArrowLeft, Video } from "lucide-react";
+import { ChevronLeft, ChevronRight, Check, Clock, Loader2, MapPin, Globe, Phone, Minus, Users, ArrowLeft, Video, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCurrencyAmount, fromMinorUnits, toMinorUnits } from "@/lib/currency";
 import { bookableServices, providerOptions } from "@/lib/staffMatch";
@@ -18,6 +18,8 @@ import { HOLD_MESSAGE } from "@/lib/holds";
 import { phoneProblem } from "@/lib/phone";
 import { addMyBooking, datesBookerHolds, loadBooker, loadMyBookings, saveBooker, sessionsBookerHolds, takeAgain, type MyBooking } from "@/lib/bookAgain";
 import { AnotherBooking } from "@/components/booking/AnotherBooking";
+import { ReturningVerify } from "@/components/booking/ReturningVerify";
+import { toggleSelection } from "@/lib/bookingRules";
 import { CreateAccountOffer } from "@/components/booking/CreateAccountOffer";
 import { PATIENT_GENDERS, PATIENT_RELATIONS, PATIENT_RELATION_LABELS, type PatientRelation } from "@/lib/patients";
 import type { PayConfig } from "@/lib/onlinePayment";
@@ -43,7 +45,7 @@ const BUSINESS_TYPE_LABELS: Record<string, string> = {
   fitness: "Fitness / Personal Training", therapy: "Therapy / Counseling", general: "Service Business",
 };
 
-interface Service { id: string; name: string; description: string; duration: number; price: number; color: string; capacity: number; mode?: "IN_PERSON" | "ONLINE" | "BOTH"; }
+interface Service { id: string; name: string; description: string; duration: number; price: number; color: string; capacity: number; mode?: "IN_PERSON" | "ONLINE" | "BOTH"; returningOnly?: boolean; exclusive?: boolean; }
 interface StaffMember { id: string; name: string; role: string; color: string; serviceIds: string[]; }
 interface Business {
   slug: string; name: string; primaryColor: string; businessType: string; showCalvyBadge?: boolean; calvyHref?: string;
@@ -62,6 +64,10 @@ interface Business {
   /** Offers the business shows (paid plans): applied automatically at confirm. */
   offers?: { id: string; name: string; summary: string }[];
   services: Service[]; staff: StaffMember[];
+  /** Several services in one booking (default true). */
+  multiService?: boolean;
+  /** A browser that already proved its email: that email and the returning-only services it may book. */
+  member?: { email: string; unlocked: string[] } | null;
 }
 
 
@@ -82,6 +88,16 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
   const searchParams = useSearchParams();
   // Hide services nobody on the team is linked to (they could never be booked).
   const services = bookableServices(business.services, business.staff);
+  const multi = business.multiService !== false;
+  // Returning customers only: locked until an email with a past visit here is proved (here, or already by this browser).
+  const [verified, setVerified] = useState<{ email: string; unlocked: string[]; ticket?: string } | null>(business.member ?? null);
+  const isLocked = (id: string, unlocked: string[] = verified?.unlocked ?? []) =>
+    !!services.find(s => s.id === id)?.returningOnly && !unlocked.includes(id) && followUp?.serviceId !== id;
+  // A link to a locked service opens the email step for it.
+  const [unlockFor, setUnlockFor] = useState<string | null>(() => {
+    const wanted = searchParams?.get("service");
+    return wanted && isLocked(wanted) ? wanted : null;
+  });
   // A "next available" link from the website (?service=&date=&time=) opens straight on the date step with
   // those chosen. Queue (token) businesses and bad links just start at the first step.
   const [deep] = useState(() => {
@@ -89,20 +105,20 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
     const n = new Date();
     const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
     const d = parseBookingDeepLink(searchParams, today);
-    return d && d.date && services.some(s => s.id === d.serviceId) ? d : null;
+    return d && d.date && services.some(s => s.id === d.serviceId) && !isLocked(d.serviceId) ? d : null;
   });
   const pendingTime = useRef<string | null>(deep?.time ?? null);
   const [step, setStep] = useState<Step>(deep ? "datetime" : "service");
   const [serviceSearch, setServiceSearch] = useState("");
   const [selectedServices, setSelectedServices] = useState<string[]>(() => {
     const preselect = followUp?.serviceId ?? searchParams?.get("service");
-    return preselect && services.some(s => s.id === preselect) ? [preselect] : [];
+    return preselect && services.some(s => s.id === preselect) && !isLocked(preselect) ? [preselect] : [];
   });
   const [selectedStaff, setSelectedStaff] = useState<string | null>(followUp?.staffId && !tokenMode ? followUp.staffId : deep ? "any" : null);
   const [selectedDate, setSelectedDate] = useState<number | null>(deep?.date ? Number(deep.date.slice(8)) : null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [waConsent, setWaConsent] = useState(false); // never pre-ticked
-  const [form, setForm] = useState({ name: "", email: followUp?.email ?? "", phone: "", notes: "" });
+  const [form, setForm] = useState({ name: "", email: followUp?.email ?? business.member?.email ?? "", phone: "", notes: "" });
   // "Who is this appointment for?" Someone else: the booker's email/phone stay, the patient is who it is for.
   const [forSomeone, setForSomeone] = useState(false);
   const [patientName, setPatientName] = useState("");
@@ -182,7 +198,7 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
       setSavedName(saved?.name ?? "");
       if (!saved || !again) return;
       setForm((f) => ({ ...f, name: saved.name, email: saved.email, phone: saved.phone }));
-      const ids = again.serviceIds.filter((id) => services.some((x) => x.id === id));
+      const ids = again.serviceIds.filter((id) => services.some((x) => x.id === id) && !isLocked(id)).slice(0, multi ? undefined : 1);
       if (ids.length === 0) return;
       setSelectedServices(ids);
       setSelectedStaff(again.staffId ?? "any");
@@ -199,9 +215,9 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
   }, [business.slug]);
 
   function toggleService(id: string) {
-    setSelectedServices(prev =>
-      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
-    );
+    if (isLocked(id)) { setUnlockFor(id); return; }
+    setUnlockFor(null);
+    setSelectedServices(prev => toggleSelection(prev, id, business.services, multi));
     // A different service mix can change who qualifies, so start the later steps over.
     resetAfterServices();
   }
@@ -241,7 +257,7 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
   }, [tokenMode, step, selectedServices, staffParam, monthKey, monthRequest, totalDuration, business.slug]);
 
   // Loyalty reward: ask once the customer's own verified email is filled in (needs their signed link, ?vt=).
-  const vt = searchParams?.get("vt") ?? "";
+  const vt = verified?.ticket ?? searchParams?.get("vt") ?? "";
   // A friend's referral code from the link they shared (?cref=CODE); the server decides whether it counts.
   const referral = (searchParams?.get("cref") ?? "").trim().toUpperCase().slice(0, 20);
   useEffect(() => {
@@ -353,6 +369,20 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
   const phoneMsg = phoneProblem(form.phone, { india: payConfig?.country === "IN" || business.currency === "INR" });
   const phoneShown = phoneMsg && (phoneTouched || form.phone.replace(/\D/g, "").length >= 11) ? phoneMsg : null;
 
+  // A returning-only service can only be booked under the email that unlocked it.
+  const wrongEmail = selectedServiceObjs.some(s => s.returningOnly && s.id !== followUp?.serviceId)
+    && !!form.email && form.email.trim().toLowerCase() !== (verified?.email ?? "").toLowerCase();
+
+  function unlocked(result: { email: string; unlocked: string[]; ticket: string }) {
+    setVerified(result);
+    setForm(f => ({ ...f, email: result.email }));
+    if (unlockFor && result.unlocked.includes(unlockFor)) {
+      setSelectedServices(prev => toggleSelection(prev, unlockFor, business.services, multi));
+      resetAfterServices();
+      setUnlockFor(null);
+    }
+  }
+
   async function handleConfirm() {
     setLoading(true); setError("");
     saveBooker(business.slug, { name: form.name, email: form.email, phone: form.phone });
@@ -381,7 +411,7 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
           notes: form.notes || null,
           ...(needsModeChoice && bookingMode ? { mode: bookingMode } : {}),
           ...(followUp ? { followUpTicket: followUp.ticket } : {}),
-          ...(searchParams?.get("vt") ? { verifiedTicket: searchParams.get("vt") } : {}),
+          ...(vt ? { verifiedTicket: vt } : {}),
         }),
       });
       // The reply is read leniently: a gateway or CDN error page in front of the app is not JSON and must not look like a lost connection.
@@ -527,8 +557,8 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
     (step === "service" && (selectedServices.length === 0 || (needsModeChoice && !bookingMode))) ||
     (step === "staff" && (provider.kind === "none" || (provider.kind === "choose" && !selectedStaff))) ||
     (step === "datetime" && (tokenMode ? !tokenPick : (!selectedDate || !selectedTime))) ||
-    (step === "details" && (!!phoneMsg || !form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim())));
-  const confirmDisabled = !!phoneMsg || !!refusal || loading || !form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim());
+    (step === "details" && (!!phoneMsg || !form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim()) || wrongEmail));
+  const confirmDisabled = wrongEmail || !!phoneMsg || !!refusal || loading || !form.name || !form.email || !isValidEmail(form.email) || (phoneNeeded && !form.phone.trim()) || (forSomeone && !patientName.trim());
 
   return (
     <div className={rootCls} data-pack={business.packId} style={rootStyle}>
@@ -559,8 +589,8 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
           {/* Step: Service */}
           {step === "service" && (
             <section className="bk-step">
-              <h2>Choose {svcN}</h2>
-              <p className="bk-sub">Select one or more {svcN} you&apos;d like to book.</p>
+              <h2>Choose {multi ? svcN : `a ${svc1}`}</h2>
+              <p className="bk-sub">{multi ? `Select one or more ${svcN} you'd like to book.` : `Choose one ${svc1} for this ${appt1}.`}</p>
               {!!business.offers?.length && (
                 <ul className="bk-note" aria-label="Offers" style={{ listStyle: "none", margin: "0 0 12px", padding: "10px 14px" }}>
                   {business.offers.map((o) => <li key={o.id}><strong>{o.name}</strong> <span className="st-muted">· {o.summary}</span></li>)}
@@ -576,13 +606,15 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
                   className="bk-input bk-search"
                 />
               )}
-              <div role="group" aria-label={Svc1}>
+              <div role={multi ? "group" : "radiogroup"} aria-label={Svc1}>
                 {filteredServices.map(svc => {
                   const isSelected = selectedServices.includes(svc.id);
+                  const locked = isLocked(svc.id);
                   return (
-                    <button key={svc.id} type="button" role="checkbox" aria-checked={isSelected} onClick={() => toggleService(svc.id)}
+                    <Fragment key={svc.id}>
+                    <button type="button" {...(locked ? { "aria-expanded": unlockFor === svc.id } : { role: multi ? "checkbox" : "radio", "aria-checked": isSelected })} onClick={() => toggleService(svc.id)}
                       className={cn("bk-opt", isSelected && "sel")}>
-                      <span className="bk-tick" aria-hidden><Check size={14} strokeWidth={3} /></span>
+                      <span className={cn("bk-tick", !multi && "round")} aria-hidden>{locked ? <Lock size={13} style={{ opacity: 1, color: "var(--ink)" }} /> : <Check size={14} strokeWidth={3} />}</span>
                       <span className="bk-opt-title">
                         {svc.name}
                         {svc.capacity > 1 && <span className="st-tag"><Users size={11} aria-hidden /> Group · {svc.capacity} spots</span>}
@@ -592,8 +624,14 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
                       <span className="bk-opt-sub">
                         {svc.description && <span>{svc.description}</span>}
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Clock aria-hidden /> {svc.duration} min</span>
+                        {locked && <span style={{ flexBasis: "100%", fontWeight: 600 }}>For returning {word("client", { plural: true })}: verify with your email</span>}
+                        {multi && svc.exclusive && <span style={{ flexBasis: "100%" }}>Booked on its own</span>}
                       </span>
                     </button>
+                    {locked && unlockFor === svc.id && (
+                      <ReturningVerify businessSlug={business.slug} businessName={business.name} serviceId={svc.id} initialEmail={form.email} onVerified={unlocked} />
+                    )}
+                    </Fragment>
                   );
                 })}
                 {filteredServices.length === 0 && <p className="bk-center">No {svcN} match your search.</p>}
@@ -821,6 +859,7 @@ export function BookingClient({ business, fontClasses, homeHref = "/", followUp 
                 <div className="bk-field">
                   <label htmlFor="booking-email-address">Email address</label>
                   <input id="booking-email-address" className="bk-input" type="email" required placeholder="jane@email.com" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+                  {wrongEmail && <p className="bk-note err" role="alert" style={{ marginTop: 6 }}>{verified ? `Use ${verified.email}, the email you verified, or go back and choose another ${svc1}.` : `Go back and verify your email to book this ${svc1}.`}</p>}
                 </div>
                 <div className="bk-field">
                   <label htmlFor="booking-notes-optional">Notes (optional)</label>

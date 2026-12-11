@@ -94,8 +94,9 @@ export function priceAfterDiscount(services: ServiceLine[], discountMinor: numbe
 export interface PublicOffer { id: string; name: string; summary: string }
 
 /** Offers this business wants shown on its website and booking page: paid plans only, switched on, inside their dates. */
-export async function publicOffers(db: Db, businessId: string, offersEnabled: boolean, now = new Date()): Promise<PublicOffer[]> {
+export async function publicOffers(db: Db, businessId: string, offersEnabled: boolean, opts: { hideBundles?: boolean; now?: Date } = {}): Promise<PublicOffer[]> {
+  const now = opts.now ?? new Date();
   if (!offersEnabled) return [];
   const rows = (await db.businessOffer.findMany({ where: { businessId, active: true, showOnSite: true }, orderBy: { createdAt: "asc" }, take: 6 })) as OfferDef[];
-  return rows.filter((o) => (!o.startsAt || now >= o.startsAt) && (!o.endsAt || now < o.endsAt)).map((o) => ({ id: o.id, name: o.name, summary: offerSummary(o) }));
+  return rows.filter((o) => !(opts.hideBundles && o.kind === "BUNDLE")).filter((o) => (!o.startsAt || now >= o.startsAt) && (!o.endsAt || now < o.endsAt)).map((o) => ({ id: o.id, name: o.name, summary: offerSummary(o) }));
 }

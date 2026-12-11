@@ -86,7 +86,7 @@ describe("publicOffers", () => {
   it("shows nothing on a plan without offers, and only those inside their dates", async () => {
     const db = { businessOffer: { findMany: async () => [offer(), offer({ id: "o2", endsAt: new Date("2020-01-01T00:00:00Z") })] } } as never;
     expect(await publicOffers(db, "b1", false)).toEqual([]);
-    const shown = await publicOffers(db, "b1", true, TUE_3PM);
+    const shown = await publicOffers(db, "b1", true, { now: TUE_3PM });
     expect(shown.map((o) => o.id)).toEqual(["o1"]);
     expect(shown[0].summary).toContain("20% off");
   });

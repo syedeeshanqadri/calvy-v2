@@ -13,7 +13,7 @@
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test tests/e2e/ci-smoke.spec.ts tests/e2e/csp.spec.ts tests/e2e/click-feedback.spec.ts tests/e2e/shell.spec.ts tests/e2e/tenant-404.spec.ts --project=desktop-1440",
     "test:e2e:checkout": "playwright test tests/e2e/tenant-checkout.spec.ts tests/e2e/plan-return.spec.ts tests/e2e/billing-verify.spec.ts --project=desktop-1440 --workers=1",
-    "test:e2e:wizard": "playwright test tests/e2e/signup-wizard.spec.ts --project=desktop-1440",
+    "test:e2e:wizard": "playwright test tests/e2e/signup-wizard.spec.ts tests/e2e/booking-rules.spec.ts --project=desktop-1440",
     "test:shell": "SHELL_FULL=1 dotenv -e .env.local -- playwright test tests/e2e/shell.spec.ts tests/e2e/tenant-404.spec.ts --project=desktop-1440",
     "db:migrate": "dotenv -e .env.local -- prisma migrate deploy",
     "db:migrate:dev": "dotenv -e .env.local -- prisma migrate dev",

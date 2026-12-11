@@ -132,6 +132,8 @@ model Business {
   razorpaySubscriptionId   String?
   ownerId                  String                @unique
   businessType             String                @default("general")
+  /// Several services in one online booking. Null = the default for the business's type (lib/bookingRules.ts).
+  allowMultiService        Boolean?
   packId                   PackId                @default(OTHER)
   /// "IN" or "INTL"; picked in the onboarding wizard (drives currency and which price list is shown).
   region                   String                @default("INTL")
@@ -287,6 +289,12 @@ model Service {
   payOption       String?
   advanceKind     String?
   advanceValue    Int?
+  /// Only a customer with a past completed visit here (proved by an email code) can book it online. lib/bookingRules.ts
+  returningOnly        Boolean  @default(false)
+  /// Never booked together with another service.
+  exclusive            Boolean  @default(false)
+  /// Past services that count for returningOnly; empty = any.
+  qualifyingServiceIds String[] @default([])
 }
 
 model StaffService {
@@ -906,6 +914,7 @@ model Customer {
   updatedAt         DateTime                 @updatedAt
   tokens            CustomerToken[]
   deletionRequest   CustomerDeletionRequest?
+  emailCode         EmailVerifyCode?
 }
 
 /// Single-use emailed links for customers (purpose "verify" or "reset"); only the hash is stored.
@@ -1526,15 +1535,18 @@ model CustomerDeletionRequest {
   @@index([status, executeAfter])
 }
 
-/// The 6-digit code a fallback sign-up types to verify its email. One row per user (a new code replaces the old); only the hash is stored.
+/// A 6-digit emailed code: a fallback sign-up verifying its email (userId), or a customer proving theirs to book a returning-only service
+/// (customerId). One row per owner or customer (a new code replaces the old); only the hash is stored.
 model EmailVerifyCode {
-  id        String   @id @default(cuid())
-  userId    String   @unique
-  codeHash  String
-  expiresAt DateTime
-  attempts  Int      @default(0)
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String    @id @default(cuid())
+  userId     String?   @unique
+  customerId String?   @unique
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
 }
 
 /// One row per notifications-cron run that completed (the heartbeat). Kept 7 days (lib/cronHeartbeat.ts). Counts only, no personal data.

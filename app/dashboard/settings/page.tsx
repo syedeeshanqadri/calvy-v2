@@ -26,7 +26,7 @@ export default async function SettingsPage() {
         id: true, name: true, slug: true, businessType: true, packId: true, bookingMode: true, termsOverride: true,
         phone: true, email: true, address: true, website: true,
         description: true, primaryColor: true, availabilityJson: true, currency: true,
-        slotInterval: true, maxPeoplePerBooker: true, followUpDays: true,
+        slotInterval: true, maxPeoplePerBooker: true, followUpDays: true, allowMultiService: true,
         paymentMode: true,
         plan: true, planStatus: true, trialEndsAt: true, payOption: true, advanceKind: true, advanceValue: true,
       },

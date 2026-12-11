@@ -184,6 +184,7 @@ jobs:
           AUTH_TEST_RETURN_TOKEN=1 FEATURE_ONLINE_PAYMENTS=1 CASHFREE_APP_ID=TESTCI CASHFREE_SECRET_KEY=cfsk_ma_test_ci CASHFREE_ENV=sandbox npm start > server-wizard.log 2>&1 &
           npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
 
+      # Also tests/e2e/booking-rules.spec.ts: it types the 6-digit code, which AUTH_TEST_RETURN_TOKEN=1 puts in the response.
       - name: Sign-up wizard tests
         if: ${{ !cancelled() }}
         env:
