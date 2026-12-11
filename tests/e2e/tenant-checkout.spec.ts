@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Route } from "@playwright/test";
 import http from "node:http";
 import { createHmac } from "node:crypto";
 
@@ -196,7 +196,11 @@ async function stubHostedPage(page: Page, seen: { fields: Record<string, string>
   });
 }
 
+let client = 0;
 async function payFromTenant(page: Page) {
+  // Each run books as its own client: the booking API allows 10 attempts a minute from one address, and this file makes more than that.
+  const ip = `10.9.${process.pid % 250}.${++client}`;
+  await page.route("**/api/bookings", (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": ip, "x-real-ip": ip } }));
   await page.addInitScript(() => { document.addEventListener("securitypolicyviolation", (e) => console.log(`CSP-VIOLATION ${e.violatedDirective} ${e.blockedURI}`)); });
   const violations: string[] = [];
   page.on("console", (m) => { if (m.text().startsWith("CSP-VIOLATION")) violations.push(m.text()); });
@@ -205,29 +209,99 @@ async function payFromTenant(page: Page) {
   return violations;
 }
 
-for (const [name, script] of [
-  ["the checkout script is blocked", null],
-  ["the script loads but the window never appears", "window.Razorpay = function () { return { open: function () {} }; };"],
-] as const) {
-  test(`blocked checkout: ${name} -> hosted page -> booked`, async ({ page }) => {
+/** Watches the Razorpay page: when it arrived, and when the hosted form left. The spinner must be gone, one way or another, within 8 seconds. */
+function timing(page: Page) {
+  const t = { arrived: 0, left: 0 };
+  page.on("request", (r) => {
+    if (r.isNavigationRequest() && /\/pay\/[^/]+\/razorpay/.test(r.url())) t.arrived ||= Date.now();
+    if (r.url() === "https://api.razorpay.com/v1/checkout/embedded") t.left ||= Date.now();
+  });
+  return t;
+}
+const SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+const js = (body: string) => (route: Route) => route.fulfill({ contentType: "application/javascript", body });
+/** A checkout window whose frame says it has rendered, either on screen or hidden by a blocker. */
+const windowStub = (hidden: boolean) => `window.Razorpay = function () { return { open: function () {
+  var c = document.createElement("div"); c.className = "razorpay-container"; c.style.cssText = "position:fixed;inset:0;z-index:99999;${hidden ? "display:none" : ""}";
+  var f = document.createElement("iframe"); f.className = "razorpay-checkout-frame"; f.style.cssText = "width:100%;height:100%;border:0"; f.src = "https://api.razorpay.com/v1/checkout/public";
+  c.appendChild(f); document.body.appendChild(c);
+} }; };`;
+const stubFrame = (page: Page) => page.route("https://api.razorpay.com/v1/checkout/public*", (r) => r.fulfill({ contentType: "text/html", body: `<p>stub window</p><script>parent.postMessage(JSON.stringify({ source: "frame", event: "render" }), "*")</script>` }));
+
+const BROKEN: Array<[string, (page: Page) => Promise<unknown>]> = [
+  ["the checkout script is blocked", (p) => p.route(SCRIPT_URL, (r) => r.abort("blockedbyclient"))],
+  ["every Razorpay script and asset is blocked, as by Shields", (p) => p.route(/https:\/\/([a-z0-9-]+\.)*razorpay\.com\/.*\.js/, (r) => r.abort("blockedbyclient"))],
+  ["the script never answers", (p) => p.route(SCRIPT_URL, () => {})],
+  ["the script loads but no window appears", (p) => p.route(SCRIPT_URL, js("window.Razorpay = function () { return { open: function () {} }; };"))],
+  ["the script loads without its object", (p) => p.route(SCRIPT_URL, js(""))],
+  ["opening the window throws", (p) => p.route(SCRIPT_URL, js("window.Razorpay = function () { throw new Error('forced'); };"))],
+  ["the frame renders but is hidden", async (p) => { await stubFrame(p); await p.route(SCRIPT_URL, js(windowStub(true))); }],
+  ["the browser's storage and fetch throw too", async (p) => {
+    await p.addInitScript(() => { if (!/razorpay$/.test(location.pathname)) return; Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new Error("forced"); }; window.fetch = () => { throw new Error("forced"); }; });
+    await p.route(SCRIPT_URL, (r) => r.abort("blockedbyclient"));
+  }],
+  ["the browser is Brave", async (p) => { await p.addInitScript(() => Object.defineProperty(navigator, "brave", { value: {} })); }],
+];
+
+for (const [name, arrange] of BROKEN) {
+  test(`blocked checkout: ${name} -> hosted page within 8s -> booked`, async ({ page }) => {
     const seen = { fields: null as Record<string, string> | null };
     await stubHostedPage(page, seen);
-    await page.route("https://checkout.razorpay.com/v1/checkout.js", (route) => (script ? route.fulfill({ contentType: "application/javascript", body: script }) : route.abort("blockedbyclient")));
+    await arrange(page);
+    const t = timing(page);
     const violations = await payFromTenant(page);
     await page.waitForURL(/\/booking\/return\?order_id=/, { timeout: 60_000 });
     await expect(page.getByText(/You.re booked/)).toBeVisible({ timeout: 60_000 });
     expect(new URL(page.url()).origin).toBe(APEX_ORIGIN);
+    expect(t.left - t.arrived).toBeLessThan(8_000);
     expect(seen.fields?.callback_url).toContain(`${APEX_ORIGIN}/api/payments/razorpay/return?order_id=`);
     expect(seen.fields?.cancel_url).toContain("back=1");
     expect(violations).toEqual([]);
   });
 }
 
+test("a window that is really on screen is left alone, with the button ready behind it", async ({ page }) => {
+  const seen = { fields: null as Record<string, string> | null };
+  await stubHostedPage(page, seen);
+  await stubFrame(page);
+  await page.route(SCRIPT_URL, js(windowStub(false)));
+  await payFromTenant(page);
+  await page.waitForURL(/\/razorpay\?t=/, { timeout: 60_000, waitUntil: "commit" });
+  await page.waitForTimeout(8_000);
+  expect(seen.fields).toBeNull();
+  await expect(page.getByTestId("pay-spinner")).toBeHidden();
+  await expect(page.locator("iframe.razorpay-checkout-frame")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeVisible();
+});
+
+test("with no JavaScript at all the spinner still gives way to a working button", async ({ page, browser }) => {
+  await page.route(SCRIPT_URL, () => {});
+  await payFromTenant(page);
+  await page.waitForURL(/\/razorpay\?t=/, { timeout: 60_000, waitUntil: "commit" });
+  const url = page.url();
+  await page.goto("about:blank");
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  let posted = "";
+  await plain.route("https://api.razorpay.com/v1/checkout/embedded", (r) => { posted = r.request().postData() ?? ""; return r.fulfill({ contentType: "text/html", body: "<p>hosted checkout</p>" }); });
+  const response = await plain.goto(url);
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+  await expect(plain.getByTestId("pay-spinner")).toBeVisible();
+  await expect(plain.getByTestId("pay-spinner")).toBeHidden({ timeout: 8_000 });
+  await plain.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(plain.getByText("hosted checkout")).toBeVisible();
+  expect(new URLSearchParams(posted).get("order_id")).toMatch(/^order_/);
+  await context.close();
+});
+
 test("blocked checkout and hosted page: says what to do, with Retry and the hold timer", async ({ page }) => {
-  await page.route("https://checkout.razorpay.com/v1/checkout.js", (route) => route.abort("blockedbyclient"));
+  await page.route(SCRIPT_URL, (route) => route.abort("blockedbyclient"));
   await page.route("https://api.razorpay.com/**", (route) => route.abort("aborted"));
   await payFromTenant(page);
-  await expect(page.getByTestId("pay-blocked")).toContainText("Turn off ad-blocking/Brave Shields for calvy.io or try another browser", { timeout: 40_000 });
+  await expect(page.getByTestId("pay-blocked")).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByTestId("pay-blocked")).toContainText("Turn off ad-blocking/Brave Shields for calvy.io or try another browser");
+  await expect(page.getByTestId("pay-spinner")).toBeHidden();
   await expect(page.getByTestId("pay-hold-timer")).toContainText(/1[0-5]:\d\d/);
-  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Retry" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeVisible();
 });

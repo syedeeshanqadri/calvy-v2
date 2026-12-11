@@ -1,7 +1,6 @@
 // Browser side of checkout: open the gateway's hosted payment page for a pending booking.
 import type { CheckoutInfo } from "@/lib/onlinePayment";
 import { loadPaymentScript, notStarted } from "@/lib/loadPaymentScript";
-import { RAZORPAY_SDK, razorpayFeeOptions, type RazorpayFeeCheckout } from "@/lib/payments/razorpayCheckout";
 
 const CASHFREE_SDK = "https://sdk.cashfree.com/js/v3/cashfree.js";
 
@@ -35,7 +34,7 @@ export async function launchCheckout(c: CheckoutInfo): Promise<void> {
     return;
   }
   // Cashfree and Calvy's own Razorpay: the checkout only runs on the platform address (a whitelisted domain), never on a tenant subdomain. The booking page navigates
-  // to https://calvy.io/pay/<order>, which opens the SDK (launchCashfreeSdk or launchRazorpayFee) and returns to /booking/return.
+  // to https://calvy.io/pay/<order>, which opens Cashfree's SDK (launchCashfreeSdk) or sends the customer to Razorpay (/pay/<order>/razorpay) and returns to /booking/return.
   if (c.payUrl) {
     window.location.assign(c.payUrl);
     return;
@@ -49,12 +48,4 @@ export async function launchCashfreeSdk(sessionId: string, env: "sandbox" | "pro
   const factory = (window as unknown as { Cashfree?: CashfreeFactory }).Cashfree;
   if (!factory) throw notStarted("Cashfree", CASHFREE_SDK);
   await factory({ mode: env }).checkout({ paymentSessionId: sessionId, redirectTarget: "_self" });
-}
-
-/** Opens Razorpay Checkout for the booking fee from THIS page (only /pay calls it). `onClose` runs when the customer closes the window. */
-export async function launchRazorpayFee(c: RazorpayFeeCheckout, onClose: () => void): Promise<void> {
-  await loadPaymentScript(RAZORPAY_SDK, "Razorpay");
-  const Ctor = (window as unknown as { Razorpay?: new (o: unknown) => { open(): void } }).Razorpay;
-  if (!Ctor) throw notStarted("Razorpay", RAZORPAY_SDK);
-  new Ctor({ ...razorpayFeeOptions(c), modal: { ondismiss: onClose } }).open();
 }

@@ -103,6 +103,9 @@ describe("wiring", () => {
   it("the page checks the link and the order, and /pay is private and no-referrer", () => {
     const page = readFileSync("app/pay/[orderId]/page.tsx", "utf8");
     expect(page).toContain("verifyPayLink");
+    const razorpay = readFileSync("app/pay/[orderId]/razorpay/route.ts", "utf8");
+    expect(razorpay).toContain("verifyPayLink");
+    expect(razorpay).toContain("private, no-store");
     expect(page).toMatch(/payment\.status !== "CREATED"[\s\S]*redirect\(`\/booking\/return/);
     const cfg = readFileSync("next.config.mjs", "utf8");
     expect(cfg).toMatch(/privateSources = \[[^\]]*"\/pay\/:path\*"/);

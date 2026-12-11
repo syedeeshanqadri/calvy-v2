@@ -3,9 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { verifyPayLink } from "@/lib/payments/payLaunch";
-import { paymentBaseUrl } from "@/lib/paymentUrls";
+import { calvyFeeCheckout } from "@/lib/payments/payOrder";
 import { PayLauncher } from "./PayLauncher";
-import { RazorpayLauncher } from "./RazorpayLauncher";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Secure payment", robots: { index: false, follow: false } };
@@ -21,27 +20,17 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const claims = verifyPayLink(Array.isArray(t) ? t[0] : t, orderId);
   if (!claims) return <Message title="This payment link has expired" body="Go back to the booking page and press Pay again. Your slot is only held for a short time." />;
 
+  // Calvy's Razorpay fee has its own plain-HTML page, which runs without this app's scripts.
+  if (await calvyFeeCheckout(orderId, claims.sessionId)) redirect(`/pay/${encodeURIComponent(orderId)}/razorpay?t=${encodeURIComponent(Array.isArray(t) ? t[0] : (t ?? ""))}${back === "1" ? "&back=1" : ""}`);
+
   const payment = await prisma.payment.findUnique({
     where: { providerOrderId: orderId },
-    select: { provider: true, status: true, gatewayId: true, gatewayRef: true, amountMinor: true, currency: true, appointment: { select: { status: true, holdExpiresAt: true, business: { select: { name: true } } } } },
+    select: { provider: true, status: true, gatewayId: true, gatewayRef: true, appointment: { select: { holdExpiresAt: true } } },
   });
-  // A business's own Razorpay never comes here (it is a redirect link): only Calvy's own fee does.
   const calvyRazorpay = payment?.provider === "RAZORPAY" && !payment.gatewayId && payment.gatewayRef === claims.sessionId;
   if (!payment || (payment.provider !== "CASHFREE" && !calvyRazorpay)) return <Message title="We couldn't find this payment" body="Go back to the booking page and try again." />;
   const holdLapsed = !!payment.appointment?.holdExpiresAt && payment.appointment.holdExpiresAt <= new Date();
   if (payment.status !== "CREATED" || holdLapsed) redirect(`/booking/return?order_id=${encodeURIComponent(orderId)}`);
-
-  if (calvyRazorpay) {
-    const keyId = (process.env.RAZORPAY_KEY_ID ?? "").trim();
-    return (
-      <RazorpayLauncher orderId={orderId} cancelled={back === "1"} checkout={{
-        keyId, razorpayOrderId: claims.sessionId, amountMinor: payment.amountMinor, currency: payment.currency,
-        callbackUrl: `${paymentBaseUrl()}/api/payments/razorpay/return?order_id=${encodeURIComponent(orderId)}`,
-        businessName: payment.appointment?.business.name ?? "your booking",
-        holdExpiresAt: payment.appointment?.holdExpiresAt?.getTime() ?? null,
-      }} />
-    );
-  }
   return <PayLauncher orderId={orderId} sessionId={claims.sessionId} env={claims.env} />;
 }
 
