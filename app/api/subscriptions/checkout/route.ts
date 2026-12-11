@@ -7,6 +7,8 @@ import { parseBody } from "@/lib/validation/common";
 import { rateLimit } from "@/lib/ratelimit";
 import { prisma } from "@/lib/prisma";
 import { startCheckout } from "@/lib/subscriptions/service";
+import { getSubsClient } from "@/lib/subscriptions/cashfree";
+import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
 import { billingGateway, startIntlCheckout } from "@/lib/subscriptions/razorpayService";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ async function POST_handler(req: NextRequest) {
       ? { gateway: "RAZORPAY", mode: "RECURRING", subscriptionId: x.subscriptionId, razorpaySubscriptionId: x.razorpaySubscriptionId, keyId: x.keyId, quote: x.quote }
       : { gateway: "RAZORPAY", mode: "LINKS", subscriptionId: x.subscriptionId, url: x.url, quote: x.quote });
   }
+  if (!getSubsClient()) return NextResponse.json({ error: PAYMENTS_BEING_SET_UP }, { status: 503 });
   const r = await startCheckout({ businessId, ...parsed.data });
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
   return NextResponse.json({ subscriptionId: r.subscriptionId, sessionId: r.sessionId, env: r.env, quote: r.quote, mandate: r.mandate });

@@ -78,7 +78,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
   // Arriving from onboarding with ?plan=: open the same price panel the plan button opens. Nothing is charged until the owner confirms in it.
   const preselected = useRef(false);
   useEffect(() => {
-    if (preselected.current || !data.preselectPlan || data.planId === data.preselectPlan || (data.subscription && data.subscription.state !== "ENDED")) return;
+    if (preselected.current || !data.paymentsOn || !data.preselectPlan || data.planId === data.preselectPlan || (data.subscription && data.subscription.state !== "ENDED")) return;
     preselected.current = true;
     void openQuote(data.preselectPlan);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -311,7 +311,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
             </div>
             {!intl && data.extraAuthPlans.length > 0 && <p className="text-xs text-[#6b6b80]">Above Rs 15,000 per payment ({data.extraAuthPlans.join(", ")}) your bank asks for an extra authentication on each payment.</p>}
           </section>
-        ) : <p className="text-sm rounded-xl bg-amber-50 text-amber-900 px-3 py-2">Plan payments are not switched on yet. Email support to change your plan.</p>}
+        ) : <p role="status" data-testid="billing-unavailable" className="text-sm rounded-xl bg-amber-50 text-amber-900 px-3 py-2">{PAYMENTS_BEING_SET_UP}</p>}
 
         {verifyBlock}
         {checkoutSection}

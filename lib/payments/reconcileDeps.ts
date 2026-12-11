@@ -23,15 +23,16 @@ export const defaultReconcileDeps: ReconcileDeps = {
     const out = await syncGatewayRefunds(prisma, p, provider, "reconcile");
     return out.result === "applied";
   },
+  // Without Calvy's Cashfree keys there is nothing to ask: old Cashfree rows are left as they are, not counted as errors.
   async cashfreeSubscription(id) {
     const client = getSubsClient();
-    if (!client) throw new Error("Cashfree Subscriptions is not configured");
+    if (!client) return "none";
     const before = await prisma.subscription.findUnique({ where: { cashfreeSubscriptionId: id }, select: { state: true } });
     await reconcileSubscription(id, client);
     const after = await prisma.subscription.findUnique({ where: { cashfreeSubscriptionId: id }, select: { state: true } });
     return before?.state !== after?.state ? "corrected" : "none";
   },
   razorpaySubscription: (id) => reconcileIntlSubscription(id),
-  cashfreeCharge: (id) => reconcileCharge(id),
-  cashfreeMandate: (id) => reconcileMandate(id),
+  cashfreeCharge: async (id) => (getSubsClient() ? reconcileCharge(id) : "none"),
+  cashfreeMandate: async (id) => (getSubsClient() ? reconcileMandate(id) : "none"),
 };
