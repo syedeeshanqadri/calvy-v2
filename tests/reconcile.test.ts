@@ -28,7 +28,7 @@ function fakeDb(opts: { payments?: unknown[]; subs?: unknown[]; charges?: unknow
       deleteMany: vi.fn(async () => ({ count: 0 })),
       findMany: vi.fn(async () => opts.runs ?? runs.filter((r) => r.job === "reconcile")),
     },
-    payment: { findMany: vi.fn(async ({ where }: { where: { status: unknown } }) => (where.status === "CREATED" ? opts.payments ?? [] : opts.recent ?? [])) },
+    payment: { findMany: vi.fn(async ({ where }: { where: { OR?: unknown } }) => (where.OR ? opts.payments ?? [] : opts.recent ?? [])) },
     subscription: {
       findMany: vi.fn(async ({ where }: { where: { state?: unknown; chargePaymentId?: unknown; billingMode?: unknown } }) =>
         where.state === "PENDING" ? opts.subs ?? [] : where.chargePaymentId ? opts.charges ?? [] : where.billingMode ? opts.overdue ?? [] : opts.live ?? []),
@@ -141,7 +141,7 @@ describe("renewal charges and mandates", () => {
 
 describe("daily refund sweep", () => {
   it("runs once a day: counts a refund that was missing", async () => {
-    const { db } = fakeDb({ recent: [{ id: "p1", providerOrderId: "o1", gatewayRef: null }] });
+    const { db } = fakeDb({ recent: [{ id: "p1", provider: "CASHFREE", providerOrderId: "o1", gatewayRef: null }] });
     const d = deps({ syncRefunds: vi.fn(async () => true) });
     expect(await runReconciliation(db, d, NOW)).toMatchObject({ refundsChecked: 1, refundsCorrected: 1 });
     expect(await runReconciliation(db, d, new Date(NOW.getTime() + 16 * 60_000))).toMatchObject({ refundsChecked: 0 });

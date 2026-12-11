@@ -13,6 +13,7 @@ const NO_CSRF_PREFIXES = [
   "/api/cron/",
   // Customers come back from a gateway with a cross-site POST. These two read nothing from the request and only answer with a 303 redirect.
   "/api/payments/return",
+  "/api/payments/razorpay/return",
   "/api/subscriptions/return",
   // NextAuth runs its own CSRF token check (double-submit cookie) on every POST.
   "/api/auth/callback",
@@ -26,6 +27,7 @@ export function isWebhookPath(pathname: string): boolean {
   return (
     pathname.startsWith("/api/payments/webhook/") ||
     pathname.startsWith("/api/payments/cashfree/webhook") ||
+    pathname.startsWith("/api/billing/razorpay/webhook") ||
     pathname.startsWith("/api/subscriptions/webhook") ||
     pathname.startsWith("/api/whatsapp/webhook")
   );

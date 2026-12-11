@@ -8,6 +8,7 @@ import { REGION_PRICING, isFeatureHeading } from "@/lib/pricing";
 import { INTERVALS, PAID_PLANS, overrideActive, plansAboveNoAfaLimit, planName, planPriceFor } from "@/lib/subscriptions/rules";
 import { billingGateway, intlBillingEnabled } from "@/lib/subscriptions/razorpayService";
 import { currentSubscription, reconcileSubscription } from "@/lib/subscriptions/service";
+import { getSubsClient } from "@/lib/subscriptions/cashfree";
 import BillingClient, { type BillingData } from "./BillingClient";
 import { parsePlanParam } from "@/lib/planCopy";
 import { cookies } from "next/headers";
@@ -56,7 +57,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     intlOn: intlBillingEnabled(),
     billingMode: sub && sub.gateway === "RAZORPAY" ? (sub.billingMode === "LINKS" ? "LINKS" : "RECURRING") : null,
     renewalLinkUrl: sub && sub.gateway === "RAZORPAY" ? sub.renewalLinkUrl : null,
-    paymentsOn: isFeatureEnabled("onlinePayments"),
+    // India plan billing also needs Calvy's Cashfree keys; without them the page says payments are being set up.
+    paymentsOn: isFeatureEnabled("onlinePayments") && (gateway !== "CASHFREE" || !!getSubsClient()),
     planId: normalizePlanId(business.plan),
     planLabel: planName(normalizePlanId(business.plan)),
     override: overrideActive(business, now) ? { planLabel: planName(business.planOverridePlan ?? ""), until: business.planOverrideUntil?.toISOString() ?? null } : null,

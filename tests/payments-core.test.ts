@@ -146,10 +146,19 @@ describe("mock provider contract", () => {
 });
 
 describe("provider selection", () => {
-  it("Cashfree with keys, mock in dev without, none in production without", () => {
-    expect(getPaymentProvider({ CASHFREE_APP_ID: "a", CASHFREE_SECRET_KEY: "b", NODE_ENV: "test" } as NodeJS.ProcessEnv)?.name).toBe("CASHFREE");
-    expect(getPaymentProvider({ NODE_ENV: "development" } as NodeJS.ProcessEnv)?.name).toBe("MOCK");
-    expect(getPaymentProvider({ NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBeNull();
+  const get = (env: Record<string, string>) => getPaymentProvider(env as unknown as NodeJS.ProcessEnv);
+  it("Razorpay is the default for Calvy's fee; mock in dev without keys, none in production without", () => {
+    expect(get({ RAZORPAY_KEY_ID: "rzp_test_a", RAZORPAY_KEY_SECRET: "b", NODE_ENV: "test" })?.name).toBe("RAZORPAY");
+    expect(get({ NODE_ENV: "development" })?.name).toBe("MOCK");
+    expect(get({ NODE_ENV: "production" })).toBeNull();
+    // Cashfree keys alone do not bring Cashfree back.
+    expect(get({ CASHFREE_APP_ID: "a", CASHFREE_SECRET_KEY: "b", NODE_ENV: "production" })).toBeNull();
+  });
+  it("a live Razorpay key outside production gives no gateway", () => {
+    expect(get({ RAZORPAY_KEY_ID: "rzp_live_a", RAZORPAY_KEY_SECRET: "b", NODE_ENV: "development" })).toBeNull();
+  });
+  it("CALVY_PAYMENT_GATEWAY=cashfree brings the dormant Cashfree adapter back", () => {
+    expect(get({ CALVY_PAYMENT_GATEWAY: "cashfree", CASHFREE_APP_ID: "a", CASHFREE_SECRET_KEY: "b", NODE_ENV: "test" })?.name).toBe("CASHFREE");
   });
 });
 

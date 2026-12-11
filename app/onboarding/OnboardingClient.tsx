@@ -45,7 +45,7 @@ function hoursFromState(json: string): Hours {
   return out as Hours;
 }
 
-export type PlanContext = { email: string; emailVerified: boolean; paymentsOn: boolean; intlOn: boolean };
+export type PlanContext = { email: string; emailVerified: boolean; paymentsOn: boolean; intlOn: boolean; indiaOn: boolean };
 
 export default function OnboardingClient({ initial, ownerName, plans }: { initial: WizardState; ownerName: string; plans: PlanContext }) {
   const router = useRouter();
@@ -136,7 +136,7 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
   // The plan step. Free: finish and show "You're live". Pro or Business: verify the email here first (6-digit code, same screen), then hand over to the
   // existing Billing checkout in its "final step" mode. If online plan payments are not switched on, say so and continue on Free.
   const upgradeTo = plan === "professional" || plan === "business" ? plan : null;
-  const paymentsReady = plans.paymentsOn && (st.region === "IN" || plans.intlOn);
+  const paymentsReady = plans.paymentsOn && (st.region === "IN" ? plans.indiaOn : plans.intlOn);
   async function finish(dest: string, chosen: "free" | "professional" | "business") {
     const saved = await send("plan", { data: { plan: chosen } });
     if (!saved) return;

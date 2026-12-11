@@ -171,15 +171,17 @@ jobs:
       # The sign-up wizard (tests/e2e/signup-wizard.spec.ts) needs two server switches the tests above must not have:
       # AUTH_TEST_RETURN_TOKEN=1 (the responses carry the emailed sign-in token / 6-digit code; lib/auth-http.ts allows it in a production
       # build only inside GitHub Actions, never on a deployment) and FEATURE_ONLINE_PAYMENTS=1 (the Pro checkout path; the Cashfree
-      # checkout is stubbed in the spec, and with no Cashfree keys the INR booking smokes above would refuse bookings). So: same build,
+      # checkout is stubbed in the spec, and with the flag on the INR booking smokes above would refuse bookings). So: same build,
       # restarted with both, then only that spec.
+      # TEST-ONLY DUMMY VALUES: the CASHFREE_* below are made-up sandbox strings, not credentials. India plan checkout is offered only when
+      # Calvy's Cashfree keys are present, and the spec stubs the checkout API and SDK, so nothing is ever sent to Cashfree.
       - name: Restart the app for the sign-up wizard
         if: ${{ !cancelled() }}
         run: |
           pkill -f "next start" || true
           pkill -f "next-server" || true
           npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
-          AUTH_TEST_RETURN_TOKEN=1 FEATURE_ONLINE_PAYMENTS=1 npm start > server-wizard.log 2>&1 &
+          AUTH_TEST_RETURN_TOKEN=1 FEATURE_ONLINE_PAYMENTS=1 CASHFREE_APP_ID=TESTCI CASHFREE_SECRET_KEY=cfsk_ma_test_ci CASHFREE_ENV=sandbox npm start > server-wizard.log 2>&1 &
           npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
 
       - name: Sign-up wizard tests
@@ -188,15 +190,16 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-wizard
         run: npm run test:e2e:wizard -- --output=test-results-wizard
 
-      # The tenant checkout hand-off (tests/e2e/tenant-checkout.spec.ts): book on {slug}.localhost, hand off to the apex /pay page, Cashfree (a
-      # stand-in HTTP server + a stubbed SDK, sandbox mode only), /booking/return and back. Needs the Cashfree sandbox env names pointed at the stand-in.
+      # The tenant checkout hand-off (tests/e2e/tenant-checkout.spec.ts): book on {slug}.localhost, hand off to the apex /pay page, Razorpay (a
+      # stand-in HTTP server + a stubbed checkout script, test keys only), /booking/return and back. The Cashfree sandbox names are for the plan
+      # billing spec, which still runs on Cashfree.
       - name: Restart the app for the tenant checkout test
         if: ${{ !cancelled() }}
         run: |
           pkill -f "next start" || true
           pkill -f "next-server" || true
           npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
-          FEATURE_ONLINE_PAYMENTS=1 CASHFREE_APP_ID=TESTCI CASHFREE_SECRET_KEY=cfsk_ma_test_ci CASHFREE_ENV=sandbox CASHFREE_SANDBOX_API_URL=http://127.0.0.1:4010 npm start > server-checkout.log 2>&1 &
+          FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret RAZORPAY_API_URL=http://127.0.0.1:4011 CASHFREE_APP_ID=TESTCI CASHFREE_SECRET_KEY=cfsk_ma_test_ci CASHFREE_ENV=sandbox CASHFREE_SANDBOX_API_URL=http://127.0.0.1:4010 npm start > server-checkout.log 2>&1 &
           npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
 
       - name: Tenant checkout tests

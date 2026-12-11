@@ -219,7 +219,6 @@ describe("region guard: India is Cashfree, everyone else is Razorpay, and Razorp
   });
   it("Razorpay's billing code never imports the business-own gateway adapters (lib/payments is untouched)", () => {
     for (const f of ["lib/subscriptions/razorpay.ts", "lib/subscriptions/razorpayService.ts"]) expect(read(f)).not.toMatch(/from "@\/lib\/payments\/(razorpay|index|provider|gateways|cashfree)/);
-    expect(fs.existsSync(path.join(process.cwd(), "app/api/payments/razorpay"))).toBe(false);
   });
 });
 

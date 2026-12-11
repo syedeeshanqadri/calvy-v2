@@ -1,6 +1,14 @@
 # Payment gateways (business-owned, by region)
 
-Calvy never touches a business's service money. A business on a paid plan connects its OWN gateway in Settings → Payments, and customers pay straight into that account in the business's own currency (no conversion). Calvy's own Cashfree is used only for the Rs 10 confirmation fee on India Basic.
+Calvy never touches a business's service money. A business on a paid plan connects its OWN gateway in Settings → Payments, and customers pay straight into that account in the business's own currency (no conversion). Calvy's own gateway takes only the Rs 10 confirmation fee on India Basic (and Calvy's own plan fees).
+
+## Calvy's Rs 10 booking fee (Razorpay)
+
+`CALVY_PAYMENT_GATEWAY` selects it: `razorpay` (default) or `cashfree` (dormant fallback). It does not touch a business's own gateway, and plan billing does not read it yet (India plans are still billed through Cashfree).
+
+Flow: the tenant page creates the hold and a Razorpay order → `https://calvy.io/pay/<order>` opens Razorpay Checkout (UPI first) → Razorpay posts to `/api/payments/razorpay/return`, which checks the signature and reads the payment back → `/booking/return`. Code: `lib/payments/calvyRazorpay.ts`, `calvyFeeEvents.ts`, `razorpayCheckout.ts`.
+
+Razorpay Dashboard (Live mode) → Webhooks: URL `https://calvy.io/api/billing/razorpay/webhook`, secret = `RAZORPAY_WEBHOOK_SECRET`, events `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`, `payment_link.paid` and all `subscription.*`. Payment capture is set on each order (automatic).
 
 ## Who can use what
 

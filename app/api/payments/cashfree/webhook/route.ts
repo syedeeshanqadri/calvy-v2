@@ -8,12 +8,16 @@ import { prisma } from "@/lib/prisma";
 import { settlePaidPayment } from "@/lib/onlinePayment";
 import { getPaymentProvider } from "@/lib/payments";
 import { syncGatewayRefunds } from "@/lib/payments/refunds";
+import { calvyFeeGateway } from "@/lib/payments/calvyGateway";
 
 export const dynamic = "force-dynamic";
 
 // Cashfree payment webhooks. Verifies the signature over the raw body, applies the event once, then
 // settles a paid payment (confirm the held booking, or refund a lapsed hold).
 async function POST_handler(req: NextRequest) {
+  // Dormant while Calvy's booking fee runs on Razorpay: nothing is read or applied, and 200 stops redelivery of old events.
+  if (calvyFeeGateway() !== "cashfree") return NextResponse.json({ received: true, result: "dormant" });
+
   const secret = process.env.CASHFREE_SECRET_KEY;
   if (!secret) return NextResponse.json({ error: "Payments are not configured" }, { status: 503 });
 

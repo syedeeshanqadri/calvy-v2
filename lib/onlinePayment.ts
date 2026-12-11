@@ -1,4 +1,4 @@
-// Online booking payments on top of lib/fees, lib/holds and lib/payments. Basic: Calvy's Cashfree, Rs 10 only. Mid/Top: the business's
+// Online booking payments on top of lib/fees, lib/holds and lib/payments. Basic: Calvy's own gateway (Razorpay; lib/payments/calvyGateway.ts), Rs 10 only. Mid/Top: the business's
 // own default gateway (lib/payments/gateways); Calvy never touches that money.
 // Flow: booking -> pending_payment hold + Payment(CREATED) + gateway order -> checkout ->
 // webhook or return-page reconcile -> settlePaidPayment (confirm, or refund a lapsed hold).
@@ -58,8 +58,8 @@ export async function getPayConfig(business: {
   if (!isFeatureEnabled("onlinePayments")) return null;
   const limits = await getEffectiveLimits(business);
   const fee = limits.platformFeeMinorIN;
-  // India Basic pays Calvy's Rs 10 through Calvy's Cashfree; that needs Calvy's own gateway to exist in this environment.
-  // International never pays it (its free plan pays at the venue), so Calvy's Cashfree is not needed there.
+  // India Basic pays Calvy's Rs 10 through Calvy's own gateway; that needs the gateway to exist in this environment.
+  // International never pays it (its free plan pays at the venue), so Calvy's gateway is not needed there.
   const india = countryFromCurrency(business.currency) === "IN";
   if (india && fee > 0 && !getPaymentProvider()) return null;
   const gateway = fee > 0 ? null : await defaultGateway(business.id);
@@ -145,8 +145,9 @@ export async function startCheckout(p: {
       tags: { appointmentId: p.appointmentId, businessId: p.businessId },
     });
     if (order.gatewayRef) await prisma.payment.update({ where: { id: payment.id }, data: { gatewayRef: order.gatewayRef } });
-    const env = p.gateway ? (p.gateway.mode === "LIVE" ? "production" : "sandbox") : process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
-    const sdkCheckout = provider.name === "CASHFREE" && !order.redirect && !order.post;
+    const env = (p.gateway ? p.gateway.mode === "LIVE" : paymentMode(provider.name) === "LIVE") ? "production" : "sandbox";
+    // Cashfree (anyone's) and Calvy's own Razorpay open their checkout on the platform's /pay page; a business's Razorpay is a redirect link.
+    const sdkCheckout = (provider.name === "CASHFREE" || (provider.name === "RAZORPAY" && !p.gateway)) && !order.redirect && !order.post;
     return {
       ok: true,
       checkout: {
@@ -238,7 +239,7 @@ export async function sendConfirmationFor(appointmentId: string, opts: ConfirmOp
   built.afterCommit();
 }
 
-/** The adapter that took a payment: the business's own gateway for a service payment, Calvy's Cashfree for the Rs 10 fee. */
+/** The adapter that took a payment: the business's own gateway for a service payment, Calvy's own for the Rs 10 fee. Callers check provider.name against Payment.provider (old Cashfree fee rows are history once Razorpay is the gateway). */
 export async function providerForPayment(payment: { gatewayId: string | null }): Promise<PaymentProvider | null> {
   if (!payment.gatewayId) return getPaymentProvider();
   const g = await prisma.paymentGateway.findUnique({ where: { id: payment.gatewayId } });
@@ -253,10 +254,11 @@ export async function providerForPayment(payment: { gatewayId: string | null }):
  */
 export async function refundPayment(paymentId: string, amountMinor: number, reason: string, provider?: PaymentProvider | null): Promise<boolean> {
   if (amountMinor <= 0) return false;
-  const found = await prisma.payment.findUnique({ where: { id: paymentId }, select: { gatewayId: true } });
+  const found = await prisma.payment.findUnique({ where: { id: paymentId }, select: { gatewayId: true, provider: true } });
   if (!found) return false;
   const gateway = provider === undefined ? await providerForPayment(found) : provider;
-  if (!gateway) return false;
+  // A payment taken by a gateway that is no longer Calvy's active one cannot be refunded from here.
+  if (!gateway || (provider === undefined && gateway.name !== found.provider)) return false;
   // Claim and fee-kept check under the payment lock: a fee that was already kept is never refunded as well.
   const claimed = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"payment:" + paymentId}, 0))`;
