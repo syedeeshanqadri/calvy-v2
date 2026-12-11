@@ -305,3 +305,43 @@ test("blocked checkout and hosted page: says what to do, with Retry and the hold
   await expect(page.getByRole("link", { name: "Retry" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue to payment" })).toBeVisible();
 });
+
+// The page after paying is rendered by the server: a browser that runs none of our scripts must still show the whole answer.
+test("return page: complete with JavaScript off, and with Razorpay and every script blocked", async ({ page, browser }) => {
+  await stubRazorpayCheckout(page, { sdkOrigin: null, options: null });
+  await payFromTenant(page);
+  await expect(page.getByText(/You.re booked/)).toBeVisible({ timeout: 60_000 });
+  const url = page.url();
+
+  const plainContext = await browser.newContext({ javaScriptEnabled: false });
+  const blockedContext = await browser.newContext();
+  await blockedContext.route(/razorpay\.com|\/_next\/static\/.*\.js/, (r) => r.abort("blockedbyclient"));
+  for (const context of [plainContext, blockedContext]) {
+    const p = await context.newPage();
+    const response = await p.goto(url);
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+    await expect(p.getByRole("heading", { name: /You.re booked/ })).toBeVisible();
+    await expect(p.getByText("Pay Test Cut")).toBeVisible();
+    await expect(p.getByTestId("back-to-business")).toHaveAttribute("href", new RegExp(SLUG));
+    await expect(p.getByRole("link", { name: "Book another appointment" })).toBeVisible();
+    await context.close();
+  }
+});
+
+test("return page with JavaScript off: an unpaid order says it is confirming, reloads by itself, and then shows the booking", async ({ page, browser }) => {
+  await page.route(SCRIPT_URL, () => {});
+  await payFromTenant(page);
+  await page.waitForURL(/\/razorpay\?t=/, { timeout: 60_000, waitUntil: "commit" });
+  const orderId = new URL(page.url()).pathname.split("/")[2];
+  await page.goto("about:blank");
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  await plain.goto(`${APEX_ORIGIN}/booking/return?order_id=${orderId}`);
+  await expect(plain.getByRole("heading", { name: /Confirming your payment/ })).toBeVisible();
+  await plain.waitForURL(/[?&]n=1/, { timeout: 10_000 });
+  // Paid at Razorpay, no webhook and no callback: the server asks Razorpay itself on the next reload.
+  const order = [...orders.values()].find((o) => o.body.notes?.calvyOrderId === orderId || o.body.receipt === orderId) ?? [...orders.values()].at(-1)!;
+  order.status = "paid";
+  await expect(plain.getByRole("heading", { name: /You.re booked/ })).toBeVisible({ timeout: 15_000 });
+  await context.close();
+});
