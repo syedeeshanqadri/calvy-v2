@@ -6,11 +6,12 @@ import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { parseRazorpayEvent, razorpayConfig, verifyWebhookSignature } from "@/lib/subscriptions/razorpay";
 import { handleRazorpayEvent } from "@/lib/subscriptions/razorpayService";
+import { handleCalvyFeeEvent, parseFeeEvent } from "@/lib/payments/calvyFeeEvents";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Razorpay events for Calvy's own plan billing (international businesses). Public on purpose: the proof is the signature, an HMAC-SHA256 of the
+ * Razorpay events for Calvy's own money: the Rs 10 booking fee (order events) and plan billing. Public on purpose: the proof is the signature, an HMAC-SHA256 of the
  * RAW body with RAZORPAY_WEBHOOK_SECRET, checked in constant time before anything is read. Each event id is applied once (WebhookEvent); a
  * failure to apply releases the id so Razorpay's retry can succeed. A verified event always gets 200 so Razorpay stops retrying a harmless one.
  */
@@ -21,11 +22,17 @@ async function POST_handler(req: NextRequest) {
   if (!verifyWebhookSignature(rawBody, req.headers.get("x-razorpay-signature"), cfg.config.webhookSecret)) {
     return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
   }
-  const event = parseRazorpayEvent(rawBody);
-  if (!event) return NextResponse.json({ received: true, result: "unreadable" });
-
   // Razorpay sends a unique event id in a header; without one, the body's hash identifies a repeat.
   const eventId = `rzp:${req.headers.get("x-razorpay-event-id")?.slice(0, 100) || createHash("sha256").update(rawBody).digest("hex")}`;
+
+  // A booking-fee order first (it records the event id itself, with the payment update). Anything else is plan billing.
+  const fee = parseFeeEvent(rawBody);
+  if (fee) {
+    const result = await handleCalvyFeeEvent(fee, eventId);
+    if (result !== null) return NextResponse.json({ received: true, result });
+  }
+  const event = parseRazorpayEvent(rawBody);
+  if (!event) return NextResponse.json({ received: true, result: "unreadable" });
   try {
     await prisma.webhookEvent.create({ data: { provider: "RAZORPAY", eventId, kind: event.event.slice(0, 80) } });
   } catch (e) {

@@ -88,7 +88,8 @@ export async function runReconciliation(db: PrismaClient, deps: ReconcileDeps, n
 
   // 1. Payments still pending.
   const pending = await db.payment.findMany({
-    where: { status: "CREATED", createdAt: { lte: old, gte: young } }, orderBy: { createdAt: "asc" }, take: BATCH,
+    // Razorpay lets the customer retry on the same order after a failed attempt, so those are looked at too.
+    where: { createdAt: { lte: old, gte: young }, OR: [{ status: "CREATED" }, { status: "FAILED", provider: "RAZORPAY", gatewayId: null }] }, orderBy: { createdAt: "asc" }, take: BATCH,
     select: { id: true, provider: true, providerOrderId: true, gatewayId: true, gatewayRef: true },
   });
   await each(pending, c, async (p) => {
@@ -157,11 +158,12 @@ export async function runReconciliation(db: PrismaClient, deps: ReconcileDeps, n
   if (await claim(db, RECONCILE_REFUNDS_JOB, REFUND_SWEEP_EVERY_MS, now)) {
     const recent = await db.payment.findMany({
       where: { gatewayId: null, status: { in: ["PAID", "PARTIALLY_REFUNDED"] }, createdAt: { gte: new Date(now.getTime() - 30 * 24 * HOUR) } },
-      orderBy: { createdAt: "desc" }, take: 200, select: { id: true, providerOrderId: true, gatewayRef: true },
+      orderBy: { createdAt: "desc" }, take: 200, select: { id: true, provider: true, providerOrderId: true, gatewayRef: true },
     });
     const provider = recent.length ? await deps.providerFor({ gatewayId: null }) : null;
     if (provider) {
-      await each(recent, c, async (p) => {
+      // Only payments of the gateway that is active now: older ones from a retired gateway are history.
+      await each(recent.filter((p) => p.provider === provider.name), c, async (p) => {
         c.refundsChecked++;
         if (await deps.syncRefunds(p, provider)) { c.refundsCorrected++; logger.warn("[Reconcile] corrected: a refund made at the gateway was missing here", { paymentId: p.id }); }
       });

@@ -14,7 +14,7 @@ Set in Coolify → the application → Environment Variables. Never paste values
 | Auth | `NEXTAUTH_SECRET`, `SUPER_ADMIN_EMAIL`, `ADMIN_SETUP_SECRET`, `TRACKING_SECRET`, `NOTIFY_SECRET_KEY`, `NOTIFY_EMAIL` | **Same** (a different `NEXTAUTH_SECRET` would sign everyone out of one side and `NOTIFY_SECRET_KEY` breaks links already emailed) |
 | **URLs** | `NEXTAUTH_URL=https://calvy.io`, `NEXT_PUBLIC_APP_URL=https://calvy.io`, `NEXT_PUBLIC_ROOT_DOMAIN=calvy.io` | **Change** |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` | Same |
-| Payments | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV`, `RAZORPAY_*`, `FEATURE_ONLINE_PAYMENTS` | Same |
+| Payments | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `FEATURE_ONLINE_PAYMENTS`; `CALVY_PAYMENT_GATEWAY` (optional, default `razorpay`). `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` are needed only for India plan billing (until it moves to Razorpay) or with `CALVY_PAYMENT_GATEWAY=cashfree` | Same |
 | OAuth / Meta / Turnstile | `GOOGLE_CLIENT_ID/SECRET`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Same |
 | Push / monitoring | `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Same |
 | Storage | `BLOB_READ_WRITE_TOKEN` | Same (Vercel Blob keeps working off Vercel; uploads and reads go through the token and public blob URLs) |

@@ -4,6 +4,8 @@ import { requireAdminApi } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
 import { isFeatureEnabled } from "@/lib/flags";
 import { getPaymentProvider } from "@/lib/payments";
+import { calvyFeeGateway } from "@/lib/payments/calvyGateway";
+import { paymentMode } from "@/lib/payments/mode";
 import { PENDING_PAYMENT } from "@/lib/holds";
 import { evaluatePaymentsHealth } from "@/lib/paymentsHealth";
 import { paymentBaseUrl, webhookUrlForDisplay } from "@/lib/paymentUrls";
@@ -21,28 +23,30 @@ async function GET_handler() {
   if (!gate.ok) return gate.res;
 
   const provider = getPaymentProvider();
+  const gateway = calvyFeeGateway();
   const now = new Date();
   const [lastWebhook, lastPaid, openHolds, lapsedHolds] = await Promise.all([
-    prisma.webhookEvent.findFirst({ where: { provider: "CASHFREE" }, orderBy: { receivedAt: "desc" }, select: { receivedAt: true, kind: true } }),
+    prisma.webhookEvent.findFirst({ where: { provider: gateway === "razorpay" ? "RAZORPAY" : "CASHFREE" }, orderBy: { receivedAt: "desc" }, select: { receivedAt: true, kind: true } }),
     prisma.payment.findFirst({ where: { status: "PAID" }, orderBy: { updatedAt: "desc" }, select: { updatedAt: true } }),
     prisma.appointment.count({ where: { status: PENDING_PAYMENT, holdExpiresAt: { gt: now } } }),
     prisma.appointment.count({ where: { status: PENDING_PAYMENT, holdExpiresAt: { lte: now } } }),
   ]);
 
   const deployment = process.env.VERCEL_ENV === "production" ? "production" : process.env.VERCEL_ENV === "preview" ? "preview" : "development";
-  const cashfreeEnv = process.env.CASHFREE_ENV === "production" ? "production" : "sandbox";
+  const keyEnv = paymentMode(gateway === "razorpay" ? "RAZORPAY" : "CASHFREE") === "LIVE" ? "production" : "sandbox";
   const verdict = evaluatePaymentsHealth({
-    flagOn: isFeatureEnabled("onlinePayments"), flagSet: set(process.env.FEATURE_ONLINE_PAYMENTS), provider: provider ? provider.name : null, cashfreeEnv,
+    flagOn: isFeatureEnabled("onlinePayments"), flagSet: set(process.env.FEATURE_ONLINE_PAYMENTS), provider: provider ? provider.name : null, gateway, keyEnv, webhookSecretSet: set(process.env.RAZORPAY_WEBHOOK_SECRET),
     appUrl: paymentBaseUrl(), cronSecretSet: set(process.env.CRON_SECRET), receiptCompanyDetailsSet: set(process.env.CALVY_LEGAL_NAME) && set(process.env.CALVY_ADDRESS), deployment,
   });
   const checks = {
     deployment,
     flagOnlinePaymentsOn: isFeatureEnabled("onlinePayments"),
     provider: provider ? provider.name : null,
-    cashfreeAppIdSet: set(process.env.CASHFREE_APP_ID),
-    cashfreeSecretSet: set(process.env.CASHFREE_SECRET_KEY),
-    cashfreeEnv,
-    webhookUrlToRegister: webhookUrlForDisplay(),
+    gateway,
+    keyEnv,
+    ...(gateway === "razorpay"
+      ? { razorpayKeyIdSet: set(process.env.RAZORPAY_KEY_ID), razorpaySecretSet: set(process.env.RAZORPAY_KEY_SECRET), razorpayWebhookSecretSet: set(process.env.RAZORPAY_WEBHOOK_SECRET), webhookUrlToRegister: `${paymentBaseUrl()}/api/billing/razorpay/webhook` }
+      : { cashfreeAppIdSet: set(process.env.CASHFREE_APP_ID), cashfreeSecretSet: set(process.env.CASHFREE_SECRET_KEY), webhookUrlToRegister: webhookUrlForDisplay() }),
     vercelBypassSecretSet: set(process.env.VERCEL_AUTOMATION_BYPASS_SECRET),
     cronSecretSet: set(process.env.CRON_SECRET),
     receiptCompanyDetailsSet: set(process.env.CALVY_LEGAL_NAME) && set(process.env.CALVY_ADDRESS),

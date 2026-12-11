@@ -224,6 +224,7 @@ NEXT_PUBLIC_APP_URL="https://calvy.io"
 NEXT_PUBLIC_ROOT_DOMAIN="calvy.io"
 
 # Cashfree (online booking payments, India). Webhook: /api/payments/cashfree/webhook
+# Rs 10 booking fee: Razorpay (RAZORPAY_*) by default; CALVY_PAYMENT_GATEWAY="cashfree" switches back. Cashfree keys are also used by India plan billing.
 CASHFREE_APP_ID="..."
 CASHFREE_SECRET_KEY="..."
 CASHFREE_ENV="sandbox" # or "production"

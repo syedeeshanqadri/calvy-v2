@@ -21,12 +21,13 @@ const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io").replace(/
 const tenantSubdomains = !!rootDomain && rootDomain !== "localhost" && !rootDomain.endsWith(".localhost") && !rootDomain.endsWith(".vercel.app") && !/^\d{1,3}(\.\d{1,3}){3}$/.test(rootDomain);
 const ownOrigins = tenantSubdomains ? [`https://${rootDomain}`, `https://*.${rootDomain}`] : [];
 
-/** Razorpay Checkout (Calvy plan billing). Only on /dashboard/billing. */
+/** Razorpay Checkout (Calvy's booking fee on /pay, Calvy plan billing on /dashboard/billing). Only on those pages. */
 const RAZORPAY = {
   script: ["https://checkout.razorpay.com"],
   frame: ["https://api.razorpay.com", "https://checkout.razorpay.com"],
   connect: ["https://api.razorpay.com", "https://lumberjack.razorpay.com"],
   img: ["https://cdn.razorpay.com"],
+  form: ["https://api.razorpay.com"],
 };
 
 /**
@@ -50,7 +51,7 @@ export function buildCsp({ ancestors = "public", extra = {} } = {}) {
     "media-src 'self' https://*.public.blob.vercel-storage.com",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in",
+    "form-action 'self' https://*.cashfree.com https://secure.payu.in https://test.payu.in https://secure.ccavenue.com https://test.ccavenue.com https://securegw.paytm.in https://securegw-stage.paytm.in" + (extra.form?.length ? " " + more("form") : ""),
     ancestors === "public" ? list("frame-ancestors 'self'", ownOrigins.join(" ")) : "frame-ancestors 'self'",
   ].join("; ");
 }
@@ -134,6 +135,8 @@ const nextConfig = {
       { source: "/:path*", headers: [...securityHeaders, csp(buildCsp({ ancestors: "public" }))] },
       // Private pages: only their own origin may frame them. Later rules win.
       ...privateSources.map((source) => ({ source, headers: [csp(buildCsp({ ancestors: "private" })), framing] })),
+      // The payment page opens Razorpay Checkout for Calvy's booking fee.
+      { source: "/pay/:path*", headers: [csp(buildCsp({ ancestors: "private", extra: RAZORPAY })), framing] },
       // The billing page opens Razorpay Checkout (international plan billing): its script, frames and calls are allowed here and nowhere else.
       { source: "/dashboard/billing", headers: [csp(buildCsp({ ancestors: "private", extra: { script: RAZORPAY.script, frame: RAZORPAY.frame, connect: RAZORPAY.connect, img: RAZORPAY.img } })), framing] },
       ...turnstileSources.map((source) => ({ source, headers: [csp(buildCsp({ ancestors: "private", extra: { script: TURNSTILE, frame: TURNSTILE } })), framing] })),

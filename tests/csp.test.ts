@@ -43,7 +43,7 @@ describe("Cloudflare Turnstile is allowed on the sign-up and login pages only, a
   });
 });
 
-describe("Razorpay Checkout is allowed on the billing page only", () => {
+describe("Razorpay Checkout is allowed on the billing and payment pages only", () => {
   it("the billing policy adds exactly what Checkout needs", async () => {
     const { cspOf, directive } = await load();
     const csp = cspOf("/dashboard/billing");
@@ -52,10 +52,18 @@ describe("Razorpay Checkout is allowed on the billing page only", () => {
     expect(directive(csp, "connect-src")).toEqual(expect.arrayContaining(["https://api.razorpay.com", "https://lumberjack.razorpay.com"]));
     expect(directive(csp, "img-src")).toContain("https://cdn.razorpay.com");
   });
+  it("the payment page (Calvy's booking fee) gets the same sources and may post to Razorpay", async () => {
+    const { rules, directive } = await load();
+    // Several rules match /pay; the last one that sets a policy wins.
+    const csp = rules.filter((r) => r.source === "/pay/:path*" && r.headers.some((h) => h.key === "Content-Security-Policy")).at(-1)!.headers.find((h) => h.key === "Content-Security-Policy")!.value;
+    expect(directive(csp, "script-src")).toContain("https://checkout.razorpay.com");
+    expect(directive(csp, "frame-src")).toEqual(expect.arrayContaining(["https://api.razorpay.com", "https://checkout.razorpay.com"]));
+    expect(directive(csp, "form-action")).toContain("https://api.razorpay.com");
+  });
   it("no other page gets any Razorpay source (the policy is scoped, not global)", async () => {
     const { rules } = await load();
     for (const r of rules) {
-      if (r.source === "/dashboard/billing") continue;
+      if (r.source === "/dashboard/billing" || r === rules.filter((x) => x.source === "/pay/:path*" && x.headers.some((h) => h.key === "Content-Security-Policy")).at(-1)) continue;
       const csp = r.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
       expect(csp, r.source).not.toContain("razorpay");
     }

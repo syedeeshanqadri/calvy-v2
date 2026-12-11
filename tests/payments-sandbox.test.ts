@@ -46,6 +46,7 @@ const post = (url: string, body: string, sig: string, ts = String(Date.now())) =
 
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env.CALVY_PAYMENT_GATEWAY = "cashfree";
   process.env.CASHFREE_SECRET_KEY = SECRET;
   db.payment.findFirst.mockResolvedValue(null);
 });
@@ -92,7 +93,7 @@ describe("where Cashfree sends the customer and the webhook", () => {
 });
 
 describe("go-live check in sandbox", () => {
-  const base = { flagOn: true, provider: "CASHFREE", cashfreeEnv: "sandbox" as const, appUrl: "https://calvy-git-x.vercel.app", cronSecretSet: true, receiptCompanyDetailsSet: true, deployment: "preview" as const };
+  const base = { flagOn: true, gateway: "cashfree" as const, provider: "CASHFREE", keyEnv: "sandbox" as const, appUrl: "https://calvy-git-x.vercel.app", cronSecretSet: true, receiptCompanyDetailsSet: true, deployment: "preview" as const };
   it("is ready on a preview with sandbox keys", () => {
     expect(evaluatePaymentsHealth(base)).toMatchObject({ ready: true, mode: "sandbox", problems: [] });
   });
@@ -104,17 +105,17 @@ describe("go-live check in sandbox", () => {
   it("is not ready when the flag is off, Cashfree is missing, or sandbox is on the production deployment", () => {
     expect(evaluatePaymentsHealth({ ...base, flagOn: false }).ready).toBe(false);
     // A variable that is missing entirely in Production gets its own loud message (Basic bookings would skip the Rs 10 step).
-    const missing = evaluatePaymentsHealth({ ...base, deployment: "production", cashfreeEnv: "production", flagOn: false, flagSet: false });
+    const missing = evaluatePaymentsHealth({ ...base, deployment: "production", keyEnv: "production", flagOn: false, flagSet: false });
     expect(missing.ready).toBe(false);
     expect(missing.problems.join(" ")).toMatch(/FEATURE_ONLINE_PAYMENTS is MISSING in Production/);
     expect(evaluatePaymentsHealth({ ...base, flagOn: false, flagSet: true }).problems.join(" ")).toMatch(/is not on/);
     expect(evaluatePaymentsHealth({ ...base, provider: "MOCK" }).ready).toBe(false);
-    expect(evaluatePaymentsHealth({ ...base, deployment: "production", cashfreeEnv: "sandbox" }).problems.join(" ")).toContain("sandbox");
-    expect(evaluatePaymentsHealth({ ...base, deployment: "production", cashfreeEnv: "production", appUrl: "http://x", cronSecretSet: false }).ready).toBe(false);
-    expect(evaluatePaymentsHealth({ ...base, deployment: "production", cashfreeEnv: "production" }).ready).toBe(true);
+    expect(evaluatePaymentsHealth({ ...base, deployment: "production", keyEnv: "sandbox" }).problems.join(" ")).toContain("sandbox");
+    expect(evaluatePaymentsHealth({ ...base, deployment: "production", keyEnv: "production", appUrl: "http://x", cronSecretSet: false }).ready).toBe(false);
+    expect(evaluatePaymentsHealth({ ...base, deployment: "production", keyEnv: "production" }).ready).toBe(true);
   });
   it("live keys on a test deployment are a problem", () => {
-    expect(evaluatePaymentsHealth({ ...base, cashfreeEnv: "production" }).ready).toBe(false);
+    expect(evaluatePaymentsHealth({ ...base, keyEnv: "production" }).ready).toBe(false);
   });
 });
 

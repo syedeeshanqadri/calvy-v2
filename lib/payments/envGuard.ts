@@ -68,6 +68,10 @@ export function paymentEnvProblems(env: PaymentEnv = process.env): string[] {
     }
   }
 
+  // Which gateway takes the booking fee: a typo must not silently mean Razorpay.
+  const gw = env.CALVY_PAYMENT_GATEWAY?.trim().toLowerCase();
+  if (gw && gw !== "razorpay" && gw !== "cashfree") out.push(`CALVY_PAYMENT_GATEWAY must be "razorpay" or "cashfree" (it is "${env.CALVY_PAYMENT_GATEWAY}").`);
+
   // Razorpay
   if (has(env.RAZORPAY_KEY_ID) && razorpayKeyMode(env.RAZORPAY_KEY_ID) === "unknown") {
     out.push("RAZORPAY_KEY_ID must start with rzp_test_ or rzp_live_.");

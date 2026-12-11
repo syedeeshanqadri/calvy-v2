@@ -1,20 +1,22 @@
 import { test, expect, type Page } from "@playwright/test";
 import http from "node:http";
-import type { AddressInfo } from "node:net";
+import { createHmac } from "node:crypto";
 
-// The ₹10 confirmation-fee checkout, run from a TENANT subdomain host exactly as customers do (pre-live hardening, apex checkout):
-//   tenant origin: book (same-origin POST /api/bookings creates the hold + the Cashfree order)
-//   → full-page navigation to <apex>/pay/<signed token> → Cashfree checkout (SDK stubbed) → <apex>/booking/return → "Back to <business>".
+// The ₹10 confirmation-fee checkout, run from a TENANT subdomain host exactly as customers do (apex checkout):
+//   tenant origin: book (same-origin POST /api/bookings creates the hold + the Razorpay order)
+//   → full-page navigation to <apex>/pay/<signed token> → Razorpay Checkout (stubbed) → form POST to <apex>/api/payments/razorpay/return
+//     (signature verified, payment read back) → <apex>/booking/return → "Back to <business>".
 // No cross-origin fetch is allowed anywhere in that chain: the test fails on any request from the tenant page to another origin.
-// Cashfree itself is a stand-in HTTP server (the app reads CASHFREE_SANDBOX_API_URL, honoured in sandbox mode only) and its SDK script is stubbed.
-// Needs the app started with: FEATURE_ONLINE_PAYMENTS=1 CASHFREE_APP_ID=TESTCI CASHFREE_SECRET_KEY=cfsk_ma_test_ci CASHFREE_ENV=sandbox
-// CASHFREE_SANDBOX_API_URL=http://127.0.0.1:4010 (see .github/workflows/ci.yml), the e2e fixtures (business e2e-pay-studio) and NEXT_PUBLIC_ROOT_DOMAIN=localhost.
+// Razorpay itself is a stand-in HTTP server (the app reads RAZORPAY_API_URL, honoured with test keys only) and its checkout script is stubbed.
+// Needs the app started with: FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret
+// RAZORPAY_API_URL=http://127.0.0.1:4011 (see .github/workflows/ci.yml), the e2e fixtures (business e2e-pay-studio) and NEXT_PUBLIC_ROOT_DOMAIN=localhost.
 const SLUG = "e2e-pay-studio";
-const PORT = Number(process.env.E2E_FAKE_CASHFREE_PORT ?? 4010);
+const PORT = Number(process.env.E2E_FAKE_RAZORPAY_PORT ?? 4011);
+const KEY_SECRET = "ci_rzp_secret";
 const TENANT_ORIGIN = `http://${SLUG}.localhost:3000`;
 const APEX_ORIGIN = "http://localhost:3000";
 
-type Order = { id: string; status: "ACTIVE" | "PAID"; body: { customer_details?: { customer_phone?: string }; order_meta?: { return_url?: string }; order_amount?: number } };
+type Order = { id: string; status: "created" | "paid"; body: { amount: number; currency: string; receipt: string; notes?: { calvyOrderId?: string } } };
 const orders = new Map<string, Order>();
 let server: http.Server;
 
@@ -27,39 +29,49 @@ test.beforeAll(async () => {
       const url = new URL(req.url ?? "/", "http://x");
       if (req.method === "POST" && url.pathname === "/orders") {
         const body = JSON.parse(Buffer.concat(chunks).toString() || "{}");
-        // Cashfree's own rule, as seen in production: a phone that is not a valid number is refused.
-        if (!/^(\+91)?[6-9]\d{9}$/.test(body.customer_details?.customer_phone ?? "")) {
-          return json(400, { message: `customer_details.customer_phone : should be a valid phone number. Value received: ${body.customer_details?.customer_phone}` });
-        }
-        orders.set(body.order_id, { id: body.order_id, status: "ACTIVE", body });
-        return json(200, { order_id: body.order_id, payment_session_id: `session_${body.order_id}`, order_expiry_time: body.order_expiry_time });
+        // Razorpay's own rule: a receipt over 40 characters is refused.
+        if (String(body.receipt ?? "").length > 40) return json(400, { error: { description: "receipt: the length must be no more than 40." } });
+        const id = `order_e2e${Date.now().toString(36)}${orders.size}`;
+        orders.set(id, { id, status: "created", body });
+        return json(200, { id, status: "created", amount: body.amount, currency: body.currency });
       }
-      const m = url.pathname.match(/^\/orders\/([^/]+)$/);
-      if (req.method === "GET" && m) {
-        const o = orders.get(decodeURIComponent(m[1]));
-        return o ? json(200, { order_id: o.id, order_status: o.status }) : json(404, { message: "order not found" });
+      const o = url.pathname.match(/^\/orders\/([^/]+)$/);
+      if (req.method === "GET" && o) {
+        const order = orders.get(o[1]);
+        return order ? json(200, { id: order.id, status: order.status }) : json(404, { error: { description: "order not found" } });
       }
-      json(404, { message: "not found" });
+      const p = url.pathname.match(/^\/payments\/pay_([^/]+)$/);
+      if (req.method === "GET" && p) {
+        const order = orders.get(p[1]);
+        return order ? json(200, { id: `pay_${order.id}`, order_id: order.id, amount: order.body.amount, currency: order.body.currency, status: "captured", method: "upi" }) : json(404, { error: { description: "payment not found" } });
+      }
+      json(404, { error: { description: "not found" } });
     });
   });
   await new Promise<void>((r) => server.listen(PORT, "127.0.0.1", r));
 });
 test.afterAll(async () => { await new Promise((r) => server.close(r)); });
 
-/** Cashfree's SDK, stubbed: marks the order paid on the stand-in server, then does what Cashfree does: send the customer to the order's return_url. */
-async function stubCashfreeSdk(page: Page, seen: { sdkOrigin: string | null; mode: string | null }) {
-  await page.exposeFunction("__e2ePay", (sessionId: string) => {
-    const o = orders.get(sessionId.replace(/^session_/, ""));
-    if (!o) throw new Error("unknown order " + sessionId);
-    o.status = "PAID";
-    return o.body.order_meta?.return_url?.replace("{order_id}", o.id) ?? "";
+type Seen = { sdkOrigin: string | null; options: { callback_url?: string; amount?: number; config?: { display?: { sequence?: string[] } } } | null };
+
+/** Razorpay Checkout, stubbed: marks the order paid on the stand-in server, then does what Razorpay does: POST the signed result to callback_url. */
+async function stubRazorpayCheckout(page: Page, seen: Seen) {
+  await page.exposeFunction("__e2ePay", (options: Seen["options"] & { order_id: string }) => {
+    const o = orders.get(options.order_id);
+    if (!o) throw new Error("unknown order " + options.order_id);
+    o.status = "paid";
+    seen.options = options;
+    const paymentId = `pay_${o.id}`;
+    return { razorpay_order_id: o.id, razorpay_payment_id: paymentId, razorpay_signature: createHmac("sha256", KEY_SECRET).update(`${o.id}|${paymentId}`).digest("hex") };
   });
-  await page.route("https://sdk.cashfree.com/js/v3/cashfree.js", (route) => route.fulfill({
+  await page.route("https://checkout.razorpay.com/v1/checkout.js", (route) => route.fulfill({
     contentType: "application/javascript",
-    body: `window.Cashfree = function (o) { return { checkout: async function (c) {
-      window.__cf = { mode: o.mode, origin: location.origin };
-      var to = await window.__e2ePay(c.paymentSessionId);
-      location.assign(to);
+    body: `window.Razorpay = function (o) { return { open: async function () {
+      var fields = await window.__e2ePay(JSON.parse(JSON.stringify(o)));
+      var f = document.createElement("form");
+      f.method = "POST"; f.action = o.callback_url;
+      Object.keys(fields).forEach(function (k) { var i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = fields[k]; f.appendChild(i); });
+      document.body.appendChild(f); f.submit();
     } }; };`,
   }));
   page.on("framenavigated", async (f) => {
@@ -102,9 +114,9 @@ async function bookFromTenant(page: Page, phone: string, opts: { stopAtDetails?:
   await continueBtn(page).click();
 }
 
-test("tenant booking → apex /pay → Cashfree → /booking/return → back to the tenant, with no cross-origin fetch", async ({ page }) => {
-  const seen = { sdkOrigin: null as string | null, mode: null as string | null };
-  await stubCashfreeSdk(page, seen);
+test("tenant booking → apex /pay → Razorpay → /booking/return → back to the tenant, with no cross-origin fetch", async ({ page }) => {
+  const seen: Seen = { sdkOrigin: null, options: null };
+  await stubRazorpayCheckout(page, seen);
   // Any XHR/fetch from a tenant page to another origin is a failure (the hand-off is a full-page navigation, never a CORS call).
   const crossOrigin: string[] = [];
   page.on("request", (r) => {
@@ -123,14 +135,16 @@ test("tenant booking → apex /pay → Cashfree → /booking/return → back to 
   await expect(page.locator("body")).not.toContainText("16 minutes");
   await pay.click();
 
-  // The hold + order were created on the TENANT origin; then the page navigated to the apex pay page and on to Cashfree and back.
+  // The hold + order were created on the TENANT origin; then the page navigated to the apex pay page and on to Razorpay and back.
   await page.waitForURL(/\/booking\/return\?order_id=/, { timeout: 60_000 });
   expect(posts).toHaveLength(1);
   expect(new URL(posts[0].url).origin).toBe(TENANT_ORIGIN);
   expect(posts[0].status).toBe(200);
   expect(seen.sdkOrigin).toBe(APEX_ORIGIN);
   expect(new URL(page.url()).origin).toBe(APEX_ORIGIN);
-  expect([...orders.values()].at(-1)?.body.order_meta?.return_url).toContain(`${APEX_ORIGIN}/booking/return`);
+  expect([...orders.values()].at(-1)?.body.amount).toBe(1000);
+  expect(seen.options?.callback_url).toContain(`${APEX_ORIGIN}/api/payments/razorpay/return?order_id=`);
+  expect(seen.options?.config?.display?.sequence?.[0]).toBe("block.upi");
 
   await expect(page.getByText(/You.re booked/)).toBeVisible({ timeout: 60_000 });
   // Back to the tenant site (the link is the business's own address).
@@ -156,6 +170,6 @@ test("a number the gateway would refuse is caught inline on the form, so the pay
   await expect(msg).toHaveCount(0);
   await expect(continueBtn(page)).toBeEnabled();
   expect(posts).toEqual([]);
-  expect(orders.size).toBe(before); // nothing reached the booking API or Cashfree
+  expect(orders.size).toBe(before); // nothing reached the booking API or Razorpay
   await expect(page.getByText("Network error")).toHaveCount(0);
 });
