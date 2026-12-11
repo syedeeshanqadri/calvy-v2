@@ -179,3 +179,55 @@ test("a number the gateway would refuse is caught inline on the form, so the pay
   expect(orders.size).toBe(before); // nothing reached the booking API or Razorpay
   await expect(page.getByText("Network error")).toHaveCount(0);
 });
+
+// Brave Shields and ad blockers. The checkout window either cannot load its script, or loads it and never appears: both must end on Razorpay's
+// hosted page (a plain form post, stood in for here) and come back through the same signed return.
+async function stubHostedPage(page: Page, seen: { fields: Record<string, string> | null }) {
+  await page.route("https://api.razorpay.com/v1/checkout/embedded", async (route) => {
+    const fields = Object.fromEntries(new URLSearchParams(route.request().postData() ?? ""));
+    seen.fields = fields;
+    const order = orders.get(fields.order_id);
+    if (!order) return route.fulfill({ status: 400, body: "unknown order" });
+    order.status = "paid";
+    const paymentId = `pay_${order.id}`;
+    const signature = createHmac("sha256", KEY_SECRET).update(`${order.id}|${paymentId}`).digest("hex");
+    const input = (n: string, v: string) => `<input type="hidden" name="${n}" value="${v}">`;
+    await route.fulfill({ contentType: "text/html", body: `<form method="POST" action="${fields.callback_url}">${input("razorpay_order_id", order.id)}${input("razorpay_payment_id", paymentId)}${input("razorpay_signature", signature)}</form><script>document.forms[0].submit()</script>` });
+  });
+}
+
+async function payFromTenant(page: Page) {
+  await page.addInitScript(() => { document.addEventListener("securitypolicyviolation", (e) => console.log(`CSP-VIOLATION ${e.violatedDirective} ${e.blockedURI}`)); });
+  const violations: string[] = [];
+  page.on("console", (m) => { if (m.text().startsWith("CSP-VIOLATION")) violations.push(m.text()); });
+  await bookFromTenant(page, "9876543210");
+  await page.getByRole("button", { name: /Pay .*10.* book|Confirm booking/ }).click();
+  return violations;
+}
+
+for (const [name, script] of [
+  ["the checkout script is blocked", null],
+  ["the script loads but the window never appears", "window.Razorpay = function () { return { open: function () {} }; };"],
+] as const) {
+  test(`blocked checkout: ${name} -> hosted page -> booked`, async ({ page }) => {
+    const seen = { fields: null as Record<string, string> | null };
+    await stubHostedPage(page, seen);
+    await page.route("https://checkout.razorpay.com/v1/checkout.js", (route) => (script ? route.fulfill({ contentType: "application/javascript", body: script }) : route.abort("blockedbyclient")));
+    const violations = await payFromTenant(page);
+    await page.waitForURL(/\/booking\/return\?order_id=/, { timeout: 60_000 });
+    await expect(page.getByText(/You.re booked/)).toBeVisible({ timeout: 60_000 });
+    expect(new URL(page.url()).origin).toBe(APEX_ORIGIN);
+    expect(seen.fields?.callback_url).toContain(`${APEX_ORIGIN}/api/payments/razorpay/return?order_id=`);
+    expect(seen.fields?.cancel_url).toContain("back=1");
+    expect(violations).toEqual([]);
+  });
+}
+
+test("blocked checkout and hosted page: says what to do, with Retry and the hold timer", async ({ page }) => {
+  await page.route("https://checkout.razorpay.com/v1/checkout.js", (route) => route.abort("blockedbyclient"));
+  await page.route("https://api.razorpay.com/**", (route) => route.abort("aborted"));
+  await payFromTenant(page);
+  await expect(page.getByTestId("pay-blocked")).toContainText("Turn off ad-blocking/Brave Shields for calvy.io or try another browser", { timeout: 40_000 });
+  await expect(page.getByTestId("pay-hold-timer")).toContainText(/1[0-5]:\d\d/);
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+});

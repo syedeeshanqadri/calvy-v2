@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyPayLink } from "@/lib/payments/payLaunch";
 import { paymentBaseUrl } from "@/lib/paymentUrls";
 import { PayLauncher } from "./PayLauncher";
+import { RazorpayLauncher } from "./RazorpayLauncher";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Secure payment", robots: { index: false, follow: false } };
@@ -14,9 +15,9 @@ export const metadata: Metadata = { title: "Secure payment", robots: { index: fa
  * whitelisted domain, whatever tenant site the booking was made on (lib/payments/payLaunch.ts). A bad, expired or other-order link shows a plain message; an order that is no
  * longer waiting for payment goes to /booking/return, which shows where the booking stands.
  */
-export default async function PayPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<{ t?: string | string[] }> }) {
+export default async function PayPage({ params, searchParams }: { params: Promise<{ orderId: string }>; searchParams: Promise<{ t?: string | string[]; back?: string }> }) {
   const { orderId } = await params;
-  const t = (await searchParams).t;
+  const { t, back } = await searchParams;
   const claims = verifyPayLink(Array.isArray(t) ? t[0] : t, orderId);
   if (!claims) return <Message title="This payment link has expired" body="Go back to the booking page and press Pay again. Your slot is only held for a short time." />;
 
@@ -33,7 +34,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   if (calvyRazorpay) {
     const keyId = (process.env.RAZORPAY_KEY_ID ?? "").trim();
     return (
-      <PayLauncher orderId={orderId} razorpay={{
+      <RazorpayLauncher orderId={orderId} cancelled={back === "1"} checkout={{
         keyId, razorpayOrderId: claims.sessionId, amountMinor: payment.amountMinor, currency: payment.currency,
         callbackUrl: `${paymentBaseUrl()}/api/payments/razorpay/return?order_id=${encodeURIComponent(orderId)}`,
         businessName: payment.appointment?.business.name ?? "your booking",

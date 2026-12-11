@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin/auth";
-import { loadPayments, PAYMENTS_LIMIT, TYPE_LABEL, type PaymentFilters } from "@/lib/admin/paymentsList";
+import { checkoutFallbacks, loadPayments, PAYMENTS_LIMIT, TYPE_LABEL, type PaymentFilters } from "@/lib/admin/paymentsList";
 import { formatMoney, gatewayLink, istStamp, STATUS_LABEL, type AdminPayStatus } from "@/lib/admin/money";
 import { CopyId } from "@/components/admin/CopyId";
 import { PaymentsExport } from "@/components/admin/PaymentsExport";
@@ -16,7 +16,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   await requireAdminPage();
   const sp = await searchParams;
   const f: PaymentFilters = { from: sp.from, to: sp.to, type: sp.type, status: sp.status, business: sp.business, mode: sp.mode };
-  const rows = await loadPayments(f);
+  const [rows, fallbacks] = await Promise.all([loadPayments(f), checkoutFallbacks()]);
   const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
@@ -24,6 +24,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
       <div>
         <h1 className="font-syne font-bold text-2xl">Payments</h1>
         <p className="text-[#6b6b80] text-sm mt-1">Every payment Calvy itself received: the booking fee and plan payments. Money businesses take on their own gateway is not listed here. Times are India time (IST).</p>
+        <p className="text-sm mt-2" data-testid="checkout-fallbacks">Checkout window blocked (hosted page used), last 30 days: <strong>{fallbacks.total}</strong>{fallbacks.total > 0 ? `, of which paid: ${fallbacks.paid}` : ""}</p>
       </div>
 
       <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Filters">
@@ -67,7 +68,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
                       {formatMoney(r.amountMinor, r.currency)}
                       {r.refundedMinor > 0 && <span className="block text-xs font-normal text-purple-800">refunded {formatMoney(r.refundedMinor, r.currency)}</span>}
                     </td>
-                    <td className="px-3 py-3">{r.gateway}</td>
+                    <td className="px-3 py-3">{r.gateway}{r.fallback ? <span className="block text-xs text-[#6b6b80]">hosted page ({r.fallback})</span> : null}</td>
                     <td className="px-3 py-3"><CopyId value={r.ref} href={gatewayLink(r.gateway, r.ref, r.mode)} /></td>
                     <td className="px-3 py-3"><span className={`inline-block rounded-full text-xs font-bold px-2.5 py-0.5 ${STATUS_TONE[r.status]}`}>{STATUS_LABEL[r.status]}</span></td>
                     <td className="px-3 py-3 pr-5"><ModeBadge mode={r.mode} /></td>
