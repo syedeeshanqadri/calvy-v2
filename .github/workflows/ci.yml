@@ -235,10 +235,6 @@ jobs:
           push: false
           load: true
           tags: calvy:ci
-          # Public values, baked in at build time as on the server: the redirect check below expects them.
-          build-args: |
-            NEXT_PUBLIC_APP_URL=https://calvy.io
-            NEXT_PUBLIC_ROOT_DOMAIN=calvy.io
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -270,7 +266,8 @@ jobs:
           docker logs app1 2>&1 | grep -qx "migrations: applied $expected"
           docker rm -f app1
 
-          docker run -d --name app2 --network host $ENVS calvy:ci
+          # The public address is read at run time (the server sets it in the container's environment), as the redirect check below needs.
+          docker run -d --name app2 --network host $ENVS -e NEXT_PUBLIC_APP_URL=https://calvy.io -e NEXT_PUBLIC_ROOT_DOMAIN=calvy.io calvy:ci
           wait_health app2
           docker logs app2 2>&1 | grep -qx "migrations: up to date"
           echo "restart: migrations: up to date"
