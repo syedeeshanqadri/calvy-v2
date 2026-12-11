@@ -50,6 +50,7 @@ export function loadPaymentScript(src: string, provider: string): Promise<void> 
     };
     document.addEventListener("securitypolicyviolation", onViolation);
     const fail = (kind: PaymentScriptFailure) => {
+      el.remove(); // so a retry asks for it again
       document.removeEventListener("securitypolicyviolation", onViolation);
       const err = new PaymentScriptError(kind, provider, newReference());
       reportPaymentScriptFailure({ reference: err.reference, kind, provider, src });

@@ -8,6 +8,8 @@ Calvy never touches a business's service money. A business on a paid plan connec
 
 Flow: the tenant page creates the hold and a Razorpay order → `https://calvy.io/pay/<order>` opens Razorpay Checkout (UPI first) → Razorpay posts to `/api/payments/razorpay/return`, which checks the signature and reads the payment back → `/booking/return`. Code: `lib/payments/calvyRazorpay.ts`, `calvyFeeEvents.ts`, `razorpayCheckout.ts`.
 
+Blocked checkout (Brave Shields, ad-blockers): if checkout.js fails to load, or the window has not rendered after 6 seconds, `/pay` submits a plain form to Razorpay's hosted checkout, which posts back to the same return route. If the browser does not leave the page, the customer sees a message with Retry and the hold timer. Server log: `[pay] script-blocked`, `[pay] timeout`, `[pay] fallback-used`, `[pay] blocked`; Admin → Payments counts the fallbacks. A blocker that also blocks Razorpay's own site cannot be worked around.
+
 Razorpay Dashboard (Live mode) → Webhooks: URL `https://calvy.io/api/billing/razorpay/webhook`, secret = `RAZORPAY_WEBHOOK_SECRET`, events `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`, `payment_link.paid` and all `subscription.*`. Payment capture is set on each order (automatic).
 
 ## Who can use what

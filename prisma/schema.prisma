@@ -792,6 +792,8 @@ model Payment {
   mode               String             @default("SANDBOX")
   method             String?
   paymentRef         String?
+  /// Set when the checkout window could not open in the customer's browser and the hosted page was used: "script-blocked" or "timeout".
+  checkoutFallback   String?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   business           Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)

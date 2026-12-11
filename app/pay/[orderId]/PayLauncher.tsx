@@ -1,15 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { launchCashfreeSdk, launchRazorpayFee } from "@/lib/payments/launchCheckout";
-import type { RazorpayFeeCheckout } from "@/lib/payments/razorpayCheckout";
+import { launchCashfreeSdk } from "@/lib/payments/launchCheckout";
 
-type Props = { orderId: string } & ({ razorpay: RazorpayFeeCheckout } | { razorpay?: undefined; sessionId: string; env: "sandbox" | "production" });
-
-/** Opens the gateway's checkout for this order as soon as the page loads; the customer ends up on /booking/return. */
-export function PayLauncher(props: Props) {
+/** Opens Cashfree's checkout for this order as soon as the page loads; Cashfree returns the customer to /booking/return. (Razorpay: RazorpayLauncher.) */
+export function PayLauncher({ orderId, sessionId, env }: { orderId: string; sessionId: string; env: "sandbox" | "production" }) {
   const [error, setError] = useState("");
-  const [closed, setClosed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const started = useRef(-1);
 
@@ -17,13 +13,11 @@ export function PayLauncher(props: Props) {
     if (started.current === attempt) return; // React strict mode runs effects twice in development
     started.current = attempt;
     setError("");
-    setClosed(false);
-    const open = props.razorpay ? launchRazorpayFee(props.razorpay, () => setClosed(true)) : launchCashfreeSdk(props.sessionId, props.env);
-    open.catch(() => setError("We couldn't open the payment page. Check your connection and try again."));
-  }, [attempt, props]);
+    launchCashfreeSdk(sessionId, env).catch(() => setError("We couldn't open the payment page. Check your connection and try again."));
+  }, [attempt, sessionId, env]);
 
   const again = (label: string) => <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-11 rounded-xl bg-[#0f0f1a] text-white px-5 py-2.5 text-sm font-semibold">{label}</button>;
-  const check = <p className="text-xs text-[#6b6b80]">Already paid? <a className="underline" href={`/booking/return?order_id=${encodeURIComponent(props.orderId)}`}>Check your booking</a></p>;
+  const check = <p className="text-xs text-[#6b6b80]">Already paid? <a className="underline" href={`/booking/return?order_id=${encodeURIComponent(orderId)}`}>Check your booking</a></p>;
 
   return (
     <div className="min-h-screen bg-[#f8f7f4] flex items-center justify-center p-4">
@@ -32,13 +26,6 @@ export function PayLauncher(props: Props) {
           <>
             <p role="alert" className="text-sm text-red-600">{error}</p>
             {again("Try again")}
-            {check}
-          </>
-        ) : closed ? (
-          <>
-            <h1 className="font-syne font-bold text-lg">Payment not completed</h1>
-            <p className="text-sm text-[#6b6b80]">Your slot is only held for a short time.</p>
-            {again("Pay now")}
             {check}
           </>
         ) : (

@@ -17,6 +17,8 @@ export interface PaymentFilters { from?: string; to?: string; type?: string; sta
 export interface PaymentRow {
   key: string; at: Date; type: PayType; businessId: string; business: string; customer: string; phoneLast4: string;
   amountMinor: number; refundedMinor: number; currency: string; gateway: GatewayName; ref: string; status: AdminPayStatus; mode: PayMode;
+  /** Booking fee only: why the hosted checkout page had to be used. */
+  fallback?: string | null;
 }
 
 const isType = (v?: string): v is PayType => v === "fee" || v === "plan" || v === "renewal";
@@ -43,7 +45,7 @@ export async function loadPayments(f: PaymentFilters, limit = PAYMENTS_LIMIT): P
     const pays = await prisma.payment.findMany({
       where: { gatewayId: null, ...(status ? { status: { in: statusIn[status] as never[] } } : {}), ...(mode ? { mode } : {}), ...range("createdAt"), ...(businessWhere ? { business: businessWhere } : {}) },
       orderBy: { createdAt: "desc" }, take: limit,
-      select: { id: true, createdAt: true, amountMinor: true, refundedMinor: true, currency: true, status: true, mode: true, providerOrderId: true, provider: true, paymentRef: true, gatewayRef: true, businessId: true, business: { select: { name: true } }, appointment: { select: { client: { select: { name: true, phone: true } } } } },
+      select: { id: true, createdAt: true, amountMinor: true, refundedMinor: true, currency: true, status: true, mode: true, providerOrderId: true, provider: true, paymentRef: true, gatewayRef: true, checkoutFallback: true, businessId: true, business: { select: { name: true } }, appointment: { select: { client: { select: { name: true, phone: true } } } } },
     });
     for (const p of pays) {
       rows.push({
@@ -52,7 +54,7 @@ export async function loadPayments(f: PaymentFilters, limit = PAYMENTS_LIMIT): P
         amountMinor: p.amountMinor, refundedMinor: p.refundedMinor, currency: p.currency, gateway: gatewayName(p.provider),
         // Razorpay: its payment id once paid (pay_...), else its order id (order_...). Cashfree: our order id, which is what its dashboard shows.
         ref: p.provider === "RAZORPAY" ? p.paymentRef ?? p.gatewayRef ?? p.providerOrderId : p.providerOrderId,
-        status: adminPayStatus(p.status), mode: p.mode === "LIVE" ? "LIVE" : "SANDBOX",
+        status: adminPayStatus(p.status), mode: p.mode === "LIVE" ? "LIVE" : "SANDBOX", fallback: p.checkoutFallback,
       });
     }
   }
@@ -84,4 +86,11 @@ export async function loadPayments(f: PaymentFilters, limit = PAYMENTS_LIMIT): P
   }
 
   return rows.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, limit);
+}
+
+/** Booking fees in the last `days` days where the checkout window was blocked and Razorpay's hosted page was used, and how many of those paid. */
+export async function checkoutFallbacks(days = 30, now = new Date()): Promise<{ total: number; paid: number }> {
+  const where = { gatewayId: null, checkoutFallback: { not: null }, createdAt: { gte: new Date(now.getTime() - days * 86_400_000) } };
+  const [total, paid] = await Promise.all([prisma.payment.count({ where }), prisma.payment.count({ where: { ...where, status: "PAID" } })]);
+  return { total, paid };
 }
