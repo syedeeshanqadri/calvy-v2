@@ -32,6 +32,3 @@ export const CONTACT = {
   phoneHref: "tel:+916005286335",
   whatsappHref: "https://wa.me/916005286335",
 } as const;
-
-/** Footer "Donate to plant a tree" link. */
-export const PLANT_TREE_URL = "https://onetreeplanted.org/products/plant-trees";

@@ -1,9 +1,8 @@
-import { SUPPORT_EMAIL, PLANT_TREE_URL } from "@/lib/site";
+import { SUPPORT_EMAIL } from "@/lib/site";
 import Link from "next/link";
 import { NewsletterForm } from "./NewsletterForm";
 import { CurrentYear } from "./CurrentYear";
 import { Logo } from "@/components/ui/Logo";
-import { Sprout } from "lucide-react";
 
 const LINKS: Record<string, { label: string; href: string }[]> = {
   Product: [
@@ -58,14 +57,6 @@ export function Footer() {
         </div>
         <div className="border-t border-white/8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-gray-600">© <CurrentYear /> Calvy. All rights reserved.</p>
-          <a
-            href={PLANT_TREE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 min-h-11 px-4 rounded-full border border-white/10 text-sm text-gray-400 hover:text-white hover:border-white/30 transition-colors"
-          >
-            <Sprout size={15} className="text-cv-marigold" aria-hidden="true" /> Donate to plant a tree
-          </a>
         </div>
       </div>
     </footer>
