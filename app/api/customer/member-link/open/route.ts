@@ -1,4 +1,5 @@
 import { safeRoute } from "@/lib/api";
+import { publicUrl } from "@/lib/publicUrl";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
@@ -22,7 +23,7 @@ async function GET_handler(req: NextRequest) {
   const service = (req.nextUrl.searchParams.get("service") ?? "").slice(0, 64);
   const business = await prisma.business.findUnique({ where: { slug }, select: { slug: true } });
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io";
-  if (!business) return NextResponse.redirect(new URL("/account/login", req.url));
+  if (!business) return NextResponse.redirect(publicUrl(req, "/account/login"));
   const back = new URL(`${publicSiteUrl(business.slug, rootDomain)}/book`);
   const r = await consumeMemberLink(prisma, token);
   if (!r) {

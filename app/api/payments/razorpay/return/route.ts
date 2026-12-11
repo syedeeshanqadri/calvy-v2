@@ -1,4 +1,5 @@
 import { safeRoute } from "@/lib/api";
+import { publicUrl } from "@/lib/publicUrl";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
@@ -35,7 +36,7 @@ async function apply(req: NextRequest, orderId: string): Promise<void> {
 
 async function POST_handler(req: NextRequest) {
   const orderId = req.nextUrl.searchParams.get("order_id") ?? "";
-  const target = new URL("/booking/return", req.nextUrl.origin);
+  const target = publicUrl(req, "/booking/return");
   if (ORDER.test(orderId)) {
     target.searchParams.set("order_id", orderId);
     // The return page settles the booking; a gateway hiccup here must never strand the customer.

@@ -1,4 +1,5 @@
 import { safeRoute } from "@/lib/api";
+import { publicUrl } from "@/lib/publicUrl";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
@@ -20,7 +21,7 @@ async function POST_handler(req: NextRequest) {
 
 async function GET_handler(req: NextRequest) {
   const url = new URL(req.url);
-  return NextResponse.redirect(new URL(`/unsubscribe/onboarding${url.search}`, url));
+  return NextResponse.redirect(publicUrl(req, `/unsubscribe/onboarding${url.search}`));
 }
 
 export const POST = safeRoute(POST_handler);

@@ -10,7 +10,7 @@ import { dailySummary, isDue, runReconciliation, sumCounts, type ReconcileDeps }
 const NOW = new Date("2026-12-10T06:00:00Z");
 const min = (n: number) => new Date(NOW.getTime() - n * 60_000);
 
-function fakeDb(opts: { payments?: unknown[]; subs?: unknown[]; charges?: unknown[]; overdue?: unknown[]; live?: unknown[]; recent?: unknown[]; monitor?: Record<string, Date | null>; runs?: { counts: unknown }[] } = {}) {
+function fakeDb(opts: { payments?: unknown[]; subs?: unknown[]; charges?: unknown[]; overdue?: unknown[]; live?: unknown[]; recent?: unknown[]; lapsed?: unknown[]; monitor?: Record<string, Date | null>; runs?: { counts: unknown }[] } = {}) {
   const monitor: Record<string, Date | null> = { ...(opts.monitor ?? {}) };
   const runs: { job: string; counts: unknown }[] = [];
   const db = {
@@ -28,7 +28,7 @@ function fakeDb(opts: { payments?: unknown[]; subs?: unknown[]; charges?: unknow
       deleteMany: vi.fn(async () => ({ count: 0 })),
       findMany: vi.fn(async () => opts.runs ?? runs.filter((r) => r.job === "reconcile")),
     },
-    payment: { findMany: vi.fn(async ({ where }: { where: { OR?: unknown } }) => (where.OR ? opts.payments ?? [] : opts.recent ?? [])) },
+    payment: { findMany: vi.fn(async ({ where }: { where: { OR?: unknown; status?: unknown } }) => (where.OR ? opts.payments ?? [] : where.status === "EXPIRED" ? opts.lapsed ?? [] : opts.recent ?? [])) },
     subscription: {
       findMany: vi.fn(async ({ where }: { where: { state?: unknown; chargePaymentId?: unknown; billingMode?: unknown } }) =>
         where.state === "PENDING" ? opts.subs ?? [] : where.chargePaymentId ? opts.charges ?? [] : where.billingMode ? opts.overdue ?? [] : opts.live ?? []),
@@ -136,6 +136,23 @@ describe("renewal charges and mandates", () => {
     h.notify.mockClear();
     await runReconciliation(fakeDb({ charges: [{ id: "s1", cashfreeSubscriptionId: "c1" }] }).db, deps(), NOW);
     expect(h.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("Razorpay rows the hold sweep already marked EXPIRED", () => {
+  const row = { id: "p9", provider: "RAZORPAY", providerOrderId: "o9", gatewayId: null, gatewayRef: "order_9" };
+  const razorpay = (state: string) => (async () => ({ name: "RAZORPAY", getOrderState: async () => state })) as never;
+  it("are still asked about, and a lost payment is applied and settled", async () => {
+    const { db } = fakeDb({ lapsed: [row] });
+    const d = deps({ providerFor: razorpay("PAID") });
+    expect(await runReconciliation(db, d, NOW)).toMatchObject({ paymentsChecked: 1, paymentsCorrected: 1 });
+    expect(d.settle).toHaveBeenCalledWith("p9");
+  });
+  it("an abandoned checkout stays expired", async () => {
+    const { db } = fakeDb({ lapsed: [row] });
+    const d = deps({ providerFor: razorpay("ACTIVE") });
+    expect(await runReconciliation(db, d, NOW)).toMatchObject({ paymentsChecked: 1, paymentsCorrected: 0 });
+    expect(d.applyPaid).not.toHaveBeenCalled();
   });
 });
 

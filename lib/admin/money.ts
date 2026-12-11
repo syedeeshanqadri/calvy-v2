@@ -115,8 +115,9 @@ export function adminPayStatus(status: string): AdminPayStatus {
 }
 
 /** Link to the payment in the gateway's own dashboard, where its address is known (Razorpay); null otherwise (Cashfree: copy the id and search). */
-export function gatewayLink(gateway: "Cashfree" | "Razorpay", ref: string, mode: PayMode): string | null {
+export function gatewayLink(gateway: "Cashfree" | "Razorpay" | "Test", ref: string, mode: PayMode): string | null {
   if (gateway === "Razorpay" && ref.startsWith("pay_")) return `https://dashboard.razorpay.com/app/payments/${encodeURIComponent(ref)}`;
+  if (gateway === "Razorpay" && ref.startsWith("order_")) return `https://dashboard.razorpay.com/app/orders/${encodeURIComponent(ref)}`;
   void mode;
   return null;
 }

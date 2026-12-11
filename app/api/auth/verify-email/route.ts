@@ -1,4 +1,5 @@
 import { announceSiteLiveIfReady } from "@/lib/siteLiveEmail";
+import { publicOrigin } from "@/lib/publicUrl";
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 async function GET_handler(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token");
-  const base = req.nextUrl.origin;
+  const base = publicOrigin(req.headers.get("host"));
 
   if (!token) {
     return NextResponse.redirect(`${base}/login?error=invalid-token`);

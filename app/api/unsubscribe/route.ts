@@ -1,4 +1,5 @@
 import { safeRoute } from "@/lib/api";
+import { publicUrl } from "@/lib/publicUrl";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
@@ -35,7 +36,7 @@ async function POST_handler(req: NextRequest) {
 // Mail apps and people may open the link instead: show the page, which asks before doing anything.
 function GET_handler(req: NextRequest) {
   const url = new URL(req.url);
-  return NextResponse.redirect(new URL(`/unsubscribe${url.search}`, url));
+  return NextResponse.redirect(publicUrl(req, `/unsubscribe${url.search}`));
 }
 
 export const POST = safeRoute(POST_handler);

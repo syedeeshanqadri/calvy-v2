@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const field = "h-10 rounded-xl border border-[#e8e6e0] px-3 text-sm bg-white";
 const STATUS_TONE: Record<AdminPayStatus, string> = { paid: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800", pending: "bg-amber-100 text-amber-800", refunded: "bg-purple-100 text-purple-800" };
 
-/** Every payment Calvy itself received: the booking fee (Calvy's Cashfree) and plan payments (Cashfree India, Razorpay international). Not the businesses' own gateway money. */
+/** Every payment Calvy itself received: the booking fee (Calvy's Razorpay; Cashfree before) and plan payments (Cashfree India, Razorpay international). Not the businesses' own gateway money. */
 export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireAdminPage();
   const sp = await searchParams;
