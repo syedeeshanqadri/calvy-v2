@@ -22,7 +22,7 @@ async function POST_handler(req: NextRequest) {
   if (!rl.ok) return NextResponse.json({ error: "Too many attempts." }, { status: 429, headers: { "Retry-After": String(rl.retryAfter) } });
   const parsed = await parseBody(req, schema);
   if (!parsed.ok) return parsed.res;
-  const owned = await prisma.subscription.findFirst({ where: { rzpSubscriptionId: parsed.data.razorpaySubscriptionId, businessId: session.user.businessId }, select: { id: true } });
+  const owned = await prisma.subscription.findFirst({ where: { businessId: session.user.businessId, OR: [{ rzpSubscriptionId: parsed.data.razorpaySubscriptionId }, { pendingMandateId: parsed.data.razorpaySubscriptionId }] }, select: { id: true } });
   if (!owned) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const r = await confirmIntlCheckout(parsed.data);
   return NextResponse.json({ state: r }, { status: r === "invalid" ? 400 : 200 });

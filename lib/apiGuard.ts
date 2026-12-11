@@ -15,6 +15,8 @@ const NO_CSRF_PREFIXES = [
   "/api/payments/return",
   "/api/payments/razorpay/return",
   "/api/subscriptions/return",
+  // Razorpay's hosted checkout posts the first period of an India plan back from its own site. Nothing posted is believed: the signature is checked against the order on record and the payment is read from Razorpay.
+  "/api/subscriptions/razorpay/return",
   // NextAuth runs its own CSRF token check (double-submit cookie) on every POST.
   "/api/auth/callback",
   "/api/auth/signin",

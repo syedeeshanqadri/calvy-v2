@@ -1209,6 +1209,12 @@ model Subscription {
   renewalLinkUrl         String?
   renewalForPeriodStart  DateTime?             @db.Timestamptz(3)
   linkRemindersSent      Int                   @default(0)
+  /// India on Razorpay, two-step start: the one-off Razorpay order that pays the (discounted) first period, and the Razorpay mandate subscription waiting
+  /// for the owner to authorise it (it starts at the end of the paid period, or replaces the current mandate). autoRenewPending = paid period running with
+  /// no authorised mandate yet ("Finish setting up auto-renew").
+  firstOrderId           String?               @unique
+  pendingMandateId       String?               @unique
+  autoRenewPending       Boolean               @default(false)
   /// A replacement subscription made by "Update card": it takes over the old one's paid period instead of starting a new one.
   cardUpdate             Boolean               @default(false)
   /// upi_card (the authorisation payment IS the first charge) | enach (authorise for 0, then Calvy raises the first charge)

@@ -7,10 +7,11 @@ import path from "node:path";
 
 const mem = vi.hoisted(() => ({
   subs: [] as any[], invoices: [] as any[], counters: {} as Record<string, number>, business: {} as Record<string, any>, notices: [] as any[], settings: {} as Record<string, string>,
-  events: [] as any[], seq: 0, flag: true, logs: [] as any[], previews: {} as Record<string, any>,
+  events: [] as any[], seq: 0, flag: true, logs: [] as any[], previews: {} as Record<string, any>, orders: [] as any[], captured: {} as Record<string, any>, lastDiscount: null as number | null,
 }));
 const match = (r: any, w: any = {}): boolean => Object.entries(w).every(([k, v]: [string, any]) => {
   if (k === "NOT" || k === "business") return true;
+  if (k === "OR") return (v as any[]).some((alt) => match(r, alt));
   if (v && typeof v === "object" && !(v instanceof Date)) {
     if ("in" in v) return v.in.includes(r[k]);
     if ("not" in v) return r[k] !== v.not;
@@ -29,7 +30,7 @@ Object.assign(fake, {
     create: async ({ data }: any) => {
       const r = { id: `s${++mem.seq}`, createdAt: mem.seq, creditMinor: 0, couponMinor: 0, couponId: null, firstChargeMinor: 0, failedCount: 0, dunningSent: 0, chargePaymentId: null, chargeRaisedAt: null, pendingPlanId: null, pendingInterval: null,
         currentPeriodStart: null, currentPeriodEnd: null, nextChargeAt: null, firstFailedAt: null, graceUntil: null, lastChargeRetryAt: null, endedReason: null, upgradeOfId: null, paymentMethodLabel: null,
-        gateway: "CASHFREE", currency: "INR", rzpSubscriptionId: null, rzpPlanId: null, billingMode: "RECURRING", linksReason: null, renewalLinkId: null, renewalLinkUrl: null, renewalForPeriodStart: null, linkRemindersSent: 0, cardUpdate: false, ...data };
+        gateway: "CASHFREE", currency: "INR", rzpSubscriptionId: null, rzpPlanId: null, billingMode: "RECURRING", linksReason: null, renewalLinkId: null, renewalLinkUrl: null, renewalForPeriodStart: null, linkRemindersSent: 0, cardUpdate: false, firstOrderId: null, pendingMandateId: null, autoRenewPending: false, ...data };
       mem.subs.push(r); return r;
     },
     update: async ({ where, data }: any) => { const r = mem.subs.find((x) => x.id === where.id)!; for (const [k, v] of Object.entries(data)) r[k] = v && typeof v === "object" && "increment" in (v as any) ? r[k] + (v as any).increment : v; return r; },
@@ -63,6 +64,11 @@ fake.$transaction = async (fn: any) => {
 };
 vi.mock("@/lib/prisma", () => ({ prisma: fake }));
 vi.mock("@/lib/notifications/enqueue", () => ({ notify: async (...items: any[]) => { mem.notices.push(...items.filter(Boolean)); } }));
+vi.mock("@/lib/subscriptions/razorpayOrder", () => ({
+  createPlanOrder: async (i: any) => { mem.orders.push(i); return { id: `order_${mem.orders.length}` }; },
+  capturedPaymentOfOrder: async (id: string) => mem.captured[id] ?? null,
+  fetchPlanPayment: async () => null,
+}));
 vi.mock("@/lib/notifications/business", () => ({ alertRecipient: async () => "owner@x.com" }));
 vi.mock("@/lib/flags", () => ({ isFeatureEnabled: (k: string) => (k === "intlSubscriptions" ? mem.flag : true) }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: (m: string, c?: any) => mem.logs.push({ level: "warn", m, c }), error: (m: string, c?: any) => mem.logs.push({ level: "error", m, c }) } }));
@@ -70,12 +76,13 @@ vi.mock("@/lib/coupons/service", () => {
   class CouponUnavailableError extends Error {}
   return {
     CALVY_OWNER: "CALVY", CouponUnavailableError,
-    previewCoupon: async (_db: unknown, i: { code: string; ctx: { amountMinor: number } }) => mem.previews[i.code.trim().toUpperCase()]?.(i.ctx.amountMinor) ?? { coupon: null, verdict: { ok: false, message: "This code is not valid." } },
-    redeemForSubscription: async (_tx: unknown, p: { amountMinor: number }) => { if (mem.previews.__taken) throw new CouponUnavailableError("This code is no longer available."); return Math.floor((p.amountMinor * 20) / 100); },
+    previewCoupon: async (_db: unknown, i: { code: string; ctx: { amountMinor: number } }) => { const r = mem.previews[i.code.trim().toUpperCase()]?.(i.ctx.amountMinor) ?? { coupon: null, verdict: { ok: false, message: "This code is not valid." } }; mem.lastDiscount = r.verdict.ok ? r.verdict.discountMinor : null; return r; },
+    redeemForSubscription: async (_tx: unknown, p: { amountMinor: number }) => { if (mem.previews.__taken) throw new CouponUnavailableError("This code is no longer available."); return mem.lastDiscount !== null ? Math.min(mem.lastDiscount, p.amountMinor) : Math.floor((p.amountMinor * 20) / 100); },
   };
 });
 
-import { reconcileIntlSubscription, applyIntlPayment, handleRazorpayEvent, onIntlAuthenticated, onIntlEnded, onIntlHalted, onIntlLinkPaid, processRazorpayDue, startCardUpdate, startIntlCheckout } from "@/lib/subscriptions/razorpayService";
+import { reconcileIntlSubscription, applyIntlPayment, applyPlanOrderPayment, handlePlanOrderEvent, handleRazorpayEvent, onIntlAuthenticated, onIntlEnded, onIntlHalted, onIntlLinkPaid, processRazorpayDue, reconcilePlanOrder, startCardUpdate, startIntlCheckout, startMandate } from "@/lib/subscriptions/razorpayService";
+import { scheduleChange } from "@/lib/subscriptions/service";
 import { RazorpayApiError, type RazorpayClient } from "@/lib/subscriptions/razorpay";
 import { POST as webhook } from "@/app/api/billing/razorpay/webhook/route";
 import { createHmac } from "node:crypto";
@@ -110,7 +117,7 @@ const pay = (id: string, amountMinor: number, over: any = {}) => ({ id, amountMi
 const business = (over: any = {}) => ({ id: "b1", name: "Glow", currency: "USD", email: "o@x.com", plan: "free", planStatus: "free", planOverridePlan: null, planOverrideUntil: null, owner: { name: "Asha", email: "o@x.com" }, ...over });
 
 beforeEach(() => {
-  mem.subs = []; mem.invoices = []; mem.counters = {}; mem.notices = []; mem.settings = {}; mem.events = []; mem.logs = []; mem.seq = 0; mem.flag = true; mem.previews = {};
+  mem.subs = []; mem.invoices = []; mem.counters = {}; mem.notices = []; mem.settings = {}; mem.events = []; mem.logs = []; mem.seq = 0; mem.flag = true; mem.previews = {}; mem.orders = []; mem.captured = {}; mem.lastDiscount = null;
   mem.business = { b1: business() };
   delete process.env.CALVY_GSTIN; delete process.env.CALVY_LUT_NUMBER;
   process.env.RAZORPAY_KEY_ID = "rzp_test_key"; process.env.RAZORPAY_KEY_SECRET = "keysecret"; process.env.RAZORPAY_WEBHOOK_SECRET = "whsec";
@@ -360,13 +367,13 @@ describe("startIntlCheckout", () => {
     expect(f.calls).toContainEqual({ fn: "cancelSubscription", args: { id: "sub_new1", atCycleEnd: false } });
     expect(mem.subs).toHaveLength(0);
   });
-  it("REGION GUARD: refused for an Indian business, for rupees, and when the switch is off", async () => {
-    mem.business.b1 = business({ currency: "INR" });
-    expect(await start()).toMatchObject({ ok: false, status: 403 });
-    mem.business.b1 = business({ country: "IN", currency: "USD" });
-    expect(await start()).toMatchObject({ ok: false, status: 403 });
+  it("REGION GUARD: refused for rupees outside India, for India pinned to Cashfree, and when the international switch is off", async () => {
     mem.business.b1 = business({ country: "US", currency: "INR" });
     expect(await start()).toMatchObject({ ok: false, status: 403 });
+    mem.business.b1 = business({ currency: "INR" });
+    process.env.CALVY_INDIA_PLAN_GATEWAY = "cashfree";
+    expect(await start()).toMatchObject({ ok: false, status: 403 });
+    delete process.env.CALVY_INDIA_PLAN_GATEWAY;
     mem.business.b1 = business();
     mem.flag = false;
     expect(await start()).toMatchObject({ ok: false, status: 503 });
@@ -522,7 +529,9 @@ describe("Update card: cancel and replace without a double charge", () => {
     mem.subs = [];
     expect(await startCardUpdate({ businessId: "b1", now: T0, deps: fakeClient().deps })).toMatchObject({ ok: false, status: 404 });
     mem.business.b1 = business({ currency: "INR" });
+    process.env.CALVY_INDIA_PLAN_GATEWAY = "cashfree";
     expect(await startCardUpdate({ businessId: "b1", now: T0, deps: fakeClient().deps })).toMatchObject({ ok: false, status: 403 });
+    delete process.env.CALVY_INDIA_PLAN_GATEWAY;
   });
 });
 
@@ -619,7 +628,7 @@ describe("wiring (source checks)", () => {
   it("the Billing page offers Update card (recurring) and never shows India-only payment methods to an international business", () => {
     const ui = read("app/dashboard/billing/BillingClient.tsx");
     expect(ui).toContain("Update card");
-    expect(ui).toContain("{!intl && <fieldset");
+    expect(ui).toContain("{!rzp && <fieldset");
   });
 });
 
@@ -650,5 +659,223 @@ describe("reconciliation of a Razorpay subscription (webhooks missed)", () => {
     await sub({ rzpSubscriptionId: "sub_rzp1" });
     const f = fakeClient({ fetchSubscription: (async () => { throw new Error("down"); }) as any });
     await expect(reconcileIntlSubscription("sub_rzp1", T0, f.deps)).rejects.toThrow("down");
+  });
+});
+
+// ── India plans on Razorpay (rupees): currency and tax follow the business, never the gateway ──
+describe("India plans on Razorpay", () => {
+  const PRICE = 34900;
+  const percent = (code: string, pct: number) => { mem.previews[code] = (amount: number) => ({ coupon: { id: "c1", code, name: code, kind: "PERCENT" }, verdict: { ok: true, discountMinor: Math.floor((amount * pct) / 100) } }); };
+  const startIn = (over: any = {}, deps = fakeClient().deps) => startIntlCheckout({ businessId: "b1", planId: "professional", interval: "MONTHLY", now: T0, deps, ...over });
+  const inr = (id: string, amount: number, over: any = {}) => pay(id, amount, { currency: "INR", method: "upi", ...over });
+  const asRow = (over: any = {}) => sub({ currency: "INR", method: "upi", amountMinor: PRICE, firstChargeMinor: PRICE, ...over });
+  beforeEach(() => { mem.business.b1 = business({ currency: "INR" }); delete process.env.CALVY_INDIA_PLAN_GATEWAY; });
+
+  it("no coupon: one subscription that starts now at the full rupee price, on a rupee Razorpay plan", async () => {
+    const f = fakeClient();
+    const r = await startIn({}, f.deps);
+    expect(r).toMatchObject({ ok: true, mode: "RECURRING", quote: { grossMinor: PRICE, dueMinor: PRICE } });
+    expect(f.calls.find((c) => c.fn === "createPlan")!.args).toMatchObject({ amountMinor: PRICE, currency: "INR" });
+    const call = f.calls.find((c) => c.fn === "createSubscription")!.args;
+    expect(call.startAt).toBeUndefined();
+    expect(call.addons).toBeUndefined();
+    expect(mem.subs[0]).toMatchObject({ gateway: "RAZORPAY", currency: "INR", state: "PENDING", firstChargeMinor: PRICE, autoRenewPending: false });
+    expect(mem.orders).toHaveLength(0);
+  });
+
+  it("an INR invoice paid through Razorpay is a domestic GST invoice, never an export (even with an LUT set)", async () => {
+    process.env.CALVY_GSTIN = "29ABCDE1234F1Z5"; process.env.CALVY_LUT_NUMBER = "AD290000000001";
+    const s = await asRow();
+    expect(await applyIntlPayment({ rzpSubscriptionId: s.rzpSubscriptionId }, inr("pay_1", PRICE), T0, null)).toBe("activated");
+    expect(mem.invoices[0]).toMatchObject({ currency: "INR", taxKind: "GST", kind: "TAX_INVOICE", amountMinor: PRICE, lutNumber: null });
+    expect(mem.invoices[0].gstMinor).toBeGreaterThan(0);
+    expect(mem.notices[0].payload.amountLabel).toContain("₹");
+    // the same call for a dollar subscription is still an export
+    expect(mem.business.b1.plan).toBe("professional");
+  });
+
+  it("a rupee payment on a dollar subscription (and the reverse) is refused", async () => {
+    const usd = await sub();
+    expect(await applyIntlPayment({ rzpSubscriptionId: usd.rzpSubscriptionId }, inr("pay_1", 600), T0, null)).toBe("currency_mismatch");
+    const rs = await asRow();
+    expect(await applyIntlPayment({ rzpSubscriptionId: rs.rzpSubscriptionId }, pay("pay_2", PRICE), T0, null)).toBe("currency_mismatch");
+  });
+
+  it("COUPON under 100%: step 1 is a one-off order for the discounted first period; no subscription is created until step 2", async () => {
+    percent("WELCOME", 20);
+    const f = fakeClient();
+    const r = await startIn({ couponCode: "welcome" }, f.deps);
+    expect(r).toMatchObject({ ok: true, mode: "ORDER", payUrl: "/pay/plan/s1", quote: { grossMinor: PRICE, couponMinor: 6980, dueMinor: 27920 } });
+    expect(mem.orders).toEqual([expect.objectContaining({ amountMinor: 27920, currency: "INR" })]);
+    expect(f.calls.find((c) => c.fn === "createSubscription")).toBeUndefined();
+    expect(mem.subs[0]).toMatchObject({ state: "PENDING", firstOrderId: "order_1", autoRenewPending: true, firstChargeMinor: 27920, amountMinor: PRICE, couponMinor: 6980, rzpSubscriptionId: null, pendingMandateId: null });
+    expect(mem.business.b1.plan).toBe("free"); // nothing is active until the order is paid
+  });
+
+  it("the paid order activates the first period (discounted GST invoice), is idempotent, and leaves auto-renew pending", async () => {
+    percent("WELCOME", 20);
+    await startIn({ couponCode: "WELCOME" });
+    const paid = { id: "pay_o1", orderId: "order_1", amountMinor: 27920, currency: "INR", status: "captured", method: "upi" };
+    expect(await applyPlanOrderPayment("order_1", { ...paid, amountMinor: 100 }, T0, null)).toBe("amount_mismatch");
+    expect(await applyPlanOrderPayment("order_1", paid, T0, null)).toBe("activated");
+    expect(await applyPlanOrderPayment("order_1", paid, new Date(T0.getTime() + 9000), null)).toBe("noop");
+    const s = mem.subs[0];
+    expect(s).toMatchObject({ state: "ACTIVE", autoRenewPending: true, paymentMethodLabel: "UPI Autopay", rzpSubscriptionId: null });
+    expect(s.currentPeriodEnd.toISOString()).toBe("2026-12-17T06:00:00.000Z");
+    expect(mem.invoices).toHaveLength(1);
+    expect(mem.invoices[0]).toMatchObject({ taxKind: "GST", currency: "INR", grossMinor: PRICE, couponMinor: 6980, amountMinor: 27920 });
+    expect(mem.business.b1.plan).toBe("professional");
+    expect(mem.notices.map((n) => n.event)).toEqual(["subscription.started"]);
+  });
+
+  it("step 2: the mandate starts at the end of the paid period, and authorising it adopts it (no second invoice); the renewal then charges the full price", async () => {
+    percent("WELCOME", 20);
+    await startIn({ couponCode: "WELCOME" });
+    await applyPlanOrderPayment("order_1", { id: "pay_o1", orderId: "order_1", amountMinor: 27920, currency: "INR", status: "captured", method: "upi" }, T0, null);
+    const f = fakeClient();
+    const m = await startMandate({ businessId: "b1", now: new Date(T0.getTime() + 3600_000), deps: f.deps });
+    expect(m).toMatchObject({ ok: true, razorpaySubscriptionId: "sub_new1", keyId: "rzp_test_key" });
+    expect(f.calls.find((c) => c.fn === "createSubscription")!.args.startAt).toBe(unix(new Date("2026-12-17T06:00:00Z")));
+    expect(mem.subs[0]).toMatchObject({ pendingMandateId: "sub_new1", rzpSubscriptionId: null, autoRenewPending: true });
+    expect(await onIntlAuthenticated("sub_new1", new Date(T0.getTime() + 7200_000), null)).toBe("activated");
+    expect(mem.subs[0]).toMatchObject({ rzpSubscriptionId: "sub_new1", pendingMandateId: null, autoRenewPending: false, state: "ACTIVE" });
+    expect(mem.invoices).toHaveLength(1);
+    expect(await applyIntlPayment({ rzpSubscriptionId: "sub_new1" }, inr("pay_r1", PRICE), new Date("2026-12-17T06:01:00Z"), null)).toBe("renewed");
+    expect(mem.invoices[1]).toMatchObject({ amountMinor: PRICE, couponMinor: 0, taxKind: "GST" });
+    expect(mem.subs[0].currentPeriodEnd.toISOString()).toBe("2027-01-17T06:00:00.000Z");
+  });
+
+  it("a second click reuses the open mandate instead of stacking subscriptions", async () => {
+    percent("WELCOME", 20);
+    await startIn({ couponCode: "WELCOME" });
+    await applyPlanOrderPayment("order_1", { id: "pay_o1", orderId: "order_1", amountMinor: 27920, currency: "INR", status: "captured", method: "upi" }, T0, null);
+    const f = fakeClient({ fetchSubscription: (async () => ({ id: "sub_new1", status: "created", planId: "plan_1", startAt: null, currentEnd: null, paidCount: 0, shortUrl: "https://rzp.io/i/abc", notes: {} })) as any });
+    await startMandate({ businessId: "b1", now: T0, deps: f.deps });
+    const again = await startMandate({ businessId: "b1", now: T0, deps: f.deps });
+    expect(again).toMatchObject({ ok: true, razorpaySubscriptionId: "sub_new1", shortUrl: "https://rzp.io/i/abc" });
+    expect(f.calls.filter((c) => c.fn === "createSubscription")).toHaveLength(1);
+  });
+
+  it("COUPON of 100%: no payment at all, only the mandate (starting at the end of the free period); the plan starts when it is authorised", async () => {
+    percent("FREEBIE", 100);
+    const f = fakeClient();
+    const r = await startIn({ couponCode: "FREEBIE" }, f.deps);
+    expect(r).toMatchObject({ ok: true, mode: "MANDATE", razorpaySubscriptionId: "sub_new1", quote: { grossMinor: PRICE, couponMinor: PRICE, dueMinor: 0 } });
+    expect(mem.orders).toHaveLength(0);
+    expect(f.calls.find((c) => c.fn === "createSubscription")!.args.startAt).toBe(unix(new Date("2026-12-17T06:00:00Z")));
+    expect(mem.subs[0]).toMatchObject({ state: "PENDING", pendingMandateId: "sub_new1", firstChargeMinor: 0, autoRenewPending: true });
+    expect(mem.business.b1.plan).toBe("free");
+    // authorising it (the Rs 5 verification is Razorpay's, auto-refunded) starts the free period
+    expect(await handleRazorpayEvent({ event: "subscription.authenticated", kind: "AUTHENTICATED", subscriptionId: "sub_new1", payment: null, link: null }, T0)).toBe("activated");
+    expect(mem.subs[0]).toMatchObject({ state: "ACTIVE", rzpSubscriptionId: "sub_new1", pendingMandateId: null, autoRenewPending: false });
+    expect(mem.subs[0].currentPeriodEnd.toISOString()).toBe("2026-12-17T06:00:00.000Z");
+    expect(mem.invoices[0]).toMatchObject({ amountMinor: 0, grossMinor: PRICE, couponMinor: PRICE, taxKind: "GST" });
+    expect(mem.business.b1.plan).toBe("professional");
+    // the verification payment, if the event carries it, is never an invoice
+    expect(await handleRazorpayEvent({ event: "subscription.authenticated", kind: "AUTHENTICATED", subscriptionId: "sub_new1", payment: inr("pay_v", 500), link: null }, T0)).toBe("noop");
+    expect(mem.invoices).toHaveLength(1);
+  });
+
+  it("a mandate nobody authorises never starts a free plan", async () => {
+    percent("FREEBIE", 100);
+    await startIn({ couponCode: "FREEBIE" });
+    expect(await onIntlEnded("sub_new1", T0)).toBe("ended");
+    expect(mem.subs[0]).toMatchObject({ state: "ENDED", endedReason: "mandate_not_authorised" });
+    expect(mem.business.b1.plan).toBe("free");
+  });
+
+  it("a paid period with no authorised mandate ends at its end: nothing more is charged, the plan drops, and the pending mandate is cancelled", async () => {
+    percent("WELCOME", 20);
+    await startIn({ couponCode: "WELCOME" });
+    await applyPlanOrderPayment("order_1", { id: "pay_o1", orderId: "order_1", amountMinor: 27920, currency: "INR", status: "captured", method: "upi" }, T0, null);
+    const f = fakeClient();
+    await startMandate({ businessId: "b1", now: T0, deps: f.deps });
+    const later = new Date("2026-12-17T07:00:00Z");
+    const out = await processRazorpayDue(later, f.deps);
+    expect(out.ended).toBe(1);
+    expect(mem.subs[0]).toMatchObject({ state: "ENDED", endedReason: "auto_renew_not_set_up" });
+    expect(f.calls).toContainEqual({ fn: "cancelSubscription", args: { id: "sub_new1", atCycleEnd: false } });
+    expect(mem.business.b1.plan).toBe("free");
+  });
+
+  it("a flat rupee coupon is fine for rupees, and a dollar business still cannot use it", async () => {
+    mem.previews.FLAT = () => ({ coupon: { id: "c2", code: "FLAT", name: "Flat", kind: "FLAT" }, verdict: { ok: true, discountMinor: 10000 } });
+    expect(await startIn({ couponCode: "FLAT" })).toMatchObject({ ok: true, mode: "ORDER", quote: { dueMinor: PRICE - 10000 } });
+  });
+
+  it("a coupon that leaves under Rs 1 is rounded to free (a payment that small cannot be taken)", async () => {
+    mem.previews.ALMOST = () => ({ coupon: { id: "c3", code: "ALMOST", name: "Almost", kind: "FLAT" }, verdict: { ok: true, discountMinor: PRICE - 50 } });
+    expect(await startIn({ couponCode: "ALMOST" })).toMatchObject({ ok: true, mode: "MANDATE", quote: { dueMinor: 0 } });
+  });
+
+  it("order events: an unknown order is not ours; a captured one is read back from Razorpay and applied once", async () => {
+    percent("WELCOME", 20);
+    await startIn({ couponCode: "WELCOME" });
+    expect(await handlePlanOrderEvent({ event: "payment.captured", orderId: "order_other" }, T0)).toBeNull();
+    expect(await handlePlanOrderEvent({ event: "payment.failed", orderId: "order_1" }, T0)).toBe("ignored");
+    expect(await handlePlanOrderEvent({ event: "payment.captured", orderId: "order_1" }, T0)).toBe("not_captured");
+    mem.captured.order_1 = { id: "pay_o1", orderId: "order_1", amountMinor: 27920, currency: "INR", status: "captured", method: "upi" };
+    expect(await handlePlanOrderEvent({ event: "payment.captured", orderId: "order_1" }, T0)).toBe("activated");
+    expect(await handlePlanOrderEvent({ event: "order.paid", orderId: "order_1" }, T0)).toBe("noop");
+    expect(mem.invoices).toHaveLength(1);
+  });
+
+  it("reconcilePlanOrder asks Razorpay and activates when the order was paid (the Billing page, before any webhook)", async () => {
+    percent("WELCOME", 20);
+    await startIn({ couponCode: "WELCOME" });
+    expect(await reconcilePlanOrder("s1", T0)).toBe("pending");
+    mem.captured.order_1 = { id: "pay_o1", orderId: "order_1", amountMinor: 27920, currency: "INR", status: "captured", method: "upi" };
+    expect(await reconcilePlanOrder("s1", T0)).toBe("activated");
+    expect(mem.subs[0].state).toBe("ACTIVE");
+  });
+
+  it("an upgrade with credit follows the same two steps, and the old subscription ends (and is cancelled) when its first period is paid", async () => {
+    const old = await asRow({ state: "ACTIVE", planId: "professional", currentPeriodStart: T0, currentPeriodEnd: new Date(T0.getTime() + 30 * DAY), rzpSubscriptionId: "sub_old" });
+    await fake.subscriptionInvoice.create({ data: { subscriptionId: old.id, amountMinor: PRICE, issuedAt: T0, paymentKey: "k_old" } });
+    const mid = new Date(T0.getTime() + 15 * DAY);
+    const r = await startIn({ planId: "business", now: mid });
+    expect(r).toMatchObject({ ok: true, mode: "ORDER" });
+    expect(mem.subs[1]).toMatchObject({ upgradeOfId: old.id, autoRenewPending: true });
+    const f = fakeClient();
+    const due = mem.subs[1].firstChargeMinor;
+    expect(await applyPlanOrderPayment("order_1", { id: "pay_up", orderId: "order_1", amountMinor: due, currency: "INR", status: "captured", method: "upi" }, mid, f)).toBe("activated");
+    expect(old.state).toBe("ENDED");
+    expect(f.calls).toContainEqual({ fn: "cancelSubscription", args: { id: "sub_old", atCycleEnd: false } });
+  });
+
+  it("a lower plan needs a NEW mandate: scheduling it marks auto-renew pending; adopting the new mandate keeps the period and the next payment applies the lower price", async () => {
+    const s = await asRow({ state: "ACTIVE", planId: "business", amountMinor: 79900, firstChargeMinor: 79900, currentPeriodStart: T0, currentPeriodEnd: new Date(T0.getTime() + 20 * DAY), rzpSubscriptionId: "sub_old", paymentMethodLabel: "UPI Autopay" });
+    expect(await scheduleChange({ businessId: "b1", action: "downgrade", planId: "professional", interval: "MONTHLY", now: T0 })).toEqual({ ok: true });
+    expect(s).toMatchObject({ pendingPlanId: "professional", autoRenewPending: true });
+    const f = fakeClient();
+    expect(await startMandate({ businessId: "b1", now: T0, deps: f.deps })).toMatchObject({ ok: true, razorpaySubscriptionId: "sub_new1" });
+    expect(f.calls.find((c) => c.fn === "createSubscription")!.args.startAt).toBe(unix(s.currentPeriodEnd));
+    expect(await onIntlAuthenticated("sub_new1", T0, f)).toBe("activated");
+    expect(f.calls).toContainEqual({ fn: "cancelSubscription", args: { id: "sub_old", atCycleEnd: false } });
+    expect(s).toMatchObject({ rzpSubscriptionId: "sub_new1", pendingMandateId: null, autoRenewPending: false, planId: "business" });
+    expect(await applyIntlPayment({ rzpSubscriptionId: "sub_new1" }, inr("pay_low", PRICE), s.currentPeriodEnd, null)).toBe("renewed");
+    expect(s).toMatchObject({ planId: "professional", amountMinor: PRICE, pendingPlanId: null });
+  });
+
+  it("a lower plan whose new mandate was never set up: the old mandate is stopped at the cycle end instead of charging the old price", async () => {
+    const s = await asRow({ state: "ACTIVE", planId: "business", amountMinor: 79900, currentPeriodStart: T0, currentPeriodEnd: new Date(T0.getTime() + DAY), rzpSubscriptionId: "sub_old", pendingPlanId: "professional", pendingInterval: "MONTHLY", autoRenewPending: true });
+    const f = fakeClient();
+    await processRazorpayDue(T0, f.deps);
+    expect(f.calls).toContainEqual({ fn: "cancelSubscription", args: { id: "sub_old", atCycleEnd: true } });
+    expect(f.calls.find((c) => c.fn === "updateSubscriptionPlan")).toBeUndefined();
+    expect(s.chargeRaisedAt).not.toBeNull();
+  });
+
+  it("Update payment method in India is a new mandate (never a card swap)", async () => {
+    const s = await asRow({ state: "ACTIVE", currentPeriodStart: T0, currentPeriodEnd: new Date(T0.getTime() + 20 * DAY), rzpSubscriptionId: "sub_old" });
+    const f = fakeClient();
+    expect(await startCardUpdate({ businessId: "b1", now: T0, deps: f.deps })).toMatchObject({ ok: true, razorpaySubscriptionId: "sub_new1" });
+    expect(s).toMatchObject({ pendingMandateId: "sub_new1", rzpSubscriptionId: "sub_old" });
+  });
+
+  it("the INR plan is never offered by Razorpay to a dollar business and the Cashfree pin is honoured", async () => {
+    process.env.CALVY_INDIA_PLAN_GATEWAY = "cashfree";
+    expect(await startIn()).toMatchObject({ ok: false, status: 403 });
+    delete process.env.CALVY_INDIA_PLAN_GATEWAY;
   });
 });

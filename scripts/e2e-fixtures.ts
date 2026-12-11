@@ -37,6 +37,7 @@ async function main() {
   }
   await payFixture(business.id);
   await planFixture(business.id);
+  await indiaRazorpayFixture(business.id);
   await unverifiedFixture(business.id);
   await rulesFixtures(business.id);
   console.log("e2e fixtures ready");
@@ -127,4 +128,27 @@ async function rulesFixtures(salonId: string) {
     await prisma.appointment.create({ data: { businessId: clinic.biz.id, clientId: client.id, staffId: clinic.staff.id, serviceId: clinic.services[0].id, date, endAt: new Date(date.getTime() + 30 * 60_000), duration: 30, price: 20, status: "completed", patientName: "Returning Rita", paymentStatus: "unpaid", paymentMode: "postpaid" } });
   }
   await make("e2e-rules-salon", "E2E Rules Salon", "SALON_SPA", [{ name: "Haircut" }, { name: "Blow Dry" }, { name: "Keratin Treatment", exclusive: true }]);
+}
+
+/**
+ * India plan billing on Razorpay (tests/e2e/plan-india-razorpay.spec.ts): its own INR Free business (the test upgrades it) and two Calvy
+ * subscription coupons, E2E100 (100% off) and E2E20 (20% off), valid for every plan and any number of businesses.
+ */
+async function indiaRazorpayFixture(salonId: string) {
+  const SLUG = "e2e-india-rzp-studio";
+  if (await prisma.business.findUnique({ where: { slug: SLUG } })) return;
+  const salon = await prisma.business.findUniqueOrThrow({ where: { id: salonId } });
+  const owner = await prisma.user.create({ data: { name: "E2E India Razorpay Owner", email: "e2e-india-rzp-owner@calvy.test", password: await bcrypt.hash(PASSWORD, 12), emailVerified: new Date() } });
+  const { id: _id, createdAt: _c, updatedAt: _u, ownerId: _o, slug: _s, name: _n, ...rest } = salon;
+  void _id; void _c; void _u; void _o; void _s; void _n;
+  await prisma.business.create({
+    data: { ...rest, name: "E2E India Razorpay Studio", slug: SLUG, ownerId: owner.id, currency: "INR", plan: "free", planStatus: "free", bookingMode: "SLOT", phone: "9876543213", email: "e2e-india-rzp-studio@calvy.test" } as never,
+  });
+  for (const [code, value] of [["E2E100", 100], ["E2E20", 20]] as const) {
+    await prisma.coupon.upsert({
+      where: { ownerKey_code: { ownerKey: "CALVY", code } },
+      create: { ownerKey: "CALVY", code, name: `E2E ${value}%`, target: "SUBSCRIPTION", kind: "PERCENT", value, planIds: [], businessIds: [], serviceIds: [] },
+      update: {},
+    });
+  }
 }

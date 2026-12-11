@@ -27,9 +27,14 @@ export function intlPlanAmountMinor(planId: PaidPlanId, interval: Interval): num
   return Math.round((interval === "YEARLY" ? p.yearlyTotal : p.monthly) * 100);
 }
 
-/** The price list of the billing gateway's region: rupees via Cashfree, dollars via Razorpay. */
+/** The price list of the business's own currency: rupees for India (INR), dollars for everyone else. Never decided by which gateway collects it. */
+export type BillingCurrency = "INR" | "USD";
+export const planPriceInCurrency = (currency: BillingCurrency, planId: PaidPlanId, interval: Interval): number =>
+  currency === "INR" ? planAmountMinor(planId, interval) : intlPlanAmountMinor(planId, interval);
+
+/** Legacy gateway-keyed lookup, kept for the Cashfree code path: Cashfree is always rupees, Razorpay's international plans are dollars. */
 export const planPriceFor = (gateway: "CASHFREE" | "RAZORPAY", planId: PaidPlanId, interval: Interval): number =>
-  gateway === "RAZORPAY" ? intlPlanAmountMinor(planId, interval) : planAmountMinor(planId, interval);
+  planPriceInCurrency(gateway === "RAZORPAY" ? "USD" : "INR", planId, interval);
 
 export function planName(planId: string): string {
   return REGION_PRICING.IN.plans.find((x) => x.id === planId)?.name ?? planId;
@@ -151,8 +156,11 @@ export function invoiceLines(i: { grossMinor: number; creditMinor: number; coupo
   return { kind: "TAX_INVOICE", taxKind, grossMinor: i.grossMinor, creditMinor: i.creditMinor, couponMinor, amountMinor, taxableMinor: baseMinor, gstMinor, gstRate: i.gstRatePercent };
 }
 
-/** The tax treatment of an invoice: India is GST; international is zero-rated under an LUT when one is set, otherwise IGST (never decided by currency). */
-export const taxKindFor = (gateway: string, lutNumber: string | null): TaxKind => (gateway === "RAZORPAY" ? (lutNumber ? "LUT" : "IGST") : "GST");
+/**
+ * The tax treatment of an invoice follows the BUSINESS's billing currency/region, never the gateway that collected it: rupees (India) is a domestic
+ * supply, so GST; anything else is an export, zero-rated under an LUT when one is set, otherwise IGST. An INR invoice paid through Razorpay is GST.
+ */
+export const taxKindFor = (currency: string | null | undefined, lutNumber: string | null): TaxKind => ((currency ?? "INR").toUpperCase() === "INR" ? "GST" : lutNumber ? "LUT" : "IGST");
 
 /* ── Failed payments ── */
 export const GRACE_DAYS = 7;

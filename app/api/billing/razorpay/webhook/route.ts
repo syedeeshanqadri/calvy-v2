@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { parseRazorpayEvent, razorpayConfig, verifyWebhookSignature } from "@/lib/subscriptions/razorpay";
-import { handleRazorpayEvent } from "@/lib/subscriptions/razorpayService";
+import { handlePlanOrderEvent, handleRazorpayEvent } from "@/lib/subscriptions/razorpayService";
 import { handleCalvyFeeEvent, parseFeeEvent } from "@/lib/payments/calvyFeeEvents";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,16 @@ async function POST_handler(req: NextRequest) {
   if (fee) {
     const result = await handleCalvyFeeEvent(fee, eventId);
     if (result !== null) return NextResponse.json({ received: true, result });
+  }
+  // The first period of an India plan is an order too: it is matched on the subscription row that holds the order id.
+  if (fee) {
+    try {
+      const planResult = await handlePlanOrderEvent(fee);
+      if (planResult !== null) return NextResponse.json({ received: true, result: planResult });
+    } catch (err) {
+      logger.error("[Razorpay] plan order webhook failed", { err, event: fee.event });
+      return NextResponse.json({ error: "Could not apply the event" }, { status: 500 });
+    }
   }
   const event = parseRazorpayEvent(rawBody);
   if (!event) return NextResponse.json({ received: true, result: "unreadable" });
