@@ -38,6 +38,7 @@ async function main() {
   await payFixture(business.id);
   await planFixture(business.id);
   await unverifiedFixture(business.id);
+  await rulesFixtures(business.id);
   console.log("e2e fixtures ready");
 }
 
@@ -90,4 +91,40 @@ async function unverifiedFixture(salonId: string) {
   await prisma.business.create({
     data: { ...rest, name: "E2E Unverified Studio", slug: SLUG, ownerId: owner.id, currency: "INR", plan: "free", planStatus: "free", bookingMode: "SLOT", phone: "9876543212", email: "e2e-unverified-studio@calvy.test" } as never,
   });
+}
+
+/**
+ * Booking rules (tests/e2e/booking-rules.spec.ts): a clinic (one service per booking by default) with a returning-only "Follow-up Visit" that
+ * e2e-returning@calvy.test has unlocked with a completed visit, and a salon (several services) with one service that is booked on its own.
+ * Both are USD on the free plan, so a booking pays at the venue and needs no gateway.
+ */
+async function rulesFixtures(salonId: string) {
+  const salon = await prisma.business.findUniqueOrThrow({ where: { id: salonId } });
+  const staffSrc = await prisma.staff.findFirstOrThrow({ where: { businessId: salonId, isActive: true } });
+  const { id: _id, createdAt: _c, updatedAt: _u, ownerId: _o, slug: _s, name: _n, ...rest } = salon;
+  void _id; void _c; void _u; void _o; void _s; void _n;
+
+  async function make(slug: string, name: string, packId: "CLINIC" | "SALON_SPA", services: { name: string; returningOnly?: boolean; exclusive?: boolean }[]) {
+    if (await prisma.business.findUnique({ where: { slug } })) return null;
+    const owner = await prisma.user.create({ data: { name: `${name} Owner`, email: `${slug}-owner@calvy.test`, password: await bcrypt.hash(PASSWORD, 12), emailVerified: new Date() } });
+    const biz = await prisma.business.create({
+      data: { ...rest, name, slug, ownerId: owner.id, packId, businessType: packId === "CLINIC" ? "clinic" : "salon", currency: "USD", plan: "free", planStatus: "free", bookingMode: "SLOT", allowMultiService: null, email: `${slug}@calvy.test` } as never,
+    });
+    const staff = await prisma.staff.create({ data: { businessId: biz.id, name: packId === "CLINIC" ? "Dr Rules" : "Rules Stylist", role: packId === "CLINIC" ? "Doctor" : "Stylist", email: `${slug}-staff@calvy.test`, color: "#3b82f6", isActive: true, workingHours: staffSrc.workingHours as never } });
+    const made = [];
+    for (const s of services) {
+      const svc = await prisma.service.create({ data: { businessId: biz.id, description: "", duration: 30, price: 20, category: "General", color: "#e84545", isActive: true, ...s } });
+      await prisma.staffService.create({ data: { staffId: staff.id, serviceId: svc.id } });
+      made.push(svc);
+    }
+    return { biz, staff, services: made };
+  }
+
+  const clinic = await make("e2e-rules-clinic", "E2E Rules Clinic", "CLINIC", [{ name: "General Visit" }, { name: "Vaccination" }, { name: "Follow-up Visit", returningOnly: true }]);
+  if (clinic) {
+    const client = await prisma.client.create({ data: { businessId: clinic.biz.id, name: "Returning Rita", email: "e2e-returning@calvy.test" } });
+    const date = new Date(Date.now() - 7 * 86_400_000);
+    await prisma.appointment.create({ data: { businessId: clinic.biz.id, clientId: client.id, staffId: clinic.staff.id, serviceId: clinic.services[0].id, date, endAt: new Date(date.getTime() + 30 * 60_000), duration: 30, price: 20, status: "completed", patientName: "Returning Rita", paymentStatus: "unpaid", paymentMode: "postpaid" } });
+  }
+  await make("e2e-rules-salon", "E2E Rules Salon", "SALON_SPA", [{ name: "Haircut" }, { name: "Blow Dry" }, { name: "Keratin Treatment", exclusive: true }]);
 }

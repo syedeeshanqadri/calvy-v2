@@ -62,6 +62,13 @@ const serviceCore = {
   buffer: z.coerce.number().int().min(0).max(240),
 };
 
+const bookingRuleFields = {
+  returningOnly: z.boolean().optional(),
+  exclusive: z.boolean().optional(),
+  /** Past services that count for returningOnly; empty = any. The route keeps only this business's own. */
+  qualifyingServiceIds: z.array(z.string().max(64)).max(100).optional(),
+};
+
 export const serviceCreateSchema = z.object({
   name: serviceCore.name,
   description: z.preprocess(blankToUndef, serviceCore.description.optional()),
@@ -75,6 +82,7 @@ export const serviceCreateSchema = z.object({
   mode: z.preprocess(blankToUndef, z.enum(SERVICE_MODES).optional()),
   meetingUrl: z.preprocess(blankToUndef, meetingUrlOrEmpty.optional()),
   imageUrl: z.preprocess(blankToUndef, optionalImage.optional()),
+  ...bookingRuleFields,
 });
 
 /** Allow-list only: businessId, isActive and any other column cannot be mass-assigned. */
@@ -93,6 +101,7 @@ export const servicePatchSchema = z.object({
   /** Empty string clears the override (the staff member's link applies). */
   meetingUrl: meetingUrlOrEmpty.optional(),
   imageUrl: optionalImage.optional(),
+  ...bookingRuleFields,
 });
 
 const expenseDate = z

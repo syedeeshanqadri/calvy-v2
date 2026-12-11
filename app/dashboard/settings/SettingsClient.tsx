@@ -1,4 +1,6 @@
 "use client";
+import { allowsMultiService, defaultLabel } from "@/lib/bookingRules";
+import { getPack } from "@/lib/packs";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -65,6 +67,7 @@ interface BusinessData {
   slotInterval?: number;
   maxPeoplePerBooker?: number;
   followUpDays?: number;
+  allowMultiService?: boolean | null;
   paymentMode?: string;
   bookingMode?: "SLOT" | "TOKEN"; termsOverride?: unknown;
 }
@@ -102,6 +105,7 @@ export function SettingsClient({ business, customSlotInterval = false, stripePay
 
   const [slotInterval, setSlotInterval] = useState(business.slotInterval ?? 30);
   const [followUpDays, setFollowUpDays] = useState(String(business.followUpDays ?? 0));
+  const [allowMulti, setAllowMulti] = useState<boolean | null>(business.allowMultiService ?? null);
   const [maxPeople, setMaxPeople] = useState(String(business.maxPeoplePerBooker ?? DEFAULT_MAX_PEOPLE_PER_BOOKER));
 
   const toggleDay = (key: string) => {
@@ -120,7 +124,7 @@ export function SettingsClient({ business, customSlotInterval = false, stripePay
         const res = await fetch("/api/settings", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...profile, availabilityJson: JSON.stringify(availability), slotInterval, maxPeoplePerBooker: Number(maxPeople), followUpDays: Math.max(0, Math.min(365, Math.trunc(Number(followUpDays) || 0))) }),
+          body: JSON.stringify({ ...profile, availabilityJson: JSON.stringify(availability), slotInterval, allowMultiService: allowMulti, maxPeoplePerBooker: Number(maxPeople), followUpDays: Math.max(0, Math.min(365, Math.trunc(Number(followUpDays) || 0))) }),
         });
         if (!res.ok) throw new Error("Failed to save settings");
       }
@@ -274,6 +278,22 @@ export function SettingsClient({ business, customSlotInterval = false, stripePay
                   staff={staff}
                   appointmentWord={term(business, "appointment")}
                 />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>Services per booking</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm" data-testid="multi-service-status">
+                  {allowMulti === null
+                    ? `Using the ${getPack(business.packId).label} default: ${defaultLabel(business.packId)}.`
+                    : `Your own setting: ${allowMulti ? "several services per booking" : "one service per booking"}. The ${getPack(business.packId).label} default is ${defaultLabel(business.packId)}.`}
+                </p>
+                <label className="flex items-start gap-3 text-sm font-medium">
+                  <input type="checkbox" className="mt-1 h-4 w-4" checked={allowsMultiService({ packId: business.packId, allowMultiService: allowMulti })} onChange={e => setAllowMulti(e.target.checked)} />
+                  Allow booking multiple services in one appointment
+                </label>
+                {allowMulti !== null && <button type="button" onClick={() => setAllowMulti(null)} className="text-xs underline text-[#6b6b80]">Use the default</button>}
+                <p className="text-xs text-[#6b6b80]">When off, customers pick one service, and offers that need several services are hidden. Press Save settings to apply.</p>
               </CardContent>
             </Card>
             <Card>

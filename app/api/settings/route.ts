@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { syncBusinessHours } from "@/lib/schedule";
+import { revalidateSite } from "@/lib/revalidateSite";
 import { settingsPatchSchema } from "@/lib/validation/settings";
 import { checkLimit, denialResponse } from "@/lib/limits";
 
@@ -76,6 +77,9 @@ async function PATCH_handler(request: NextRequest) {
     }
     return updated;
   });
+
+  // The website's chat widget follows the services-per-booking rule.
+  if (data.allowMultiService !== undefined) await revalidateSite(businessId);
 
   return NextResponse.json({ business });
 }

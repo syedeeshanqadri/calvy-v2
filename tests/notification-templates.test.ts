@@ -33,6 +33,7 @@ const FIXTURES: Record<TemplateId, object> = {
   password_reset: { name: "Asha Rao", secret: SECRET },
   owner_account_setup: { name: "Asha Rao", secret: SECRET },
   owner_verify_code: { name: "Asha Rao", secret: "123456" },
+  customer_booking_code: { name: "Asha Rao", secret: "123456", businessName: "City Clinic" },
   team_invite: { name: "Asha Rao", secret: SECRET, businessName: "Sunrise", roleName: "Receptionist" },
   customer_verification: { name: "Riya Kapoor", secret: SECRET },
   customer_password_reset: { name: "Riya Kapoor", secret: SECRET },
@@ -51,7 +52,7 @@ const FIXTURES: Record<TemplateId, object> = {
 };
 const ids = Object.keys(TEMPLATES) as TemplateId[];
 const tenant = { name: "Sunrise", color: "#0f766e", fg: "#ffffff" };
-const NO_TENANT = new Set<TemplateId>(["team_invite", "owner_account_setup", "owner_verify_code", "verification", "password_reset", "customer_verification", "customer_password_reset", "customer_account_setup", "member_link", "owner_magic_link", "email_verified", "onboarding_reminder", "verify_reminder", "account_deleted", "billing_links_mode", "deletion_requested", "level_up", "lead", "form_notification", "subscription_notice"]);
+const NO_TENANT = new Set<TemplateId>(["team_invite", "owner_account_setup", "owner_verify_code", "customer_booking_code", "verification", "password_reset", "customer_verification", "customer_password_reset", "customer_account_setup", "member_link", "owner_magic_link", "email_verified", "onboarding_reminder", "verify_reminder", "account_deleted", "billing_links_mode", "deletion_requested", "level_up", "lead", "form_notification", "subscription_notice"]);
 
 describe("every template", () => {
   it("has a fixture", () => expect(Object.keys(FIXTURES).sort()).toEqual([...ids].sort()));

@@ -54,6 +54,18 @@ export async function verifiedCustomerId(db: Db, tickets: (string | null | undef
   return null;
 }
 
+/** The verified email behind this browser's own tickets, when there is one (used to show what is already unlocked). */
+export async function verifiedEmailFor(db: Db, tickets: (string | null | undefined)[]): Promise<string | null> {
+  const secret = process.env.NEXTAUTH_SECRET ?? "";
+  for (const t of tickets) {
+    const id = t ? verifyTicket(PURPOSE, t, secret) ?? verifyTicket(DEVICE_PURPOSE, t, secret) : null;
+    if (!id) continue;
+    const c = await db.customer.findUnique({ where: { id }, select: { email: true, emailVerified: true } });
+    if (c?.emailVerified) return tryNormalizeEmail(c.email) || null;
+  }
+  return null;
+}
+
 export async function isVerifiedBooker(db: Db, tickets: (string | null | undefined)[], bookingEmail: string): Promise<boolean> {
   return (await verifiedCustomerId(db, tickets, bookingEmail)) !== null;
 }

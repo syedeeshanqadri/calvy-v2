@@ -83,6 +83,8 @@ export const settingsPatchSchema = z.object({
     .min(1, "maxAdvanceDays must be between 1 and 730")
     .max(730, "maxAdvanceDays must be between 1 and 730")
     .optional(),
+  /** null = follow the business type's default. */
+  allowMultiService: z.boolean().nullable().optional(),
   maxPeoplePerBooker: z.coerce
     .number({ error: "maxPeoplePerBooker must be a number" })
     .int()

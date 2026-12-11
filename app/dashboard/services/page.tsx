@@ -29,6 +29,9 @@ export default async function ServicesPage() {
     mode: s.mode,
     meetingUrl: s.meetingUrl ?? "",
     imageUrl: s.imageUrl ?? "",
+    returningOnly: s.returningOnly,
+    exclusive: s.exclusive,
+    qualifyingServiceIds: s.qualifyingServiceIds,
   }));
 
   return <ServicesClient services={rows} groupBooking={features.groupBooking} />;

@@ -241,6 +241,11 @@ export function ownerVerifyCodeEmail(i: { userId: string; to: string; name: stri
   return { event: "auth.verify", audience: "BUSINESS", subjectId: i.userId, version: i.codeId, recipient: i.to, template: "owner_verify_code", payload: { name: i.name }, secret: i.code };
 }
 
+/** auth.verify: the 6-digit code a customer types on a booking page to unlock a returning-only service. */
+export function customerBookingCodeEmail(i: { customerId: string; to: string; name: string; businessName: string; code: string; codeId: string }): NotificationInput {
+  return { event: "auth.verify", audience: "CUSTOMER", subjectId: i.customerId, version: i.codeId, recipient: i.to, template: "customer_booking_code", payload: { name: i.name, businessName: i.businessName }, secret: i.code };
+}
+
 /** auth.verify-style invite for a team member; the accept link lives only in the encrypted secret. Each new token is a new email. */
 export function teamInviteEmail(i: { memberId: string; to: string; name: string; businessName: string; roleName: string; token: string; baseUrl?: string }): NotificationInput {
   const base = (i.baseUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? "https://calvy.io").replace(/\/+$/, "");

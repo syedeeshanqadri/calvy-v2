@@ -4,7 +4,7 @@ import {
   BookingCancellationEmail, QueueNextEmail, BookingConfirmationEmail, BookingReminderEmail, BookingRescheduleEmail, BusinessAlertEmail, BusinessLiveEmail,
   BillingLinksModeEmail, CustomerAccountSetupEmail, DeletionRequestedEmail, LevelUpEmail, MemberLinkEmail, CustomerResetEmail, CustomerVerifyEmail, DailySummaryEmail, EmailVerificationEmail, InvoiceEmail, LeadAcknowledgmentEmail, MeetingLinkEmail,
   SubscriptionNoticeEmail, subscriptionNoticeLines, subscriptionNoticeSubject,
-  PasswordResetEmail, OwnerAccountSetupEmail, OwnerVerifyCodeEmail, TeamInviteEmail, QueueClosedEmail, QueueMovedBackEmail, ReviewRequestEmail, StatusChangeEmail, WelcomeEmail, businessAlertHeadline,
+  PasswordResetEmail, OwnerAccountSetupEmail, OwnerVerifyCodeEmail, CustomerBookingCodeEmail, TeamInviteEmail, QueueClosedEmail, QueueMovedBackEmail, ReviewRequestEmail, StatusChangeEmail, WelcomeEmail, businessAlertHeadline,
   type SubscriptionNoticeProps, type BookingProps, type BusinessAlertProps, type DailySummaryProps, type InvoiceProps,
   rewardLine,
   OwnerMagicLinkEmail, EmailVerifiedEmail, OnboardingReminderEmail, onboardingReminderSubject, onboardingReminderLead,
@@ -231,6 +231,11 @@ export const TEMPLATES = {
     subject: () => "Your Calvy verification code",
     Email: (p) => <OwnerVerifyCodeEmail name={p.name} code={p.secret} />,
     text: (p) => lines(`Hi ${first(p.name)}, your Calvy verification code is:`, p.secret, "It expires in 15 minutes. If you did not sign up, ignore this message."),
+  }),
+  customer_booking_code: define<AuthPayload & { businessName: string }>({
+    subject: (p) => `Your code to book at ${p.businessName}`,
+    Email: (p) => <CustomerBookingCodeEmail name={p.name} businessName={p.businessName} code={p.secret} />,
+    text: (p) => lines(`Hi ${first(p.name)}, your code to continue booking at ${p.businessName} is:`, p.secret, "It expires in 15 minutes. If you did not ask for it, ignore this message."),
   }),
   password_reset: define<AuthPayload>({
     subject: () => "Reset your Calvy password",

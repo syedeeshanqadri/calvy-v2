@@ -1,4 +1,5 @@
 "use client";
+import { toggleSelection } from "@/lib/bookingRules";
 import { useState, useEffect, useRef } from "react";
 import { MessageCircle, X, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatCurrencyAmount } from "@/lib/currency";
@@ -8,9 +9,11 @@ import { HOLD_MESSAGE } from "@/lib/holds";
 
 interface Service {
   id: string; name: string; duration: number; price: number; color: string; capacity: number;
+  exclusive?: boolean;
 }
 interface ChatBusiness {
   slug: string; name: string; primaryColor: string; currency: string; services: Service[];
+  multiService?: boolean; hasReturningOnly?: boolean;
   /** India needs a phone number as well as an email. */
   phoneRequired?: boolean;
   /** The business has WhatsApp connected: show the opt-in checkbox. */
@@ -71,7 +74,7 @@ export function ChatWidget({ business }: { business: ChatBusiness }) {
       setStarted(true);
       setMessages([
         msg("bot", `👋 Hi! Welcome to **${business.name}**.`),
-        msg("bot", "I'm your booking assistant. Which service(s) would you like to book?"),
+        msg("bot", business.multiService === false ? "I'm your booking assistant. Which service would you like to book?" : "I'm your booking assistant. Which service(s) would you like to book?"),
       ]);
       setStep("services");
     }
@@ -82,7 +85,7 @@ export function ChatWidget({ business }: { business: ChatBusiness }) {
   const totalPrice = selectedSvcs.reduce((a, s) => a + s.price, 0);
 
   function toggleService(id: string) {
-    setSelectedServices(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    setSelectedServices(prev => toggleSelection(prev, id, business.services, business.multiService !== false));
   }
 
   function confirmServices() {
@@ -264,6 +267,9 @@ export function ChatWidget({ business }: { business: ChatBusiness }) {
                     );
                   })}
                 </div>
+                {business.hasReturningOnly && (
+                  <p style={{ fontSize: 12, color: "#6b6b80", margin: "6px 0" }}>Booking a follow-up? <a href={`/${business.slug}/book`} style={{ textDecoration: "underline" }}>Use the booking page</a>.</p>
+                )}
                 {selectedServices.length > 0 && (
                   <button onClick={confirmServices}
                     className="w-full py-2.5 rounded-xl text-sm font-semibold text-white hover:opacity-90 transition-opacity"

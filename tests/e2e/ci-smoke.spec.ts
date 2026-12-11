@@ -16,7 +16,9 @@ function newBooker() {
 const continueBtn = (page: Page) => page.getByRole("button", { name: /^continue/i });
 
 async function pickService(page: Page, name: string) {
-  await page.getByRole("checkbox", { name: new RegExp(`^${name}\\b`) }).first().click();
+  const option = new RegExp(`^${name}\\b`);
+  // Single-select businesses show radios, multi-service ones checkboxes.
+  await page.getByRole("checkbox", { name: option }).or(page.getByRole("radio", { name: option })).first().click();
   await continueBtn(page).click();
   const noPref = page.getByText("No preference");
   if (await noPref.count()) {
@@ -106,7 +108,7 @@ test("slot booking (salon)", async ({ page }) => {
 
 test("queue booking (clinic gets a token)", async ({ page }) => {
   await page.goto(`/${CLINIC}/book-now`);
-  await page.getByRole("checkbox", { name: /General Consultation/ }).check();
+  await page.getByRole("radio", { name: /General Consultation/ }).check();
   await continueBtn(page).click();
   await expect(page.getByText("Pick a date & session")).toBeVisible();
   const sessions = page.getByRole("radiogroup", { name: "Sessions" }).getByRole("radio");

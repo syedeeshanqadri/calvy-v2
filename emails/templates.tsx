@@ -527,6 +527,17 @@ export function OwnerVerifyCodeEmail({ name, code }: { name: string; code: strin
   );
 }
 
+export function CustomerBookingCodeEmail({ name, businessName, code }: { name: string; businessName: string; code: string }) {
+  return (
+    <EmailLayout preview={`Your code to book at ${businessName} is ${code}`}>
+      <H>Your booking code</H>
+      <P>Hi {name.split(" ")[0]}, type this code on the booking page of {businessName} to continue:</P>
+      <p style={{ fontSize: 32, fontWeight: 700, letterSpacing: 8, margin: "16px 0" }}>{code}</p>
+      <P>The code expires in 15 minutes. If you did not ask for it, ignore this email.</P>
+    </EmailLayout>
+  );
+}
+
 export function PasswordResetEmail({ name, resetUrl }: { name: string; resetUrl: string }) {
   return (
     <EmailLayout preview="Reset your Calvy password">
