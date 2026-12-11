@@ -24,7 +24,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
       <div>
         <h1 className="font-syne font-bold text-2xl">Payments</h1>
         <p className="text-[#6b6b80] text-sm mt-1">Every payment Calvy itself received: the booking fee and plan payments. Money businesses take on their own gateway is not listed here. Times are India time (IST).</p>
-        <p className="text-sm mt-2" data-testid="checkout-fallbacks">Checkout window blocked (hosted page used), last 30 days: <strong>{fallbacks.total}</strong>{fallbacks.total > 0 ? `, of which paid: ${fallbacks.paid}` : ""}</p>
+        <p className="text-sm mt-2" data-testid="checkout-fallbacks">Razorpay hosted page used instead of the window, last 30 days: <strong>{fallbacks.total}</strong>{fallbacks.total > 0 ? `, of which paid: ${fallbacks.paid}` : ""}</p>
       </div>
 
       <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Filters">

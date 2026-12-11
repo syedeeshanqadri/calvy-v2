@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { launchCashfreeSdk } from "@/lib/payments/launchCheckout";
 
-/** Opens Cashfree's checkout for this order as soon as the page loads; Cashfree returns the customer to /booking/return. (Razorpay: RazorpayLauncher.) */
+/** Opens Cashfree's checkout for this order as soon as the page loads; Cashfree returns the customer to /booking/return. (Razorpay: the plain-HTML page at ./razorpay.) */
 export function PayLauncher({ orderId, sessionId, env }: { orderId: string; sessionId: string; env: "sandbox" | "production" }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);

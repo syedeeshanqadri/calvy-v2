@@ -49,17 +49,3 @@ export function razorpayHostedFields(c: RazorpayFeeCheckout, cancelUrl: string):
   const o = razorpayFeeOptions(c);
   return { key_id: c.keyId, order_id: c.razorpayOrderId, name: o.name, description: o.description, callback_url: c.callbackUrl, cancel_url: cancelUrl };
 }
-
-/**
- * Has the checkout window really appeared? The script loading proves nothing (a blocker can stop the frame it opens), so this waits for the
- * frame's own message: Razorpay's frame posts {source: "frame", event: "render"} once it has drawn itself.
- */
-export function isCheckoutRendered(message: { origin: string; data: unknown }): boolean {
-  let host: string;
-  try { host = new URL(message.origin).hostname; } catch { return false; }
-  if (host !== "razorpay.com" && !host.endsWith(".razorpay.com")) return false;
-  let data = message.data;
-  if (typeof data === "string") { try { data = JSON.parse(data); } catch { return false; } }
-  const d = data as { source?: unknown; event?: unknown } | null;
-  return d?.source === "frame" && (d.event === "render" || d.event === "merchantevent" || d.event === "submit");
-}
