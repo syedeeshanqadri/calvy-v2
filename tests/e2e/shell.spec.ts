@@ -174,7 +174,11 @@ test("dashboard: the sound chip clears the bottom tabs, is dismissible per devic
   const chip = page.getByTestId("sound-chip");
   await expect(chip).toBeVisible();
   const chipBox = (await chip.boundingBox())!;
-  const nav = (await page.locator('nav[aria-label], nav').filter({ hasText: "Today" }).last().boundingBox())!;
+  // Only a VISIBLE nav: while the page streams in, Next keeps the loading skeleton's own copy of the shell (a second, display:none bottom nav) in
+  // the DOM next to the real one, so a bare `.last()` sometimes picked the hidden copy and boundingBox() was null (flaky under load).
+  const navLoc = page.locator("nav:visible").filter({ hasText: "Today" }).last();
+  await expect(navLoc).toBeVisible();
+  const nav = (await navLoc.boundingBox())!;
   expect(chipBox.y + chipBox.height, "the chip overlaps the bottom tabs").toBeLessThanOrEqual(nav.y + 1);
   expect(chipBox.height, "the chip text wraps onto a second line").toBeLessThanOrEqual(52);
   if (SHOTS) await page.screenshot({ path: "docs/audit/step-36c/dashboard-sound-chip-375.png" });
