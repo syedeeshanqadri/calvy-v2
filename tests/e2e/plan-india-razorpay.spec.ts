@@ -37,7 +37,7 @@ test.beforeAll(async () => {
       let m = path.match(/^\/subscriptions\/([^/]+)$/);
       if (req.method === "GET" && m) {
         const s = subs.get(m[1]);
-        return s ? json(200, { id: s.id, status: s.status, plan_id: "plan_x", start_at: s.startAt, paid_count: 0, short_url: null, notes: {} }) : json(404, { error: { description: "not found" } });
+        return s ? json(200, { id: s.id, status: s.status, plan_id: "plan_x", start_at: s.startAt, paid_count: 0, short_url: `http://127.0.0.1:${PORT}/hosted/${s.id}`, notes: {} }) : json(404, { error: { description: "not found" } });
       }
       m = path.match(/^\/subscriptions\/([^/]+)\/cancel$/);
       if (req.method === "POST" && m) { const s = subs.get(m[1]); if (s) s.status = "cancelled"; return json(200, {}); }
@@ -62,7 +62,7 @@ test.beforeAll(async () => {
         const s = subs.get(m[1]);
         if (s) s.status = "authenticated";
         res.writeHead(200, { "content-type": "text/html" });
-        return res.end(`<!doctype html><h1 data-testid="rzp-hosted">Razorpay: mandate authorised</h1><a href="${APEX}/dashboard/billing">Back to Calvy</a>`);
+        return res.end(`<!doctype html><h1 data-testid="rzp-hosted">Razorpay: mandate authorised</h1>`);
       }
       // Razorpay's hosted checkout for an order: pay it, then POST back to Calvy cross-site with a signed result.
       if (req.method === "POST" && path === "/checkout/embedded") {
@@ -97,6 +97,15 @@ async function chooseProWithCoupon(page: Page, code: string) {
   await expect(page.getByTestId("two-step-note")).toBeVisible({ timeout: 30_000 });
 }
 
+/** Razorpay's own page cannot send anyone back: it opens in another tab while OUR waiting page stays here and moves on by itself once Razorpay confirms. */
+async function approveOnRazorpay(page: Page, context: import("@playwright/test").BrowserContext) {
+  await expect(page.getByTestId("approve-wait")).toBeVisible({ timeout: 30_000 });
+  const [popup] = await Promise.all([context.waitForEvent("page"), page.getByTestId("approve-open").click()]);
+  await expect(popup.getByTestId("rzp-hosted")).toBeVisible({ timeout: 30_000 });
+  await popup.close();
+  await expect(page).toHaveURL(/\/dashboard\/billing\?mandate=done/, { timeout: 60_000 });
+}
+
 test.describe.configure({ mode: "serial" });
 
 test("100% coupon: no payment, only the mandate; with the checkout script blocked the owner is sent to Razorpay's own page and back, still signed in, plan active", async ({ page, context }) => {
@@ -106,9 +115,8 @@ test("100% coupon: no payment, only the mandate; with the checkout script blocke
   await expect(page.getByTestId("two-step-note")).toContainText("Step 1: nothing to pay");
   await expect(page.getByTestId("two-step-note")).toContainText("Step 2: set up auto-renew (Rs 5 verification, refunded)");
   await page.getByRole("button", { name: "Set up auto-renew and start" }).click();
-  await expect(page.getByTestId("rzp-hosted")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("link", { name: "Back to Calvy" }).click();
-  await expect(page.getByText("Pro", { exact: false }).first()).toBeVisible({ timeout: 60_000 });
+  await approveOnRazorpay(page, context);
+  await expect(page.getByText("auto-renew is set up").first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Pro");
   expect(new URL(page.url()).pathname).toBe("/dashboard/billing");
   expect(page.url()).not.toContain("/login");
@@ -138,7 +146,6 @@ test("Business with a 20% coupon: step 1 is an order on the plain pay page, paid
   await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Business");
   // Step 2 is a plain form post: it lands on Razorpay's own mandate page.
   await page.getByTestId("auto-renew-button").first().click();
-  await expect(page.getByTestId("rzp-hosted")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("link", { name: "Back to Calvy" }).click();
+  await approveOnRazorpay(page, context);
   await expect(page.getByTestId("auto-renew-banner")).toHaveCount(0, { timeout: 60_000 });
 });

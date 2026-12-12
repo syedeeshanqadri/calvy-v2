@@ -19,13 +19,13 @@ import { markLeadPaid } from "@/lib/leads";
 export const dynamic = "force-dynamic";
 
 /** The owner's plan page: current plan, next bill, payment method, invoices, upgrade / downgrade / cancel. India: rupees via Cashfree. International: dollars via Razorpay (when switched on). */
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ subscription_id?: string; plan?: string; from?: string; plan_order?: string; mandate_error?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ subscription_id?: string; plan?: string; from?: string; plan_order?: string; mandate_error?: string; mandate?: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.businessId) redirect("/login");
   const businessId = session.user.businessId;
 
   // Back from Cashfree's authorisation page: ask Cashfree where it stands, so the plan activates even before the webhook arrives.
-  const { subscription_id: returned, plan: planParam, from, plan_order: planOrder, mandate_error: mandateError } = await searchParams;
+  const { subscription_id: returned, plan: planParam, from, plan_order: planOrder, mandate_error: mandateError, mandate: mandateParam } = await searchParams;
   // The final step of onboarding (?from=onboarding, or the cookie the wizard set, because Cashfree returns without our query): the same checkout in an onboarding frame.
   const onboardingMode = inOnboardingUpgrade(from, (await cookies()).get(ONBOARDING_UPGRADE_COOKIE)?.value);
   let returnState: string | null = null;
@@ -70,6 +70,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     gateway,
     currency,
     intlOn: planBillingOn(business) && razorpayConfig().ok,
+    mandateDone: mandateParam === "done",
     mandateError: mandateError ? mandateError.slice(0, 120) : null,
     subscriptionGateway: sub?.gateway === "CASHFREE" ? "CASHFREE" : "RAZORPAY",
     // India: "finish" = a paid (or free) first period is running with no authorised mandate; "change" = a lower plan or a new payment method needs a new mandate.

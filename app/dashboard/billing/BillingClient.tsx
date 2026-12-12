@@ -25,6 +25,8 @@ export interface BillingData {
   paymentsOn: boolean;
   /** A message from the mandate form when it could not start (no-JavaScript path). */
   mandateError: string | null;
+  /** Back from approving auto-renew on Razorpay's own page (the waiting page sent the owner here). */
+  mandateDone: boolean;
   /** Who bills the subscription the owner already has (it can still be Cashfree for one created before the move to Razorpay). */
   subscriptionGateway: "CASHFREE" | "RAZORPAY";
   /** India on Razorpay: "finish" = first period running but auto-renew not authorised; "change" = a lower plan needs its own new mandate. */
@@ -72,7 +74,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
   const [verified, setVerified] = useState(data.verify.verified);
   const [askVerify, setAskVerify] = useState<{ planId: "professional" | "business"; code: string } | null>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(data.returnState === "activated" ? "Your plan is active. Thank you!" : data.returnState === "authorised" ? "Payment method set up. Your first payment is being collected." : data.returnState === "pending" ? "We are waiting for your bank to confirm. This page updates when it does." : data.returnState === "failed" ? "The payment was not completed. You have not been charged." : "");
+  const [notice, setNotice] = useState(data.mandateDone ? "Your plan is active and auto-renew is set up. Thank you!" : data.returnState === "activated" ? "Your plan is active. Thank you!" : data.returnState === "authorised" ? "Payment method set up. Your first payment is being collected." : data.returnState === "pending" ? "We are waiting for your bank to confirm. This page updates when it does." : data.returnState === "failed" ? "The payment was not completed. You have not been charged." : "");
   const sub = data.subscription && data.subscription.state !== "ENDED" ? data.subscription : null;
 
   async function openQuote(planId: "professional" | "business", withCode = "", verifiedNow = false) {
@@ -126,9 +128,9 @@ export default function BillingClient({ data }: { data: BillingData }) {
   /** Razorpay Checkout for a subscription (or a replacement card). On success the server verifies the signature and activates the plan at once. */
   async function openRazorpay(keyId: string, subscriptionId: string, description: string, shortUrl?: string | null) {
     // A blocked checkout script (Brave Shields, an ad blocker) must never strand the owner: Razorpay's own hosted page for the same subscription is a plain link.
-    try { await loadPaymentScript(RAZORPAY_SDK, "Razorpay"); } catch (e) { if (shortUrl) { window.location.href = shortUrl; return; } throw e; }
+    try { await loadPaymentScript(RAZORPAY_SDK, "Razorpay"); } catch (e) { if (shortUrl) { window.location.href = `/dashboard/billing/approve?id=${encodeURIComponent(subscriptionId)}`; return; } throw e; }
     const Ctor = (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
-    if (!Ctor) { if (shortUrl) { window.location.href = shortUrl; return; } throw notStarted("Razorpay", RAZORPAY_SDK); }
+    if (!Ctor) { if (shortUrl) { window.location.href = `/dashboard/billing/approve?id=${encodeURIComponent(subscriptionId)}`; return; } throw notStarted("Razorpay", RAZORPAY_SDK); }
     new Ctor({
       key: keyId, subscription_id: subscriptionId, name: "Calvy", description, ...(inr ? { config: UPI_FIRST } : {}),
       handler: async (resp) => {
