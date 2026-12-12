@@ -21,3 +21,7 @@ Currency, prices, coupon rules, tax kind (GST) and Billing text follow the **bus
 
 ## Tests
 `tests/razorpay-service.test.ts` ("India plans on Razorpay"), `tests/e2e/plan-india-razorpay.spec.ts` (`npm run test:e2e:india-razorpay`, CI step "India Razorpay plan tests").
+
+## Returning from Razorpay's own mandate page
+Razorpay's hosted subscription page (`short_url`) cannot redirect back, and its hosted checkout form (`checkout/embedded`) does not support subscriptions (it shows "Amount payable NaN", no UPI). So when the checkout window cannot open (Brave Shields, blockers) or for the plain form post, the owner lands on OUR page `/dashboard/billing/approve?id=<sub>`: it links to Razorpay's page (new tab), re-checks with Razorpay on a 4 s meta refresh (no JavaScript needed) and moves to `/dashboard/billing?mandate=done` the moment the mandate is authorised. Activation is still the server's own check (return/Billing reconcile + webhook).
+A 100% coupon creates the Razorpay subscription with `start_at` = end of the free period and no add-on: Razorpay charges nothing but its own verification (checked on a live subscription: paid_count 0, no invoices); its page's "billed for this month" text is the upcoming charge.
