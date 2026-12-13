@@ -219,7 +219,7 @@ export function QueueClient({ today, services, whatsappOffered = false }: { toda
                 <UserPlus size={18} /> Add walk-in
               </button>
             ) : (
-              <form onSubmit={addWalkIn} className="space-y-3">
+              <form method="post" action="/api/form/needs-js" onSubmit={addWalkIn} className="space-y-3">
                 <p className="font-semibold">Walk-in {client}</p>
                 <label className="block text-sm">Name
                   <input required value={walk.name} maxLength={120} onChange={(e) => setWalk({ ...walk, name: e.target.value })} className="mt-1 w-full min-h-12 rounded-xl border border-[#e8e6e0] px-3 text-base" />

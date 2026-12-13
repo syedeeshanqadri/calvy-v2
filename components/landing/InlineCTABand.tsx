@@ -38,7 +38,7 @@ export function InlineCTABand() {
                   <p className="text-white font-medium text-sm">You&apos;re in! Check your inbox to get started.</p>
                 </div>
               ) : (
-                <form onSubmit={submit} noValidate>
+                <form method="post" action="/api/form/needs-js" onSubmit={submit} noValidate>
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <input
                       type="email" value={email} aria-label="Your email"

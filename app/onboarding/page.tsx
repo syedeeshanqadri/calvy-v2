@@ -8,6 +8,7 @@ import { upsertSignupLead } from "@/lib/leads";
 import { isFeatureEnabled } from "@/lib/flags";
 import { intlBillingEnabled, indiaPlansReady } from "@/lib/subscriptions/razorpayService";
 import OnboardingClient from "./OnboardingClient";
+import { NeedsJavaScript } from "@/components/NeedsJavaScript";
 import { getSubsClient } from "@/lib/subscriptions/cashfree";
 
 export const dynamic = "force-dynamic";
@@ -29,5 +30,5 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   await upsertSignupLead(prisma, owner.user, { step: state.step }).catch(() => undefined);
 
   const u = await prisma.user.findUnique({ where: { id: owner.user.id }, select: { emailVerified: true } });
-  return <OnboardingClient initial={state} ownerName={owner.user.name} plans={{ email: owner.user.email, emailVerified: !!u?.emailVerified, paymentsOn: isFeatureEnabled("onlinePayments"), intlOn: intlBillingEnabled(), indiaOn: indiaPlansReady(getSubsClient) }} />;
+  return <><NeedsJavaScript what="set-up wizard" /><OnboardingClient initial={state} ownerName={owner.user.name} plans={{ email: owner.user.email, emailVerified: !!u?.emailVerified, paymentsOn: isFeatureEnabled("onlinePayments"), intlOn: intlBillingEnabled(), indiaOn: indiaPlansReady(getSubsClient) }} /></>;
 }

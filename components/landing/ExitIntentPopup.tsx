@@ -62,7 +62,7 @@ export function ExitIntentPopup() {
               <p className="text-green-800 font-medium text-sm">Done! Check your inbox.</p>
             </div>
           ) : (
-            <form onSubmit={submit} className="space-y-3">
+            <form method="post" action="/api/form/needs-js" onSubmit={submit} className="space-y-3">
               <input type="email" autoFocus value={email}
                 onChange={e => { setEmail(e.target.value); setError(""); }}
                 placeholder="you@business.com"

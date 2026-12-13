@@ -17,6 +17,7 @@ import Link from "next/link";
 import { publicSiteStatusFor } from "@/lib/publicSiteDb";
 import { UNPUBLISHED_LINE, unverifiedBannerLine } from "@/lib/publicSite";
 import { SecureAccountCard } from "@/components/auth/SecureAccount";
+import { NeedsJavaScript } from "@/components/NeedsJavaScript";
 
 const SECURE_CARD_DAYS = 7;
 const withinSecureWindow = (completedAt: Date) => Date.now() - completedAt.getTime() < SECURE_CARD_DAYS * 86_400_000;
@@ -109,6 +110,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
         <BillingProvider value={billing}>
         <CurrencyProvider currency={currency}>
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
+            <NeedsJavaScript what="dashboard" />
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
             {verifyBanner && <VerifyCodeStep email={verifyBanner.email} line={verifyBanner.line} />}
             {unpublished && (

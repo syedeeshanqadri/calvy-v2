@@ -6,7 +6,7 @@ Currency, prices, coupon rules, tax kind (GST) and Billing text follow the **bus
 - **No coupon:** one Razorpay subscription starting now at the full price. The checkout window shows UPI first (`config.display` in BillingClient); whatever else Razorpay offers (cards, e-mandate) stays available, nothing is hard-coded per method.
 - **Coupon under 100% (or an upgrade credit): two steps.**
   1. The discounted first period is a one-off **order**, paid on the plain-HTML page `/pay/plan/<subscriptionId>` (same Brave-safe page as the Rs 10 fee: watchdog, then Razorpay's hosted checkout). Razorpay posts the signed result to `/api/subscriptions/razorpay/return`, which verifies it, reads the payment from Razorpay and 303s to Billing (payment-return cookie, owner stays signed in).
-  2. **Auto-renew:** a Razorpay subscription with `start_at` = the end of the paid period (Rs 5 verification, refunded by Razorpay itself; Calvy never refunds it). Add-ons are not used: UPI Autopay has none.
+  2. **Auto-renew:** a Razorpay subscription with `start_at` = the end of the paid period (₹5 verification, refunded by Razorpay itself; Calvy never refunds it). Add-ons are not used: UPI Autopay has none.
 - **100% coupon:** no payment; only step 2, starting at the end of a free first period. The plan switches on when the mandate is authorised.
 - Paid first period but no mandate: they keep the paid period; Billing shows "Finish setting up auto-renew" (a plain form post, so it also works with scripts blocked: it lands on Razorpay's own page). If it is never set up the plan ends at the period end (cron, `auto_renew_not_set_up`).
 

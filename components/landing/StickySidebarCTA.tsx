@@ -52,7 +52,7 @@ export function StickySidebarCTA() {
               You&apos;re in!
             </div>
           ) : (
-            <form onSubmit={submit} className="space-y-2.5">
+            <form method="post" action="/api/form/needs-js" onSubmit={submit} className="space-y-2.5">
               <input type="email" value={email}
                 onChange={e => { setEmail(e.target.value); setError(""); }}
                 placeholder="you@business.com"

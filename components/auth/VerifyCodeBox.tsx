@@ -55,7 +55,7 @@ export function VerifyCodeBox({ email, onVerified, tone = "amber", autoFocus }: 
       {!sent ? (
         <button type="button" onClick={send} disabled={busy} className={`min-h-11 rounded-xl px-4 text-sm font-semibold disabled:opacity-60 ${btn}`}>{busy ? "Sending…" : "Email me a 6-digit code"}</button>
       ) : (
-        <form onSubmit={verify} className="flex flex-wrap items-center gap-2">
+        <form method="post" action="/api/form/needs-js" onSubmit={verify} className="flex flex-wrap items-center gap-2">
           <label htmlFor="verify-code" className="sr-only">6-digit code</label>
           <input id="verify-code" autoFocus={autoFocus} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="123456" className={`min-h-11 w-36 rounded-xl border bg-white px-3 text-center text-lg tracking-widest text-[#0f0f1a] ${field}`} />
           <button type="submit" disabled={busy || code.length !== 6} className={`min-h-11 rounded-xl px-4 text-sm font-semibold disabled:opacity-60 ${btn}`}>{busy ? "Checking…" : "Verify"}</button>

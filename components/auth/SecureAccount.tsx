@@ -53,7 +53,7 @@ export function SecureAccount({ callbackUrl, onDismiss, compact }: { callbackUrl
                   {googleOn && <button type="button" onClick={linkGoogle} disabled={busy} className="min-h-11 rounded-xl border border-[#e8e6e0] bg-white px-4 text-sm font-semibold text-[#0f0f1a] disabled:opacity-60">{busy ? "Opening Google…" : "Link Google"}</button>}
                 </div>
               ) : (
-                <form onSubmit={setPassword} className="mt-2 flex flex-wrap items-start gap-2">
+                <form method="post" action="/api/form/needs-js" onSubmit={setPassword} className="mt-2 flex flex-wrap items-start gap-2">
                   <label htmlFor="secure-pw" className="sr-only">New password</label>
                   <input id="secure-pw" type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} placeholder="At least 8 characters" className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#e8e6e0] bg-white px-3 text-sm" />
                   <button type="submit" disabled={busy || pw.length < 8} className="min-h-11 rounded-xl bg-[#0f0f1a] px-4 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Saving…" : "Save password"}</button>

@@ -27,7 +27,7 @@ export function LevelConfigForm({ initial }: { initial: LevelConfigData }) {
   }
 
   return (
-    <form onSubmit={save} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 space-y-5">
+    <form method="post" action="/api/form/needs-js" onSubmit={save} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 space-y-5">
       <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#4b4b5e]">
         <label className="block">Fee floor (Rs)<input type="number" step="any" min={1} className={`${num} block`} value={c.floorMinor / 100} onChange={(e) => setC({ ...c, floorMinor: Math.round(Number(e.target.value) * 100) })} /></label>
         <label className="block">Hold after last visit (days)<input type="number" min={30} className={`${num} block`} value={c.retentionDays} onChange={(e) => setC({ ...c, retentionDays: Number(e.target.value) })} /></label>

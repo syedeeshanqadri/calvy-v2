@@ -57,7 +57,7 @@ export default function ClaimClient({ token }: { token: string }) {
         <div className="border-t border-[#f0ede8] pt-4 space-y-3">
           <p className="text-sm font-semibold text-[#0f0f1a]">Optional: make it faster next time</p>
           {pwState.done ? <p role="status" className="text-sm text-green-700">Password saved. You can sign in with your email and password.</p> : (
-            <form onSubmit={savePassword} className="space-y-2">
+            <form method="post" action="/api/form/needs-js" onSubmit={savePassword} className="space-y-2">
               <label htmlFor="claim-password" className="text-xs text-[#6b6b80]">Set a password (8+ characters)</label>
               <input id="claim-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
               {pwState.error && <p role="alert" className="text-sm text-red-600">{pwState.error}</p>}

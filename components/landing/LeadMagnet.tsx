@@ -48,7 +48,7 @@ export function LeadMagnet() {
                 <p className="text-cv-ink font-medium">Sent! Check your inbox for the playbook.</p>
               </div>
             ) : (
-              <form onSubmit={submit} className="space-y-3 max-w-xl">
+              <form method="post" action="/api/form/needs-js" onSubmit={submit} className="space-y-3 max-w-xl">
                 <div className="grid sm:grid-cols-2 gap-3">
                   <input value={form.name} onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setError(""); }} placeholder="Your name" aria-label="Your name" className={inp} />
                   <input type="email" value={form.email} onChange={e => { setForm(f => ({ ...f, email: e.target.value })); setError(""); }} placeholder="you@business.com" aria-label="Your email" className={inp} />

@@ -18,7 +18,7 @@ export function LevelAdjustForm({ q, current }: { q: string; current: LevelId })
     } catch { setMsg("Network error."); } finally { setBusy(false); }
   }
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-2 pt-3">
+    <form method="post" action="/api/form/needs-js" onSubmit={submit} className="flex flex-wrap items-end gap-2 pt-3">
       <label className="text-xs font-semibold text-[#4b4b5e] block">Set level
         <select className="h-10 rounded-xl border border-[#e8e6e0] bg-white px-3 text-sm block" value={level} onChange={(e) => setLevel(e.target.value as LevelId)}>{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}</select>
       </label>

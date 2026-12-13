@@ -149,7 +149,7 @@ export async function startIntlCheckout(i: { businessId: string; planId: PaidPla
       return { ok: false, status: 502, error: "We could not start the payment. Please try again." };
     }
     if (due === 0) {
-      // A full coupon: nothing to pay now. Only the mandate (Razorpay's Rs 5 verification, refunded by Razorpay itself); it starts at the end of the free period.
+      // A full coupon: nothing to pay now. Only the mandate (Razorpay's ₹5 verification, refunded by Razorpay itself); it starts at the end of the free period.
       let created;
       try {
         created = await deps.client.createSubscription({ planId: planRzpId, totalCount: totalCount(i.interval), startAt: unix(addInterval(now, i.interval)), notes: { calvySubscription: calvyId, businessId: i.businessId } });
@@ -415,7 +415,7 @@ async function finish(notice: Notice | null, toCancel: string | null, deps: { cl
   }
 }
 
-/** Razorpay's verification charge on a rupee mandate: Rs 5, refunded by Razorpay itself (Calvy never refunds it and never counts it). */
+/** Razorpay's verification charge on a rupee mandate: ₹5, refunded by Razorpay itself (Calvy never refunds it and never counts it). */
 const AUTH_VERIFICATION_MINOR = 500;
 const isCurrency = (c: string): c is BillingCurrency => c === "INR" || c === "USD";
 
@@ -473,7 +473,7 @@ export async function applyIntlPayment(find: { rzpSubscriptionId?: string; calvy
       const pendingAmount = planPriceInCurrency(sub.currency as BillingCurrency, sub.pendingPlanId as PaidPlanId, sub.pendingInterval as Interval);
       if (payment.amountMinor === pendingAmount && payment.amountMinor !== sub.amountMinor) { planId = sub.pendingPlanId; interval = sub.pendingInterval; amount = pendingAmount; applyPending = true; }
     }
-    // The Rs 5 verification Razorpay takes (and refunds itself) when a rupee mandate is authorised can ride along on an event: it is never a plan payment.
+    // The ₹5 verification Razorpay takes (and refunds itself) when a rupee mandate is authorised can ride along on an event: it is never a plan payment.
     if (sub.currency === "INR" && payment.amountMinor === AUTH_VERIFICATION_MINOR && payment.amountMinor !== amount) return "noop" as const;
     if (payment.amountMinor !== amount) { logger.warn("[Razorpay] renewal amount mismatch", { subscriptionId: sub.id, paid: payment.amountMinor, expected: amount }); return "amount_mismatch" as const; }
     const start = sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() > now.getTime() - 3 * 86_400_000 ? sub.currentPeriodEnd : now;

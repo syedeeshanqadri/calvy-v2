@@ -31,7 +31,7 @@ export default function CustomerForgotPasswordPage() {
           <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">Forgot your password?</h1>
           <p className="text-[#6b6b80] text-sm mb-7">Enter your email and we&apos;ll send you a link to reset it.</p>
           {error && <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 mb-4">{error}</p>}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form method="post" action="/api/form/needs-js" onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="cf-email" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Email</label>
               <input id="cf-email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} className={inputClass} />

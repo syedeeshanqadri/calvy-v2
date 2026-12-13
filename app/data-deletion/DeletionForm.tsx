@@ -27,7 +27,7 @@ export function DeletionForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 not-prose">
+    <form method="post" action="/api/form/needs-js" onSubmit={submit} className="space-y-4 not-prose">
       <label className="block text-sm font-semibold text-[#0f0f1a]">Your name
         <input required maxLength={120} autoComplete="name" value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} className={field} />
       </label>

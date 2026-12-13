@@ -113,7 +113,7 @@ test("100% coupon: no payment, only the mandate; with the checkout script blocke
   await page.route("https://checkout.razorpay.com/**", (route) => route.abort());
   await chooseProWithCoupon(page, "E2E100");
   await expect(page.getByTestId("two-step-note")).toContainText("Step 1: nothing to pay");
-  await expect(page.getByTestId("two-step-note")).toContainText("Step 2: set up auto-renew (Rs 5 verification, refunded)");
+  await expect(page.getByTestId("two-step-note")).toContainText("Step 2: set up auto-renew (₹5 verification, refunded)");
   await page.getByRole("button", { name: "Set up auto-renew and start" }).click();
   await approveOnRazorpay(page, context);
   await expect(page.getByText("auto-renew is set up").first()).toBeVisible({ timeout: 60_000 });

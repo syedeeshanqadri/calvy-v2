@@ -117,7 +117,7 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
       <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">Create your account</h1>
       <p className="text-[#6b6b80] text-sm mb-7">Get your website in under 10 minutes. No password needed now.</p>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="/api/form/needs-js" onSubmit={handleSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="signup-name" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Your name</label>
