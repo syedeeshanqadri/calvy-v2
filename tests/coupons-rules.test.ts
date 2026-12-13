@@ -25,11 +25,12 @@ describe("discountFor", () => {
 
 describe("evaluateCoupon", () => {
   it("accepts a valid coupon", () => expect(evaluateCoupon(base, fee, none)).toEqual({ ok: true, discountMinor: 500 }));
-  it("refuses an unknown or switched-off code with the same message (no enumeration)", () => {
+  it("refuses an unknown or switched-off code, and says plainly when a code was turned off (owner decision: clear message)", () => {
     const a = evaluateCoupon(null, fee, none);
     const b = evaluateCoupon({ ...base, active: false }, fee, none);
     expect(a.ok || b.ok).toBe(false);
-    expect(!a.ok && !b.ok && a.message === b.message).toBe(true);
+    expect(!a.ok && a.message).toBe("This code is not valid.");
+    expect(!b.ok && b.message).toBe("This code has been turned off.");
   });
   it("checks the dates", () => {
     expect(reason(evaluateCoupon({ ...base, startsAt: new Date("2026-11-21T00:00:00Z") }, fee, none))).toBe("NOT_STARTED");

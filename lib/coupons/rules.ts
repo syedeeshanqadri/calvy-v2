@@ -26,6 +26,7 @@ export interface CouponDef {
   businessIds: string[];
   serviceIds: string[];
   active: boolean;
+  archivedAt?: Date | null;
 }
 
 export interface CouponUse { total: number; byCustomer: number }
@@ -46,14 +47,15 @@ export interface CouponContext {
 }
 
 export type CouponReason =
-  | "UNKNOWN" | "INACTIVE" | "NOT_STARTED" | "EXPIRED" | "WRONG_TARGET" | "NOT_FOR_BUSINESS" | "NOT_FOR_PLAN" | "NOT_FOR_SERVICE"
+  | "UNKNOWN" | "INACTIVE" | "ARCHIVED" | "NOT_STARTED" | "EXPIRED" | "WRONG_TARGET" | "NOT_FOR_BUSINESS" | "NOT_FOR_PLAN" | "NOT_FOR_SERVICE"
   | "BELOW_MIN" | "FIRST_BOOKING_ONLY" | "LIMIT_REACHED" | "CUSTOMER_LIMIT";
 
 export type CouponVerdict = { ok: true; discountMinor: number } | { ok: false; reason: CouponReason; message: string };
 
 const MESSAGES: Record<CouponReason, string> = {
   UNKNOWN: "This code is not valid.",
-  INACTIVE: "This code is not valid.",
+  INACTIVE: "This code has been turned off.",
+  ARCHIVED: "This code is no longer available.",
   NOT_STARTED: "This code is not active yet.",
   EXPIRED: "This code has expired.",
   WRONG_TARGET: "This code is not valid here.",
@@ -84,6 +86,7 @@ export function discountFor(kind: string, value: number, amountMinor: number): n
 /** Decide whether a coupon applies and how much it takes off. `use` is how often it has been used (total and by this customer). */
 export function evaluateCoupon(c: CouponDef | null, ctx: CouponContext, use: CouponUse): CouponVerdict {
   if (!c) return no("UNKNOWN");
+  if (c.archivedAt) return no("ARCHIVED");
   if (!c.active) return no("INACTIVE");
   if (c.target !== ctx.target) return no("WRONG_TARGET");
   if (c.startsAt && ctx.now < c.startsAt) return no("NOT_STARTED");

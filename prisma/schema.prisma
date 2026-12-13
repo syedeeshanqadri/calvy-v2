@@ -1385,6 +1385,8 @@ model Coupon {
   /// Not used yet: how many billing periods a subscription coupon lasts (null = first period only).
   durationMonths   Int?
   active           Boolean            @default(true)
+  /// Archived: hidden from the admin list by default and refused at checkout; kept because past payments and subscriptions point at it.
+  archivedAt       DateTime?          @db.Timestamptz(3)
   createdBy        String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt

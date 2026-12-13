@@ -127,7 +127,7 @@ export async function redeemForSubscription(tx: Prisma.TransactionClient, p: { c
 }
 
 /** Admin list with usage counts. */
-export async function listCoupons(db: Db, where: Prisma.CouponWhereInput) {
-  const rows = await db.coupon.findMany({ where, orderBy: { createdAt: "desc" }, take: 200, include: { _count: { select: { redemptions: true } } } });
+export async function listCoupons(db: Db, where: Prisma.CouponWhereInput, opts: { showArchived?: boolean } = {}) {
+  const rows = await db.coupon.findMany({ where: opts.showArchived ? where : { ...where, archivedAt: null }, orderBy: { createdAt: "desc" }, take: 200, include: { _count: { select: { redemptions: true } } } });
   return rows;
 }
