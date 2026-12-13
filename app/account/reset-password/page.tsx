@@ -52,7 +52,7 @@ function ResetForm() {
       <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">Choose a new password</h1>
       <p className="text-[#6b6b80] text-sm mb-7">Pick something you don&apos;t use on other sites.</p>
       {error && <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 mb-4">{error}</p>}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="/api/form/needs-js" onSubmit={handleSubmit} className="space-y-4">
         <PasswordInput id="cr-password" label="New password" value={password} onChange={setPassword} autoComplete="new-password" minLength={8} hint="At least 8 characters." />
         <PasswordInput id="cr-confirm" label="Confirm password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
         <button type="submit" disabled={loading} className={primaryBtn}>{loading ? "Saving…" : "Change password"}</button>

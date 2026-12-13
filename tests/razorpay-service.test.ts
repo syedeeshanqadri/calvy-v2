@@ -765,7 +765,7 @@ describe("India plans on Razorpay", () => {
     expect(f.calls.find((c) => c.fn === "createSubscription")!.args.startAt).toBe(unix(new Date("2026-12-17T06:00:00Z")));
     expect(mem.subs[0]).toMatchObject({ state: "PENDING", pendingMandateId: "sub_new1", firstChargeMinor: 0, autoRenewPending: true });
     expect(mem.business.b1.plan).toBe("free");
-    // authorising it (the Rs 5 verification is Razorpay's, auto-refunded) starts the free period
+    // authorising it (the ₹5 verification is Razorpay's, auto-refunded) starts the free period
     expect(await handleRazorpayEvent({ event: "subscription.authenticated", kind: "AUTHENTICATED", subscriptionId: "sub_new1", payment: null, link: null }, T0)).toBe("activated");
     expect(mem.subs[0]).toMatchObject({ state: "ACTIVE", rzpSubscriptionId: "sub_new1", pendingMandateId: null, autoRenewPending: false });
     expect(mem.subs[0].currentPeriodEnd.toISOString()).toBe("2026-12-17T06:00:00.000Z");

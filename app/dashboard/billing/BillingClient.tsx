@@ -62,8 +62,8 @@ export default function BillingClient({ data }: { data: BillingData }) {
   const rzp = data.gateway === "RAZORPAY";
   const inr = data.isIndia;
   const twoStepNote = (due: number, iv: Interval) => due > 0
-    ? `Step 1: pay ${rs(due)} for your first ${iv === "YEARLY" ? "year" : "month"}. Step 2: set up auto-renew (Rs 5 verification, refunded).`
-    : `Step 1: nothing to pay, your code covers your first ${iv === "YEARLY" ? "year" : "month"}. Step 2: set up auto-renew (Rs 5 verification, refunded).`;
+    ? `Step 1: pay ${rs(due)} for your first ${iv === "YEARLY" ? "year" : "month"}. Step 2: set up auto-renew (₹5 verification, refunded).`
+    : `Step 1: nothing to pay, your code covers your first ${iv === "YEARLY" ? "year" : "month"}. Step 2: set up auto-renew (₹5 verification, refunded).`;
   const router = useRouter();
   const [interval, setIntervalChoice] = useState<Interval>(data.subscription?.interval === "YEARLY" ? "YEARLY" : "MONTHLY");
   const [pick, setPick] = useState<{ planId: "professional" | "business"; interval: Interval } | null>(null);
@@ -190,7 +190,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
               {!!quote.couponMinor && <div className="flex justify-between text-emerald-700"><dt>Coupon {quote.coupon?.code} (−{rs(quote.couponMinor)})</dt><dd>- {rs(quote.couponMinor)}</dd></div>}
               <div className="flex justify-between font-bold border-t border-[#e8e6e0] pt-1"><dt>{quote.twoStep ? "Step 1, due now" : "Due now"}</dt><dd>{rs(quote.dueMinor)}</dd></div>
             </dl>
-            <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void openQuote(pick.planId, code.trim()); }}>
+            <form method="post" action="/api/form/needs-js" className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void openQuote(pick.planId, code.trim()); }}>
               <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} placeholder="Coupon code" aria-label="Coupon code" className="h-10 rounded-xl border border-[#e8e6e0] px-3 text-sm uppercase" />
               <button type="submit" disabled={busy || !code.trim()} className={`${btn} border border-[#e8e6e0]`}>Apply</button>
               {quote.couponError && <span role="alert" className="text-xs text-red-700">{quote.couponError}</span>}
@@ -298,8 +298,8 @@ export default function BillingClient({ data }: { data: BillingData }) {
             <h2 className="font-syne font-bold text-lg">{data.mandateReason === "finish" ? "Finish setting up auto-renew" : sub.pendingPlanLabel && sub.pendingPlanId !== "free" ? "Approve your new lower payment" : "Approve your new payment method"}</h2>
             <p className="text-sm text-[#3d3d4d]">
               {data.mandateReason === "finish"
-                ? `${sub.state === "PENDING" ? "Your first period starts once auto-renew is set up." : `Your first period is paid and running${sub.periodEnd ? ` until ${day(sub.periodEnd)}` : ""}.`} Set up auto-renew (Rs 5 verification, refunded) so your plan carries on after that. Without it your plan ends${sub.periodEnd ? ` on ${day(sub.periodEnd)}` : ""} and nothing more is charged.`
-                : sub.pendingPlanLabel && sub.pendingPlanId !== "free" ? `Your plan changes to ${sub.pendingPlanLabel} at the end of this period. Your bank needs to approve the new, lower amount first (Rs 5 verification, refunded). If you skip it, your plan stops at the period end instead of renewing.` : "Approve the new payment method (Rs 5 verification, refunded). Your current one keeps working until you do."}
+                ? `${sub.state === "PENDING" ? "Your first period starts once auto-renew is set up." : `Your first period is paid and running${sub.periodEnd ? ` until ${day(sub.periodEnd)}` : ""}.`} Set up auto-renew (₹5 verification, refunded) so your plan carries on after that. Without it your plan ends${sub.periodEnd ? ` on ${day(sub.periodEnd)}` : ""} and nothing more is charged.`
+                : sub.pendingPlanLabel && sub.pendingPlanId !== "free" ? `Your plan changes to ${sub.pendingPlanLabel} at the end of this period. Your bank needs to approve the new, lower amount first (₹5 verification, refunded). If you skip it, your plan stops at the period end instead of renewing.` : "Approve the new payment method (₹5 verification, refunded). Your current one keeps working until you do."}
             </p>
             <form method="post" action="/api/subscriptions/mandate" onSubmit={setUpAutoRenew}>
               <button type="submit" disabled={busy} data-testid="auto-renew-button" className={`${btn} bg-[#0f0f1a] text-white`}>{busy ? "Opening…" : data.mandateReason === "finish" ? "Set up auto-renew" : "Approve new amount"}</button>

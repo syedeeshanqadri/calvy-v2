@@ -66,7 +66,7 @@ export function BusinessActions({ business: b, viewAsActive }: Props) {
       {(msg || error) && <p role={error ? "alert" : "status"} className={`text-sm rounded-xl px-4 py-3 ${error ? "bg-red-50 text-red-700" : "bg-green-50 text-green-800"}`}>{error || msg}</p>}
 
       {pending && (
-        <form onSubmit={confirmCode} className={`${box} border-amber-300 space-y-3`} aria-label="Confirm with authenticator">
+        <form method="post" action="/api/form/needs-js" onSubmit={confirmCode} className={`${box} border-amber-300 space-y-3`} aria-label="Confirm with authenticator">
           <p className="text-sm font-semibold">Enter a fresh code from your authenticator app to continue.</p>
           <div className="flex gap-2"><input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} className={`${input} w-40`} aria-label="Authenticator code" /><button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6} className={btn}>Confirm</button><button type="button" className={btn} onClick={() => setPending(null)}>Cancel</button></div>
         </form>
@@ -117,7 +117,7 @@ export function BusinessActions({ business: b, viewAsActive }: Props) {
           </div>
         </div>
 
-        <form className="border-t border-[#f0ede8] pt-4 grid sm:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); act("edit", edit); }}>
+        <form method="post" action="/api/form/needs-js" className="border-t border-[#f0ede8] pt-4 grid sm:grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); act("edit", edit); }}>
           <h3 className="text-sm font-semibold sm:col-span-2">Edit details</h3>
           {(["name", "phone", "email", "address", "website"] as const).map((k) => (
             <label key={k} className="text-xs text-[#6b6b80] capitalize">{k === "email" ? "Business email" : k}<input value={edit[k]} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} className={`${input} block`} /></label>

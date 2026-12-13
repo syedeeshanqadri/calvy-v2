@@ -99,8 +99,8 @@ async function chooseProWithCoupon(page: Page, code: string) {
 
 /** Razorpay's own page cannot send anyone back: it opens in another tab while OUR waiting page stays here and moves on by itself once Razorpay confirms. */
 async function approveOnRazorpay(page: Page, context: import("@playwright/test").BrowserContext) {
-  await expect(page.getByTestId("approve-wait")).toBeVisible({ timeout: 30_000 });
-  const [popup] = await Promise.all([context.waitForEvent("page"), page.getByTestId("approve-open").click()]);
+  await expect(page.getByRole("main").getByTestId("approve-wait")).toBeVisible({ timeout: 30_000 });
+  const [popup] = await Promise.all([context.waitForEvent("page"), page.getByRole("main").getByTestId("approve-open").click()]);
   await expect(popup.getByTestId("rzp-hosted")).toBeVisible({ timeout: 30_000 });
   await popup.close();
   await expect(page).toHaveURL(/\/dashboard\/billing\?mandate=done/, { timeout: 60_000 });
@@ -113,7 +113,7 @@ test("100% coupon: no payment, only the mandate; with the checkout script blocke
   await page.route("https://checkout.razorpay.com/**", (route) => route.abort());
   await chooseProWithCoupon(page, "E2E100");
   await expect(page.getByTestId("two-step-note")).toContainText("Step 1: nothing to pay");
-  await expect(page.getByTestId("two-step-note")).toContainText("Step 2: set up auto-renew (Rs 5 verification, refunded)");
+  await expect(page.getByTestId("two-step-note")).toContainText("Step 2: set up auto-renew (₹5 verification, refunded)");
   await page.getByRole("button", { name: "Set up auto-renew and start" }).click();
   await approveOnRazorpay(page, context);
   await expect(page.getByText("auto-renew is set up").first()).toBeVisible({ timeout: 60_000 });

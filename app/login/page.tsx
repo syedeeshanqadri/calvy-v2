@@ -117,7 +117,7 @@ export default function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="/api/form/needs-js" onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="login-email" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Email</label>
           <input

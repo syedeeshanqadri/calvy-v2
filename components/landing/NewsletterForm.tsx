@@ -25,7 +25,7 @@ export function NewsletterForm() {
           <Check size={16} /> Subscribed — talk soon!
         </div>
       ) : (
-        <form onSubmit={submit}>
+        <form method="post" action="/api/form/needs-js" onSubmit={submit}>
           <div className="flex items-center bg-white/5 border border-white/10 rounded-xl overflow-hidden focus-within:border-sky-500 transition-colors">
             <input
               type="email" value={email}

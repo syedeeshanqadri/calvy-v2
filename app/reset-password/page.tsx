@@ -64,7 +64,7 @@ function ResetForm() {
     <>
       <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">{setup ? "Verify your email and set a password" : "Choose a new password"}</h1>
       <p className="text-[#6b6b80] text-sm mb-7">{setup ? "Choose a password for signing in. This also confirms your email address." : "Pick something you don't use on other sites."}</p>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="/api/form/needs-js" onSubmit={handleSubmit} className="space-y-4">
         <PasswordInput
           id="new-password"
           label="New password"

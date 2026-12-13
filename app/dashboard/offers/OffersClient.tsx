@@ -96,7 +96,7 @@ export function OffersClient({ services, offers, coupons }: { services: Svc[]; o
               </div>
             </div></Card>
           ))}
-          <form onSubmit={addOffer} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <form method="post" action="/api/form/needs-js" onSubmit={addOffer} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className={lab}>Type
               <select className={field} value={o.kind} onChange={(e) => setO({ ...o, kind: e.target.value })}>
                 <option value="NTH_VISIT">Every Nth visit</option><option value="HAPPY_HOUR">Happy hour</option><option value="BUNDLE">Package (services together)</option>
@@ -130,7 +130,7 @@ export function OffersClient({ services, offers, coupons }: { services: Svc[]; o
               <button type="button" disabled={busy} onClick={() => run(send(`/api/offers/coupons/${x.id}`, "PATCH", { active: !x.active }))} aria-pressed={x.active} className={`h-9 px-4 rounded-xl text-sm font-semibold ${x.active ? "bg-[#e7f7ec] text-[#166534]" : "bg-[#f1f0ec] text-[#4b4b5e]"}`}>{x.active ? "Active (switch off)" : "Off (switch on)"}</button>
             </div></Card>
           ))}
-          <form onSubmit={addCoupon} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <form method="post" action="/api/form/needs-js" onSubmit={addCoupon} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className={lab}>Code<input required className={field} value={c.code} onChange={(e) => setC({ ...c, code: e.target.value })} maxLength={24} placeholder="FIRST10" /></label>
             <label className={lab}>Name (for you)<input required className={field} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} maxLength={80} /></label>
             <label className={lab}>Type<select className={field} value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value })}><option value="PERCENT">Percent off</option><option value="FLAT">Flat amount off</option></select></label>

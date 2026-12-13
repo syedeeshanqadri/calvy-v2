@@ -47,7 +47,7 @@ export default function TwoFactorClient({ enrolled, email }: { enrolled: boolean
         {!setup ? (
           <button type="button" className={primaryBtn} disabled={busy} onClick={async () => { const d = await post("/api/admin/2fa/setup"); if (d) setSetup(d); }}>Start setup</button>
         ) : (
-          <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const d = await post("/api/admin/2fa/confirm", { code }); if (d) setCodes(d.recoveryCodes); }}>
+          <form method="post" action="/api/form/needs-js" className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const d = await post("/api/admin/2fa/confirm", { code }); if (d) setCodes(d.recoveryCodes); }}>
             <p className="text-sm">In your app choose “enter a setup key” and type this key (spaces don’t matter):</p>
             <p className="font-mono text-base bg-[#f8f7f4] rounded-xl p-3 break-all" data-testid="totp-secret">{setup.secret}</p>
             <p className="text-xs text-[#6b6b80] break-all">Or open this link on the phone with the app: {setup.otpauth}</p>
@@ -68,7 +68,7 @@ export default function TwoFactorClient({ enrolled, email }: { enrolled: boolean
     <div className={card}>
       <h1 className="font-syne font-bold text-2xl mb-2">Admin sign-in</h1>
       <p className="text-sm text-[#6b6b80] mb-4">{useRecovery ? "Enter one of your recovery codes. It works once." : "Enter the 6-digit code from your authenticator app."}</p>
-      <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const d = await post("/api/admin/2fa/verify", useRecovery ? { recoveryCode: recovery } : { code }); if (d) { router.replace("/admin"); router.refresh(); } }}>
+      <form method="post" action="/api/form/needs-js" className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const d = await post("/api/admin/2fa/verify", useRecovery ? { recoveryCode: recovery } : { code }); if (d) { router.replace("/admin"); router.refresh(); } }}>
         {useRecovery ? (
           <div><label htmlFor="rc" className="text-sm font-medium block mb-1.5">Recovery code</label><input id="rc" value={recovery} onChange={(e) => setRecovery(e.target.value)} autoComplete="off" className={inputClass} /></div>
         ) : (

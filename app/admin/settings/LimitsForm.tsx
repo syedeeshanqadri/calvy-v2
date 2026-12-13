@@ -43,7 +43,7 @@ export default function LimitsForm({ initial, defaults }: { initial: { maxUpcomi
       {msg && <p role="status" className="text-sm text-green-700">{msg}</p>}
       <button type="button" onClick={save} disabled={busy || reason.trim().length < 8} className="min-h-10 px-4 rounded-xl bg-accent text-white text-sm font-semibold disabled:opacity-50">Save limits</button>
       {needCode && (
-        <form onSubmit={confirmCode} className="rounded-2xl border border-amber-300 p-4 space-y-2">
+        <form method="post" action="/api/form/needs-js" onSubmit={confirmCode} className="rounded-2xl border border-amber-300 p-4 space-y-2">
           <p className="text-sm font-semibold">Enter a fresh authenticator code to continue.</p>
           <div className="flex gap-2"><input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} className={input} aria-label="Authenticator code" /><button type="submit" disabled={busy} className="min-h-10 px-4 rounded-xl border border-[#e8e6e0] text-sm font-semibold">Confirm</button></div>
         </form>

@@ -47,7 +47,7 @@ function LoginForm() {
       <p className="text-[#6b6b80] text-sm mb-7">See your appointments and tokens in one place.</p>
       {notice && <p role="status" className="text-sm text-green-700 bg-green-50 rounded-xl px-4 py-3 mb-4">{notice}</p>}
       {error && <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3 mb-4">{error}</p>}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="/api/form/needs-js" onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="c-email" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Email</label>
           <input id="c-email" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} className={inputClass} />

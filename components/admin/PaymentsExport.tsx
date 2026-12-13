@@ -36,7 +36,7 @@ export function PaymentsExport({ query }: { query: string }) {
     <div className="space-y-2">
       {!asking && <button type="button" onClick={download} disabled={busy} className="min-h-10 px-4 rounded-xl text-sm font-semibold border border-[#e8e6e0] bg-white hover:bg-[#f8f7f4] disabled:opacity-50">Export CSV</button>}
       {asking && (
-        <form onSubmit={confirm} aria-label="Confirm export with authenticator" className="flex flex-wrap items-center gap-2">
+        <form method="post" action="/api/form/needs-js" onSubmit={confirm} aria-label="Confirm export with authenticator" className="flex flex-wrap items-center gap-2">
           <label className="text-sm font-semibold" htmlFor="export-code">Authenticator code to export</label>
           <input id="export-code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} className="h-10 w-32 rounded-xl border border-[#e8e6e0] px-3 text-sm" />
           <button type="submit" disabled={busy || code.replace(/\s/g, "").length < 6} className="min-h-10 px-4 rounded-xl text-sm font-semibold border border-[#e8e6e0] bg-white hover:bg-[#f8f7f4] disabled:opacity-50">Confirm and download</button>

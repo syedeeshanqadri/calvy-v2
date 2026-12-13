@@ -35,7 +35,7 @@ export function CouponForm() {
   }
 
   return (
-    <form onSubmit={submit} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <form method="post" action="/api/form/needs-js" onSubmit={submit} className="bg-white rounded-2xl border border-[#e8e6e0] p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className={lab}>Code<input required className={field} value={f.code} onChange={(e) => set("code", e.target.value)} maxLength={24} placeholder="WELCOME10" /></label>
       <label className={lab}>Name (internal)<input required className={field} value={f.name} onChange={(e) => set("name", e.target.value)} maxLength={80} /></label>
       <label className={lab}>What it discounts

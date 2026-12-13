@@ -56,7 +56,7 @@ export function ProfileCard({ name, email }: { name: string; email: string }) {
   return (
     <section aria-labelledby="prof" className="acct-card p-5 space-y-4">
       <h3 id="prof" className="font-display text-lg font-bold text-cv-ink">Profile</h3>
-      <form onSubmit={save} className="space-y-4">
+      <form method="post" action="/api/form/needs-js" onSubmit={save} className="space-y-4">
         <div>
           <label htmlFor="p-email" className="text-sm font-medium block mb-1.5">Email</label>
           <input id="p-email" value={email} readOnly className={`${inputClass} bg-[#f8f7f4]`} />
@@ -136,7 +136,7 @@ export function DeleteAccountCard({ email, pendingUntil }: { email: string; pend
           {!open ? (
             <button type="button" onClick={() => setOpen(true)} className="mt-4 min-h-11 px-4 rounded-xl border border-red-200 text-red-700 text-sm font-semibold hover:bg-red-50">Request deletion</button>
           ) : (
-            <form onSubmit={request} className="mt-4 space-y-3">
+            <form method="post" action="/api/form/needs-js" onSubmit={request} className="mt-4 space-y-3">
               <div>
                 <label htmlFor="del-email" className="text-sm font-medium block mb-1.5">Type your email ({email}) to confirm</label>
                 <input id="del-email" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className={inputClass} />

@@ -46,7 +46,7 @@ export function DemoButton({ className, children, source = "demo-modal" }: { cla
             <button type="button" onClick={close} className="mt-6 w-full min-h-12 rounded-xl bg-cv-blue hover:bg-cv-blue-dark text-white font-semibold">Done</button>
           </div>
         ) : (
-          <form onSubmit={submit} noValidate className="space-y-4">
+          <form method="post" action="/api/form/needs-js" onSubmit={submit} noValidate className="space-y-4">
             <p className="text-sm text-gray-500">Tell us where to reach you and we will set up a short walkthrough of Calvy for your business.</p>
             <div>
               <label htmlFor="demo-email" className="text-sm font-medium text-gray-800 block mb-1.5">Email</label>

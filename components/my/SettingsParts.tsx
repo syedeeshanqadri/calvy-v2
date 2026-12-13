@@ -23,7 +23,7 @@ export function SetPasswordCard() {
       <h3 id="setpw" className="flex items-center gap-2 font-display text-lg font-bold text-cv-ink"><KeyRound size={18} aria-hidden />Set a password</h3>
       <p className="mt-1 text-sm text-cv-mute">Optional. Without one, we email you a link whenever you sign in.</p>
       {state.done ? <p role="status" className="mt-3 text-sm text-green-700">Password saved.</p> : (
-        <form onSubmit={save} className="mt-3 space-y-3">
+        <form method="post" action="/api/form/needs-js" onSubmit={save} className="mt-3 space-y-3">
           <label htmlFor="set-pw" className="sr-only">New password</label>
           <input id="set-pw" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" className={inputClass} />
           {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
