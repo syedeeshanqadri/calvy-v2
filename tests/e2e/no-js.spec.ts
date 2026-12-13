@@ -49,13 +49,35 @@ test("scripts blocked (not off): the dashboard shows the message after a few sec
   await page.getByRole("button", { name: /sign in|log in/i }).click();
   await page.waitForURL(/\/dashboard/, { timeout: 60_000 });
   // A page whose scripts run: the message stays hidden well past the delay.
-  await page.waitForTimeout(6500);
+  await page.waitForTimeout(11_000);
   await expect(page.getByTestId("needs-js-failed")).toBeHidden();
   const state = await page.context().storageState();
   const ctx = await browser.newContext({ baseURL, storageState: state });
   const p = await ctx.newPage();
   await p.route("**/_next/static/**", (r) => r.abort());
   await p.goto("/dashboard");
-  await expect(p.getByTestId("needs-js-failed")).toBeVisible({ timeout: 15_000 });
+  await expect(p.getByTestId("needs-js-failed")).toBeVisible({ timeout: 20_000 });
+  await expect(p.getByTestId("needs-js-failed")).toContainText("Still loading");
+  await ctx.close();
+});
+
+test("slow 3G with scripts on: once the page has started the 'still loading' message never shows", async ({ browser, baseURL, page }) => {
+  await page.goto("/login");
+  await page.getByPlaceholder("you@business.com").fill(OWNER.email);
+  await page.getByPlaceholder("••••••••").fill(OWNER.password);
+  await page.getByRole("button", { name: /sign in|log in/i }).click();
+  await page.waitForURL(/\/dashboard/, { timeout: 60_000 });
+  const state = await page.context().storageState();
+  const ctx = await browser.newContext({ baseURL, storageState: state });
+  const p = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(p);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8 });
+  await p.goto("/dashboard", { timeout: 120_000 });
+  await p.waitForFunction(() => document.documentElement.getAttribute("data-js") === "1", null, { timeout: 120_000 });
+  const late = p.getByTestId("needs-js-failed").first();
+  await expect(late).toBeHidden();
+  await p.waitForTimeout(12_000);
+  await expect(late).toBeHidden();
   await ctx.close();
 });
