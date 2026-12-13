@@ -6,6 +6,10 @@ This replaces the earlier phase-based backlog. It keeps every item from the audi
 
 **Status:** planning only. No app code has been changed by this document.
 
+## Next
+
+PR 2 (no-JS accounts: login, sign-in link, signup + 6-digit code bot check, CSRF, e2e) and PR 3 (/<slug>/book/simple) are parked. Plan approved; WIP branch: none.
+
 ## How to read this plan
 
 - **ID** is `S{step}-{nn}`. The audit's original ID is shown in brackets, for example `[B-04]`, so findings stay traceable. `[new]` marks items the audit did not list.
