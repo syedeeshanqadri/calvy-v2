@@ -1,11 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { createAdminFixture } from "../../scripts/e2e-admin-fixture";
+import { createHash, randomBytes } from "node:crypto";
+import { refusal, type AdminFixture } from "../../scripts/e2e-admin-fixture";
 import { signInAsFixtureAdmin } from "./helpers/admin";
 
 // Admin coupons: create -> edit -> deactivate -> rejected at checkout -> (used) locked -> archive -> shown under "Show archived".
-// The fixture admin is created and removed by hand (not withAdminFixture): changing a coupon writes append-only audit rows, which that helper treats as an error.
-// They are harmless (CI's own throwaway database, or a local database that is not on PROD_DB_HOSTS, see the fixture's refusal()).
+// Changing a coupon writes append-only audit rows, which the shared fixture admin must never leave behind (the shell specs treat that as an error).
+// So this spec uses its OWN admin user (another e-mail); its audit rows stay, harmlessly: CI's throwaway database, or a local one that is not on PROD_DB_HOSTS (refusal()).
+// Needs FEATURE_ONLINE_PAYMENTS=1 (the checkout job) because the fee-coupon check goes through the booking preview.
 test.use({ trace: "off", video: "off", screenshot: "off" });
 
 const SLUG = "e2e-pay-studio";
@@ -13,7 +15,15 @@ const SLUG = "e2e-pay-studio";
 test("admin coupons: create, edit, deactivate (refused at checkout), used coupons lock, archive", async ({ page, context, request, baseURL }) => {
   test.setTimeout(180_000);
   const prisma = new PrismaClient();
-  const fixture = await createAdminFixture(prisma);
+  const why = refusal();
+  if (why) throw new Error(`admin e2e refused: ${why}`);
+  const email = "e2e-coupon-admin@calvy.test";
+  const old = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  if (old) { await prisma.adminSession.deleteMany({ where: { userId: old.id } }); await prisma.user.delete({ where: { id: old.id } }); }
+  const user = await prisma.user.create({ data: { name: "E2E Coupon Admin", email, password: null, emailVerified: new Date(), isSuperAdmin: true } });
+  const adminToken = randomBytes(32).toString("hex");
+  await prisma.adminSession.create({ data: { userId: user.id, tokenHash: createHash("sha256").update(adminToken).digest("hex"), reauthAt: new Date(), lastSeenAt: new Date() } });
+  const fixture = { userId: user.id, adminToken } as AdminFixture;
   const code = `E2E${Date.now().toString(36).toUpperCase()}`;
   try {
     await signInAsFixtureAdmin(context, baseURL ?? "http://localhost:3000", fixture);
@@ -67,7 +77,8 @@ test("admin coupons: create, edit, deactivate (refused at checkout), used coupon
     expect(del.status()).toBe(409);
   } finally {
     await prisma.coupon.deleteMany({ where: { ownerKey: "CALVY", code } }).catch(() => undefined);
-    await fixture.wipe().catch(() => undefined);
+    await prisma.adminSession.deleteMany({ where: { userId: user.id } }).catch(() => undefined);
+    await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
     await prisma.$disconnect();
   }
 });
