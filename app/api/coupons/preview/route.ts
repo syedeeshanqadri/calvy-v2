@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { PUBLIC_SITE_SELECT, isPubliclyLive } from "@/lib/publicSite";
 import { parseBody, text, id, emailField, dateField, timeField } from "@/lib/validation/common";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
+import { couponAttemptGate } from "@/lib/coupons/attempts";
 import { chargeFor, getPayConfig } from "@/lib/onlinePayment";
 import { isFeatureEnabled } from "@/lib/flags";
 import { isVerifiedBooker } from "@/lib/verifiedLimits";
@@ -42,6 +43,7 @@ async function POST_handler(req: NextRequest) {
   if (!parsed.ok) return parsed.res;
   const { businessSlug, serviceIds, email, phone, date, time, verifiedTicket } = parsed.data;
   const code = parsed.data.code?.trim() || null;
+  if (code) { const tooMany = await couponAttemptGate(req, email); if (tooMany) return tooMany; }
 
   const business = await prisma.business.findUnique({ where: { slug: businessSlug }, include: { services: { where: { isActive: true } }, owner: PUBLIC_SITE_SELECT.owner } });
   // Not public (unpublished, held or suspended: lib/publicSite.ts) answers exactly like an unknown business, the same 404 as the page.

@@ -1,3 +1,4 @@
+import { couponAttemptGate } from "@/lib/coupons/attempts";
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -19,6 +20,7 @@ async function GET_handler(req: NextRequest) {
   if (!session?.user?.businessId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const q = parseQuery(req.url, query);
   if (!q.ok) return q.res;
+  if (q.data.coupon) { const tooMany = await couponAttemptGate(req, `b:${session.user.businessId}`); if (tooMany) return tooMany; }
   const b = await prisma.business.findUnique({ where: { id: session.user.businessId }, select: { currency: true } });
   if (!b) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   if (billingGateway(b) === "RAZORPAY") {

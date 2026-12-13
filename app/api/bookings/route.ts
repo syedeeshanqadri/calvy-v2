@@ -9,6 +9,7 @@ import { sendPushToBusiness } from "@/lib/push";
 import { shortName } from "@/lib/pushRouting";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
+import { couponAttemptGate } from "@/lib/coupons/attempts";
 import { findOrCreateClient } from "@/lib/clients";
 import { recordWhatsAppConsent, whatsappOffered } from "@/lib/whatsapp/consent";
 import { parseBody } from "@/lib/validation/common";
@@ -238,6 +239,7 @@ async function bookingHandler(req: NextRequest) {
   let businessCodeConsumed = false;
   const biz = business;
   const typedCode = parsed.data.couponCode;
+  if (typedCode?.trim()) { const tooMany = await couponAttemptGate(req, clientEmail ?? null); if (tooMany) return tooMany; }
   async function applyBusinessDiscount(start: Date | null): Promise<NextResponse | null> {
     const r = await resolveBusinessDiscount(prisma, {
       business: biz, offersEnabled: !!limits.offers && !followUpOfId, services: orderedServices.map((s) => ({ id: s.id, price: s.price })), start,
