@@ -99,7 +99,7 @@ async function chooseProWithCoupon(page: Page, code: string) {
 
 /** Razorpay's own page cannot send anyone back: it opens in another tab while OUR waiting page stays here and moves on by itself once Razorpay confirms. */
 async function approveOnRazorpay(page: Page, context: import("@playwright/test").BrowserContext) {
-  await expect(page.getByTestId("approve-wait")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("main").getByTestId("approve-wait")).toBeVisible({ timeout: 30_000 });
   const [popup] = await Promise.all([context.waitForEvent("page"), page.getByTestId("approve-open").click()]);
   await expect(popup.getByTestId("rzp-hosted")).toBeVisible({ timeout: 30_000 });
   await popup.close();
