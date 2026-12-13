@@ -1,3 +1,4 @@
+import { couponAttemptGate } from "@/lib/coupons/attempts";
 import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -26,6 +27,7 @@ async function POST_handler(req: NextRequest) {
   if (!limit.ok) return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
   const parsed = await parseBody(req, schema);
   if (!parsed.ok) return parsed.res;
+  if (parsed.data.couponCode) { const tooMany = await couponAttemptGate(req, `b:${businessId}`); if (tooMany) return tooMany; }
   const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true } });
   if (!business) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   // Everyone is billed on Razorpay (rupees for India, dollars abroad); India can be pinned back to Cashfree with CALVY_INDIA_PLAN_GATEWAY=cashfree.

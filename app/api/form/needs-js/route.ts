@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
  * The same-site check for form posts is the proxy's (Origin/Host); this answers 303 to a fixed page, so there is nothing to forge.
  */
 async function POST_handler(req: NextRequest) {
-  let back = "/";
+  let back = "/login";
   try {
     const ref = req.headers.get("referer");
     if (ref) { const u = new URL(ref); if (u.host === req.nextUrl.host && /^\/[A-Za-z0-9/_-]{0,80}$/.test(u.pathname)) back = u.pathname; }
-  } catch { /* no usable referer: back to the home page */ }
+  } catch { /* no usable referer: back to the sign-in page */ }
   const target = publicUrl(req, "/needs-javascript");
   target.searchParams.set("back", back);
   const res = NextResponse.redirect(target, 303);
