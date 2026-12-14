@@ -19,6 +19,8 @@ describe("S27 CSRF origin check", () => {
     expect(csrfBlocked({ ...base, origin: "https://evil.example" })).toBe(true);
     expect(csrfBlocked({ ...base, origin: "https://calvy.io.evil.example" })).toBe(true);
     expect(csrfBlocked({ ...base, origin: "null" })).toBe(true);
+    expect(csrfBlocked({ ...base, origin: "null", secFetchSite: "cross-site" })).toBe(true);
+    expect(csrfBlocked({ ...base, origin: "null", secFetchSite: "same-origin" })).toBe(false); // our own no-referrer page posting to us
     expect(csrfBlocked({ ...base, secFetchSite: "cross-site" })).toBe(true);
   });
   it("never blocks reads, webhooks, cron or NextAuth", () => {

@@ -70,7 +70,9 @@ export function csrfBlocked(opts: {
     const oh = hostOf(opts.origin);
     return !(oh && allowedHost(oh));
   }
-  if (opts.origin === "null") return true; // sandboxed iframe / privacy redirect: never a legitimate form of ours
+  // Origin "null": a sandboxed iframe or privacy redirect (never ours), EXCEPT a page of ours that sends no Referer (Referrer-Policy: no-referrer, as on the
+  // emailed-link and booking pages): the browser then writes Origin: null but still says Sec-Fetch-Site: same-origin, which a cross-site page cannot fake.
+  if (opts.origin === "null") return opts.secFetchSite !== "same-origin";
   const sfs = opts.secFetchSite;
   if (sfs) return !(sfs === "same-origin" || sfs === "same-site" || sfs === "none");
   return false;

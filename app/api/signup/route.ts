@@ -11,7 +11,7 @@ import { parseBody } from "@/lib/validation/common";
 import { signupSchema } from "@/lib/validation/public";
 import { detectRegion, detectCountry, currencyFor } from "@/lib/onboarding";
 import { checkTurnstile, TURNSTILE_MESSAGES } from "@/lib/turnstile";
-import { BOT_CHECK_FALLBACK, BOT_CHECK_TURNSTILE, FALLBACK_LIMITS, emailDomain, fallbackDetail, fallbackFormRefusal } from "@/lib/botCheck";
+import { BOT_CHECK_FALLBACK, BOT_CHECK_TURNSTILE, FALLBACK_LIMITS, browserLabel, emailDomain, fallbackDetail, fallbackFormRefusal } from "@/lib/botCheck";
 import { SIGNUP_DEVICE_COOKIE, signupDeviceCookieOptions, signupDeviceValue } from "@/lib/signupDevice";
 import { upsertSignupLead } from "@/lib/leads";
 import { signTicket } from "@/lib/signedTicket";
@@ -29,12 +29,13 @@ async function fallbackRefusal(p: { ip: string; email: string; honeypot?: string
   const form = fallbackFormRefusal({ honeypot: p.honeypot, formMs: p.formMs });
   if (form) return form;
   const L = FALLBACK_LIMITS;
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, d] = await Promise.all([
     rateLimit(`signup-fallback:${p.ip}`, L.ip.limit, L.ip.windowMs),
     rateLimit(`signup-fallback-day:${p.ip}`, L.ipDay.limit, L.ipDay.windowMs),
     rateLimit(`signup-fallback-domain:${emailDomain(p.email)}`, L.domain.limit, L.domain.windowMs),
+    rateLimit(`signup-fallback-email:${p.email.trim().toLowerCase()}`, L.email.limit, L.email.windowMs),
   ]);
-  return a.ok && b.ok && c.ok ? null : "rate-limited";
+  return a.ok && b.ok && c.ok && d.ok ? null : "rate-limited";
 }
 
 async function POST_handler(req: NextRequest) {
@@ -49,8 +50,9 @@ async function POST_handler(req: NextRequest) {
 
   const parsed = await parseBody(req, signupSchema);
   if (!parsed.ok) return parsed.res;
-  const { name, businessName, email, phone, timezone, turnstileToken, turnstileClient, hp_company_url, formMs } = parsed.data;
-  const bot = await checkTurnstile(turnstileToken, ip, { client: turnstileClient });
+  const { name, businessName, email, phone, timezone, turnstileToken, turnstileClient, hp_company_url, formMs, noJs } = parsed.data;
+  // A plain-form sign-up (no JavaScript) cannot run Turnstile: it always takes the fallback path below, with all of its gates.
+  const bot: Awaited<ReturnType<typeof checkTurnstile>> = noJs ? { ok: false, reason: "client-blocked", code: "blocked" } : await checkTurnstile(turnstileToken, ip, { client: turnstileClient });
   let botCheck: string | null = bot.ok && !bot.skipped ? BOT_CHECK_TURNSTILE : null;
   let fallbackWhy: string | null = null; // why Turnstile could not run, kept on the lead and in the team email (the log is lost on redeploy)
   if (!bot.ok && bot.reason === "client-blocked") {
@@ -60,8 +62,8 @@ async function POST_handler(req: NextRequest) {
       logger.warn("[turnstile] fallback refused", { why: refusal, client: turnstileClient ?? null });
       return NextResponse.json({ error: refusal === "rate-limited" ? "Too many sign-ups from this connection. Please try again later." : "We could not confirm you are not a robot. Please reload the page and try again.", code: "turnstile-fallback-refused" }, { status: refusal === "rate-limited" ? 429 : 400 });
     }
-    fallbackWhy = fallbackDetail(turnstileClient, req.headers.get("user-agent"), turnstileClient?.brave);
-    logger.warn("[turnstile] fallback", { client: turnstileClient ?? null, domain: emailDomain(email), detail: fallbackWhy });
+    fallbackWhy = noJs ? `no JavaScript · ${browserLabel(req.headers.get("user-agent"))}` : fallbackDetail(turnstileClient, req.headers.get("user-agent"), turnstileClient?.brave);
+    logger.warn("[turnstile] fallback", { client: turnstileClient ?? (noJs ? { reason: "no-javascript" } : null), domain: emailDomain(email), detail: fallbackWhy });
     botCheck = BOT_CHECK_FALLBACK;
   } else if (!bot.ok) {
     return NextResponse.json({ error: TURNSTILE_MESSAGES[bot.code], code: `turnstile-${bot.code}` }, { status: 400 });

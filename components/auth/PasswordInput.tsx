@@ -17,10 +17,12 @@ interface Props {
   hint?: string;
   error?: string;
   describedBy?: string;
+  /** The form field name, so a plain HTML form post (no JavaScript) carries it. */
+  name?: string;
 }
 
 export default function PasswordInput({
-  id, label, value, onChange, autoComplete, placeholder, required = true, minLength, labelAction, hint, error, describedBy,
+  id, label, value, onChange, autoComplete, placeholder, required = true, minLength, labelAction, hint, error, describedBy, name,
 }: Props) {
   const [shown, setShown] = useState(false);
   const hintId = `${id}-hint`;
@@ -35,6 +37,7 @@ export default function PasswordInput({
       <div className="relative">
         <input
           id={id}
+          name={name}
           type={shown ? "text" : "password"}
           required={required}
           minLength={minLength}

@@ -26,12 +26,12 @@ function SignupAside() {
 }
 
 /** Passwordless sign-up: name, business name, email, phone (required in India). No password and no email step: the owner is signed in at once. */
-export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | null }) {
+export default function SignupForm({ turnstileSiteKey, csrf, stamp, initialError }: { turnstileSiteKey: string | null; csrf: string; stamp: string; initialError?: string }) {
   const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile, isReady: turnstileReady, interactive: turnstileInteractive, blocked: turnstileBlocked } = useTurnstile(turnstileSiteKey);
   const router = useRouter();
   const [form, setForm] = useState({ name: "", businessName: "", email: "", phone: "" });
   const [phoneRequired, setPhoneRequired] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError ?? "");
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(false); // waiting for the bot check ("Checking you're human…")
   const [retryable, setRetryable] = useState(false); // the last failure was the bot check: show Retry
@@ -117,27 +117,43 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
       <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-1">Create your account</h1>
       <p className="text-[#6b6b80] text-sm mb-7">Get your website in under 10 minutes. No password needed now.</p>
 
-      <form method="post" action="/api/form/needs-js" onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" action="/api/form/signup" onSubmit={handleSubmit} className="space-y-4">
+        <input type="hidden" name="csrf" value={csrf} />
+        <input type="hidden" name="ft" value={stamp} />
+        <noscript>
+          <div>
+            <label htmlFor="signup-timezone" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Where is your business?</label>
+            <select id="signup-timezone" name="timezone" className={inputClass} defaultValue="Asia/Kolkata">
+              <option value="Asia/Kolkata">India</option>
+              <option value="Asia/Dubai">United Arab Emirates</option>
+              <option value="Europe/London">United Kingdom</option>
+              <option value="America/New_York">United States</option>
+              <option value="Australia/Sydney">Australia</option>
+              <option value="UTC">Somewhere else</option>
+            </select>
+          </div>
+          <p className="text-xs text-[#6b6b80] mt-2">Without scripts we cannot run our robot check, so we will email you a 6-digit code to confirm your address right after this.</p>
+        </noscript>
         <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="signup-name" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Your name</label>
-          <input id="signup-name" type="text" required autoComplete="name" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Alex Johnson" className={inputClass} />
+          <input id="signup-name" name="name" type="text" required autoComplete="name" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Alex Johnson" className={inputClass} />
         </div>
         <div>
           <label htmlFor="signup-email" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Email</label>
-          <input id="signup-email" type="email" required autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@business.com" className={inputClass} />
+          <input id="signup-email" name="email" type="email" required autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@business.com" className={inputClass} />
         </div>
         </div>
         <div>
           <label htmlFor="signup-phone" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">
             Phone number {!phoneRequired && <span className="text-[#6b6b80] font-normal">(optional)</span>}
           </label>
-          <input id="signup-phone" type="tel" required={phoneRequired} autoComplete="tel" inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder={phoneRequired ? "+91 98765 43210" : "+1 555 000 0000"} className={inputClass} />
+          <input id="signup-phone" name="phone" type="tel" required={phoneRequired} autoComplete="tel" inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder={phoneRequired ? "+91 98765 43210" : "+1 555 000 0000"} className={inputClass} />
         </div>
 
         <div>
           <label htmlFor="signup-business" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Business name</label>
-          <input id="signup-business" type="text" required autoComplete="organization" value={form.businessName} onChange={(e) => set("businessName", e.target.value)} placeholder="Glow Salon" className={inputClass} />
+          <input id="signup-business" name="businessName" type="text" required autoComplete="organization" value={form.businessName} onChange={(e) => set("businessName", e.target.value)} placeholder="Glow Salon" className={inputClass} />
         </div>
 
         <div role="alert">
@@ -152,7 +168,7 @@ export default function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: str
 
         {/* Honeypot: invisible to people and to screen readers, skipped by Tab; a bot that fills every input gives itself away. */}
         <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
-          <label>Leave this empty<input type="text" name="hp_company_url" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} /></label>
+          <label htmlFor="signup-hp">Leave this empty<input id="signup-hp" type="text" name="hp_company_url" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} /></label>
         </div>
         {turnstileBlocked && (
           <p role="status" data-testid="turnstile-blocked-note" className="text-sm text-[#0f0f1a] bg-[#f4f7fb] rounded-xl px-4 py-3">
