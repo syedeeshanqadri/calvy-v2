@@ -234,6 +234,21 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
 .glass-app .g-sheet-body { flex: 1; overflow-y: auto; padding: 8px 16px 24px; overscroll-behavior: contain; }
 .glass-app .g-illu { display: block; max-width: 100%; height: auto; color: var(--g-primary); }
 
+/* Form controls and list rows (settings, patient flow, appointments): big touch targets, 16px text so phones never zoom. */
+.glass-app .g-field { display: grid; gap: 6px; font-size: 14px; color: var(--g-muted); font-weight: 600; }
+.glass-app .g-input, .glass-app .g-select, .glass-app .g-textarea {
+  width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--g-border); background: rgba(255,255,255,.75);
+  color: var(--g-text); font: 400 16px/1.2 var(--font-dm), system-ui, sans-serif;
+}
+.glass-app .g-textarea { padding: 12px 14px; min-height: 96px; }
+.glass-app .g-input:focus-visible, .glass-app .g-select:focus-visible, .glass-app .g-textarea:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 1px; }
+.glass-app .g-row { display: flex; align-items: center; gap: 14px; padding: 16px; min-height: 64px; border-radius: 20px; text-decoration: none; color: var(--g-text); }
+.glass-app a.g-row:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 2px; }
+.glass-app .g-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--g-border); background: rgba(255,255,255,.6); font: 600 15px/1 var(--font-dm), system-ui, sans-serif; color: var(--g-text); cursor: pointer; }
+.glass-app .g-chip[aria-pressed="true"] { background: var(--g-primary); color: #fff; border-color: transparent; }
+.glass-app .g-error { color: #b42318; font-weight: 600; }
+.glass-app .g-ok { color: #067647; font-weight: 600; }
+
 /* A glass scope with no page of its own (a sheet opened from the normal dashboard): no background shapes, no height. */
 .glass-app.g-bare { min-height: 0; overflow: visible; background: transparent; }
 .glass-app.g-bare::before, .glass-app.g-bare::after, .glass-app.g-bare .g-blob { display: none; }
