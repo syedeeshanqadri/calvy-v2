@@ -6,6 +6,7 @@ import {
   BarChart2, Wrench, Link2, ChevronLeft, SlidersHorizontal,
   Sparkles, UserCog, Wallet, Globe, Megaphone, Receipt, LifeBuoy, ListOrdered,
   Bell, BadgePercent,
+  ConciergeBell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFlags } from "@/components/providers/FlagsProvider";
@@ -21,6 +22,7 @@ import { PlanBadge } from "@/components/dashboard/PlanBadge";
 const NAV_ITEMS: { label: string; href: string; icon: typeof LayoutDashboard; flag?: FeatureFlag; term?: TermKey; tokenOnly?: boolean; memberOnly?: boolean; billing?: boolean }[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Queue", href: "/dashboard/queue", icon: ListOrdered, tokenOnly: true },
+  { label: "Reception", href: "/dashboard/reception", icon: ConciergeBell, tokenOnly: true },
   { term: "appointment", label: "Appointments", href: "/dashboard/appointments", icon: Calendar },
   { term: "client", label: "Clients", href: "/dashboard/clients", icon: Users },
   { label: "Staff", href: "/dashboard/staff", icon: UserCog },
@@ -51,7 +53,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const billing = useBilling();
   // Plan & billing is always listed: a team member sees it greyed out with the reason instead of not finding it.
   const items = NAV_ITEMS.filter((i) => i.billing || ((!i.flag || flags[i.flag]) && (!i.tokenOnly || tokenMode) && allows(i.href) && (!i.memberOnly || !isOwner)));
-  const mainCount = tokenMode ? 5 : 4;
+  const mainCount = tokenMode ? 6 : 4;
 
   return (
     <aside className={cn("flex flex-col bg-white h-dvh border-r border-[#e8e6e0] transition-all duration-300", collapsed ? "w-16" : "w-64")}>

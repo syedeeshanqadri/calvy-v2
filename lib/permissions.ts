@@ -98,6 +98,7 @@ export function can(perms: readonly string[] | ReadonlySet<string>, needed: Perm
 export const ROUTE_PERMISSIONS: { prefix: string; any: Permission[] }[] = [
   { prefix: "/dashboard/appointments", any: ["appointments.view_all", "appointments.view_own"] },
   { prefix: "/dashboard/queue", any: ["queue.control"] },
+  { prefix: "/dashboard/reception", any: ["queue.control"] },
   { prefix: "/dashboard/calendar", any: ["calendar.manage", "appointments.view_all", "appointments.view_own"] },
   { prefix: "/dashboard/clients", any: ["customers.view"] },
   { prefix: "/dashboard/services", any: ["services.manage"] },
