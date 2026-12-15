@@ -17,7 +17,7 @@ export async function formCsrfToken(returnTo: string): Promise<string> {
   // A client-side navigation (a <Link> or a prefetch: a fetch, not a document load) runs scripts, which do not use the token: answer without one rather than send the router through a redirect.
   // A full page load with no cookie yet goes and gets it; if a script-less post ever arrives without a token it is refused and lands on a fresh page.
   const dest = h.get("sec-fetch-dest");
-  if (!v && dest && dest !== "document") return "";
+  if (!v && dest !== "document") return ""; // also non-browsers (health checks, crawlers): no cookie jar, so a redirect would loop
   if (!v) redirect(`/api/form/csrf?next=${encodeURIComponent(returnTo)}`);
   return csrfFieldFor(v);
 }
