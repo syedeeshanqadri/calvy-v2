@@ -191,6 +191,49 @@ export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionI
   };
 }
 
+export interface ReceptionCard {
+  session: QueueSessionInfo;
+  /** The token in the cabin now. */
+  serving: QueueRow | null;
+  /** The next three waiting tokens. */
+  next: QueueRow[];
+  /** Everyone still waiting (for search). */
+  waiting: QueueRow[];
+  lateMinutes: number;
+  sessionClosed: boolean;
+}
+
+/** One card per doctor session running on `date`, each with who is in the cabin and who is next (reception home). */
+export async function loadReceptionScreen(biz: QueueBusiness, date: string, scope: QueueScope = { kind: "all" }): Promise<{ cards: ReceptionCard[] }> {
+  assertRealDate(date);
+  const all = await prisma.tokenSession.findMany({
+    where: { businessId: biz.id, isActive: true, ...sessionWhere(scope) }, include: { staff: { select: { name: true } } }, orderBy: [{ startMin: "asc" }, { name: "asc" }],
+  });
+  const today = all.filter((s) => s.weekdays.includes(weekdayOf(date)));
+  if (today.length === 0) return { cards: [] };
+  const [apps, days] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { businessId: biz.id, tokenSessionId: { in: today.map((s) => s.id) }, sessionDate: dateOnly(date), tokenNumber: { not: null } },
+      include: rowInclude, orderBy: { tokenNumber: "asc" },
+    }),
+    prisma.sessionDay.findMany({ where: { tokenSessionId: { in: today.map((s) => s.id) }, date: dateOnly(date) }, select: { tokenSessionId: true, lateMinutes: true, closedAt: true } }),
+  ]);
+  const cards = today.map((s) => {
+    const mine = apps.filter((a) => a.tokenSessionId === s.id);
+    const rows = mine.filter(onScreen);
+    const day = days.find((d) => d.tokenSessionId === s.id);
+    const late = day?.lateMinutes ?? 0;
+    const order = openQueue(rows.map(toItem)).map((i) => i.id);
+    const etas = etasFor(order, rows, s, date, biz.timezone, late);
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const open = order.map((id, i) => toRow(byId.get(id)!, etas[id], i + 1, biz.timezone));
+    const serving = open.find((r) => r.state === "SERVING") ?? null;
+    const waiting = open.filter((r) => r.state !== "SERVING");
+    return { session: infoFor(s, mine), serving, next: waiting.slice(0, 3), waiting, lateMinutes: late, sessionClosed: !!day?.closedAt };
+  });
+  return { cards };
+}
+
 const STATUS_FOR: Partial<Record<QueueState, string>> = { DONE: "completed", NO_SHOW: "no-show", MOVED: "cancelled", CANCELLED: "cancelled" };
 
 async function writePlan(tx: Tx, rows: RowWithRelations[], plan: QueuePlan, session: { startMin: number; minutesPerToken: number }, date: string, tz: string, lateMinutes = 0) {

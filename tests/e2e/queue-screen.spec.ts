@@ -26,6 +26,7 @@ test.beforeAll(async () => {
   
   await db.business.update({ where: { id: biz.id }, data: { queueControl: "BOTH" } });
   await db.appointment.deleteMany({ where: { businessId: biz.id } });
+  await db.client.deleteMany({ where: { businessId: biz.id, email: { startsWith: "delivered+screen" } } });
   await db.sessionDay.deleteMany({ where: { tokenSession: { businessId: biz.id } } });
   const day = new Date(`${DATE}T00:00:00Z`);
   let i = 0;
@@ -63,4 +64,30 @@ test("the owner lands on the queue, checks a patient in, calls the first token a
 
   await page.getByTestId("btn-attended").click();
   await expect(page.getByTestId("now-seeing")).toContainText("Token 2");
+});
+
+test("reception home shows a card per doctor, finds a patient by name and sends the next one in", async ({ page }) => {
+  await signIn(page, OWNER.email, OWNER.password);
+  await page.goto("/dashboard/reception");
+  await page.locator('input[type="date"]').fill(DATE);
+  const cards = page.locator('[data-testid^="card-"]');
+  await expect(cards).toHaveCount(2);
+
+  await page.getByTestId("reception-search").fill("other doc");
+  await expect(page.getByTestId("search-results")).toContainText("Other Doctor Patient");
+  await page.getByTestId("search-results").getByRole("button", { name: "Check in" }).click();
+  await page.getByTestId("reception-search").fill("");
+  await expect(page.getByRole("button", { name: "Here" })).toHaveCount(1);
+
+  const cardB = cards.filter({ hasText: "Other Doctor Patient" });
+  await expect(cardB.locator('[data-testid^="cabin-"]')).toHaveText("Free");
+  await cardB.locator('[data-testid^="send-in-"]').click();
+  await expect(cardB.locator('[data-testid^="cabin-"]')).toContainText("Other Doctor Patient");
+
+  await page.getByTestId("reception-walk-in").click();
+  await page.getByTestId("walk-in-doctor").selectOption({ index: 0 });
+  await page.getByRole("dialog").getByLabel("Name").fill("Walk In Wendy");
+  await page.getByRole("dialog").getByLabel("Phone").fill("9876511111");
+  await page.getByTestId("reception-walk-in-submit").click();
+  await expect(page.getByTestId("reception")).toContainText("Walk In Wendy");
 });
