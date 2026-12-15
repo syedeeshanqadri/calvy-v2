@@ -137,3 +137,11 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 **What happened:** the production app container has no Cashfree credentials (CASHFREE_APP_ID, CASHFREE_SECRET_KEY, CASHFREE_ENV are all unset there, checked by length only), so the Cashfree cancel could not be sent. As agreed, nothing was changed: the subscription row (`cmxh9gszs001v13wj86upcjfo`) is still ACTIVE and the business is still on its paid plan. Only the backup from the entry above exists.
 
 **Options:** (1) cancel the mandate in the Cashfree dashboard by hand (subscription id starts `calvy_sub_cmvm`), then have the row ended in the database; or (2) give the owner's OK to end the row in the database only, leaving the Cashfree side to expire or be cancelled by hand.
+
+## 2026-12-15: city-care-clinic Sandbox Cashfree subscription ended in the database (owner-approved)
+
+**Why:** it was a Sandbox test subscription (nothing live at Cashfree to cancel); the owner asked to end the row and move the business to Free.
+
+**What (production database, one transaction):** `Subscription cmxh9gszs001v13wj86upcjfo`: state ACTIVE → ENDED, endedReason "ended by owner", pending change and charge cleared, currentPeriodEnd set to now. `Business city-care-clinic`: plan business → free, planStatus active → free. No Cashfree call was made. Backup taken first: `/root/backups/calvy-prod-pre-citycare-cashfree-end-20261215-0542.dump` (entry above).
+
+**How to undo:** restore the two rows from that dump, or set the subscription back to ACTIVE (previous period end 2027-01-10) and the business back to plan business, planStatus active.
