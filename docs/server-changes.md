@@ -145,3 +145,13 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 **What (production database, one transaction):** `Subscription cmxh9gszs001v13wj86upcjfo`: state ACTIVE → ENDED, endedReason "ended by owner", pending change and charge cleared, currentPeriodEnd set to now. `Business city-care-clinic`: plan business → free, planStatus active → free. No Cashfree call was made. Backup taken first: `/root/backups/calvy-prod-pre-citycare-cashfree-end-20261215-0542.dump` (entry above).
 
 **How to undo:** restore the two rows from that dump, or set the subscription back to ACTIVE (previous period end 2027-01-10) and the business back to plan business, planStatus active.
+
+## 2026-12-15: meta-review-clinic and sharma-family-clinic moved to Free (owner-requested, test data)
+
+**Why:** both are test clinics on an admin-set Professional plan with no subscription. Since step 37 an India clinic on Premium pays Calvy's Rs 10 fee; the owner does not want test data charged on an admin-set plan.
+
+**Backup first:** `/root/backups/calvy-prod-pre-clinic-test-free-20261215.dump` on the VPS (pg_dump -Fc of the production database, taken just before the change).
+
+**What (production database):** `UPDATE "Business" SET plan='free', "planStatus"='free'` for slugs `meta-review-clinic` and `sharma-family-clinic` (2 rows, both had plan professional / active and no Subscription rows). Nothing else changed.
+
+**How to undo:** `UPDATE "Business" SET plan='professional', "planStatus"='active' WHERE slug IN ('meta-review-clinic','sharma-family-clinic')`, or restore the two rows from the dump.
