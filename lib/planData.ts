@@ -7,6 +7,9 @@ export interface PlanLimits {
   maxMonthlyAppointments: number;
   maxBroadcastsPerMonth: number; // -1 = unlimited, 0 = disabled
   maxTeamMembers: number;        // team logins besides the owner; -1 = unlimited, 0 = owner only
+  maxDoctorLogins: number;       // India clinics only: doctor logins (linked to a Staff record); -1 = unlimited, 0 = none
+  maxReceptionLogins: number;    // India clinics only: reception logins
+  clinicPlatformFeeMinorIN: number; // India clinics only: Calvy's fee per booking on this plan, paise (0 = none)
   platformFeeMinorIN: number;    // Calvy fee per public online booking in India, paise (0 = none)
   // Feature flags
   analytics: boolean;
@@ -36,6 +39,9 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     maxMonthlyAppointments: 60,
     maxBroadcastsPerMonth: 0,
     maxTeamMembers: 0,
+    maxDoctorLogins: 6,
+    maxReceptionLogins: 1,
+    clinicPlatformFeeMinorIN: 0,
     platformFeeMinorIN: 1000,
     analytics: false,
     customBranding: false,
@@ -61,6 +67,9 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     maxMonthlyAppointments: 100,
     maxBroadcastsPerMonth: 0,
     maxTeamMembers: 0,
+    maxDoctorLogins: 0,
+    maxReceptionLogins: 0,
+    clinicPlatformFeeMinorIN: 0,
     platformFeeMinorIN: 0,
     analytics: false,
     customBranding: true,
@@ -86,6 +95,9 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     maxMonthlyAppointments: 2000,
     maxBroadcastsPerMonth: 0,
     maxTeamMembers: 3,
+    maxDoctorLogins: 10,
+    maxReceptionLogins: 3,
+    clinicPlatformFeeMinorIN: 1000,
     platformFeeMinorIN: 0,
     analytics: true,
     customBranding: true,
@@ -111,6 +123,9 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     maxMonthlyAppointments: -1,
     maxBroadcastsPerMonth: -1,
     maxTeamMembers: 10,
+    maxDoctorLogins: 0,
+    maxReceptionLogins: 0,
+    clinicPlatformFeeMinorIN: 0,
     platformFeeMinorIN: 0,
     analytics: true,
     customBranding: true,

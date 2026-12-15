@@ -350,6 +350,11 @@ model PlanConfig {
   maxBroadcastsPerMonth  Int      @default(0)
   /// Team logins besides the owner (-1 = unlimited, 0 = owner only).
   maxTeamMembers         Int      @default(0)
+  /// India clinics only: doctor logins (each linked to its Staff record) and reception logins, counted per role (-1 = unlimited, 0 = none).
+  maxDoctorLogins        Int      @default(0)
+  maxReceptionLogins     Int      @default(0)
+  /// India clinics only: Calvy's per-booking fee (paise) charged on THIS plan even though the plan's platformFeeMinorIN is 0 (Premium = 1000). 0 = none.
+  clinicPlatformFeeMinorIN Int    @default(0)
   /// Calvy platform fee per public online booking in India, in paise (Free = 1000, paid plans = 0).
   platformFeeMinorIN     Int      @default(0)
   // Feature flags

@@ -8,6 +8,7 @@ import { parseQuery } from "@/lib/validation/common";
 import { mandateCheck } from "@/lib/subscriptions/rules";
 import { quoteFor } from "@/lib/subscriptions/service";
 import { razorpayConfig } from "@/lib/subscriptions/razorpay";
+import { indiaPlanBlock } from "@/lib/subscriptions/rules";
 import { billingCurrencyOf, billingGateway, planBillingOn, razorpayAllowedFor } from "@/lib/subscriptions/razorpayService";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +22,15 @@ async function GET_handler(req: NextRequest) {
   const q = parseQuery(req.url, query);
   if (!q.ok) return q.res;
   if (q.data.coupon) { const tooMany = await couponAttemptGate(req, `b:${session.user.businessId}`); if (tooMany) return tooMany; }
-  const b = await prisma.business.findUnique({ where: { id: session.user.businessId }, select: { currency: true } });
+  const b = await prisma.business.findUnique({ where: { id: session.user.businessId }, select: { currency: true, plan: true } });
   if (!b) return NextResponse.json({ error: "Business not found." }, { status: 404 });
   if (billingGateway(b) === "RAZORPAY") {
     const guard = razorpayAllowedFor(b);
     if (!guard.ok) return NextResponse.json({ error: guard.error }, { status: 403 });
     if (!planBillingOn(b) || !razorpayConfig().ok) return NextResponse.json({ error: billingCurrencyOf(b) === "INR" ? "Online plan payments are being set up." : "Plan payments outside India are coming soon." }, { status: 403 });
     const currency = billingCurrencyOf(b);
+    const blocked = indiaPlanBlock(currency, q.data.planId, b.plan);
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
     const r = await quoteFor(session.user.businessId, q.data.planId, q.data.interval, new Date(), q.data.coupon, "RAZORPAY", currency);
     // India with a discounted first period is two steps (pay the first period, then authorise auto-renew); a full coupon skips the first payment.
     const twoStep = currency === "INR" && r.quote.dueMinor < r.newAmount && r.kind !== "downgrade";

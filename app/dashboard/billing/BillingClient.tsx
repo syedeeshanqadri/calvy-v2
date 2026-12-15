@@ -6,7 +6,7 @@ import { formatCurrencyAmount } from "@/lib/currency";
 import { loadPaymentScript, notStarted } from "@/lib/loadPaymentScript";
 import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
 import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
-import { planName } from "@/lib/planCopy";
+import { planNameIn } from "@/lib/planCopy";
 import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
 
 type Interval = "MONTHLY" | "YEARLY";
@@ -217,7 +217,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
   const verifyBlock = askVerify && !verified ? (
     <div data-testid="verify-inline" className="rounded-xl border border-sky-200 bg-sky-50/60 px-4 py-3">
       <p className="text-sm font-semibold text-[#0f0f1a]">First, verify your email</p>
-      <p className="text-sm text-[#3d3d4d] mt-0.5 mb-3">Paying for {planName(askVerify.planId)} needs a verified email. We will send a 6-digit code to {data.verify.email}. You stay on this page, and the checkout opens right after.</p>
+      <p className="text-sm text-[#3d3d4d] mt-0.5 mb-3">Paying for {planNameIn(askVerify.planId, data.currency)} needs a verified email. We will send a 6-digit code to {data.verify.email}. You stay on this page, and the checkout opens right after.</p>
       <VerifyCodeBox email={data.verify.email} tone="plain" onVerified={() => { const a = askVerify; setVerified(true); setAskVerify(null); void openQuote(a.planId, a.code, true); }} />
     </div>
   ) : null;
@@ -227,7 +227,7 @@ export default function BillingClient({ data }: { data: BillingData }) {
     const waiting = !activated && (data.returnState === "authorised" || data.returnState === "pending");
     const failed = !activated && !waiting && (data.returnState === "failed" || declined);
     const unavailable = !activated && !waiting && !failed && (!data.paymentsOn || (!data.isIndia && !data.intlOn));
-    const chosen = ob.plan ? planName(ob.plan) : "your plan";
+    const chosen = ob.plan ? planNameIn(ob.plan, data.currency) : "your plan";
     const tryAgain = () => { setDeclined(false); setError(""); if (data.returnState) router.replace(`/dashboard/billing?plan=${ob.plan === "business" ? "business" : "pro"}&from=onboarding`); else if (ob.plan) void openQuote(ob.plan); };
     const freeBtn = "block w-full min-h-11 text-sm text-[#6b6b80] hover:text-[#0f0f1a]";
     return (

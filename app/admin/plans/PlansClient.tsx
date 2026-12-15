@@ -15,6 +15,9 @@ interface PlanConfig {
   maxMonthlyAppointments: number;
   maxBroadcastsPerMonth: number;
   maxTeamMembers: number;
+  maxDoctorLogins: number;
+  maxReceptionLogins: number;
+  clinicPlatformFeeMinorIN: number;
   platformFeeMinorIN: number;
   analytics: boolean;
   customBranding: boolean;
@@ -164,6 +167,9 @@ export function PlansClient({ plans: initialPlans, tenantCounts }: Props) {
           maxMonthlyAppointments: Number(form.maxMonthlyAppointments),
           maxBroadcastsPerMonth: Number(form.maxBroadcastsPerMonth),
           maxTeamMembers: Number(form.maxTeamMembers),
+          maxDoctorLogins: Number(form.maxDoctorLogins),
+          maxReceptionLogins: Number(form.maxReceptionLogins),
+          clinicPlatformFeeMinorIN: Number(form.clinicPlatformFeeMinorIN),
           platformFeeMinorIN: Number(form.platformFeeMinorIN),
           analytics: form.analytics,
           customBranding: form.customBranding,
@@ -338,6 +344,9 @@ export function PlansClient({ plans: initialPlans, tenantCounts }: Props) {
                     { key: "maxMonthlyAppointments", label: "Appts/month" },
                     { key: "maxBroadcastsPerMonth", label: "Broadcasts/month" },
                     { key: "maxTeamMembers", label: "Team members (besides owner)" },
+                    { key: "maxDoctorLogins", label: "India clinics: doctor logins" },
+                    { key: "maxReceptionLogins", label: "India clinics: reception logins" },
+                    { key: "clinicPlatformFeeMinorIN", label: "India clinics: Calvy fee per booking (paise)" },
                   ].map(({ key, label }) => (
                     <div key={key}>
                       <label className="text-xs font-medium block mb-1.5">{label}</label>

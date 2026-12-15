@@ -6,9 +6,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isActivePlan, type PlanLimits } from "@/lib/plans";
 import { getEffectiveLimits } from "@/lib/getFeatures";
+import { isIndiaClinic, loginRoleDenial } from "@/lib/clinicPlan";
 import { safeTimeZone, utcToZoned, zonedToUtc } from "@/lib/time";
 
-export type LimitKind = "staff" | "services" | "monthlyAppointments" | "upload" | "csv" | "group" | "slotInterval" | "expenses" | "team" | "branding" | "offers";
+export type LimitKind = "staff" | "services" | "monthlyAppointments" | "upload" | "csv" | "group" | "slotInterval" | "expenses" | "team" | "branding" | "offers" | "doctorLogin" | "receptionLogin";
 
 export interface LimitDenial {
   kind: LimitKind;
@@ -42,6 +43,11 @@ export function evaluateLimit(limits: PlanLimits, kind: LimitKind, used = 0): Li
             error: limits.maxTeamMembers === 0 ? "Team logins are not available on your plan. Upgrade to add team members." : `Team limit (${limits.maxTeamMembers}) reached on your plan. Upgrade to add more.`,
           }
         : null;
+    case "doctorLogin":
+    case "receptionLogin": {
+      const d = loginRoleDenial(limits, kind === "doctorLogin" ? "DOCTOR" : "RECEPTION", used);
+      return d ? { kind, status: 402, code: d.code, limit: d.limit, error: d.error } : null;
+    }
     case "services":
       return limits.maxServices !== -1 && used >= limits.maxServices
         ? { kind, status: 402, code: "LIMIT_REACHED", limit: limits.maxServices, error: `Service limit (${limits.maxServices}) reached. Upgrade your plan.` }
@@ -88,7 +94,7 @@ export interface CheckOptions {
 export async function checkLimit(businessId: string, kind: LimitKind, opts: CheckOptions = {}): Promise<LimitDenial | null> {
   const business = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { plan: true, planStatus: true, trialEndsAt: true, currency: true, timezone: true },
+    select: { plan: true, planStatus: true, trialEndsAt: true, currency: true, timezone: true, packId: true },
   });
   if (!business) return { kind, status: 402, code: "PLAN_EXPIRED", error: "Business not found." };
 
@@ -98,6 +104,15 @@ export async function checkLimit(businessId: string, kind: LimitKind, opts: Chec
   const limits = await getEffectiveLimits(business);
 
   if (kind === "group") return (opts.capacity ?? 1) > 1 ? evaluateLimit(limits, kind) : null;
+
+  // Doctor and reception logins are counted per role, and only for an India clinic; for anyone else they are ordinary team logins.
+  if (kind === "doctorLogin" || kind === "receptionLogin") {
+    if (!isIndiaClinic(business)) {
+      return evaluateLimit(limits, "team", limits.maxTeamMembers !== -1 ? await prisma.teamMember.count({ where: { businessId } }) : 0);
+    }
+    const used = await prisma.teamMember.count({ where: { businessId, kind: kind === "doctorLogin" ? "DOCTOR" : "RECEPTION" } });
+    return evaluateLimit(limits, kind, used);
+  }
 
   let used = 0;
   if (kind === "staff" && limits.maxStaff !== -1) {

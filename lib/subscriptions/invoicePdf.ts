@@ -62,7 +62,7 @@ export async function buildInvoicePdf(i: InvoicePdfInput): Promise<Uint8Array> {
   y -= 14; line(); y -= 18;
 
   text("Description", 50, 9, bold); right("Amount", 545, 9, bold); y -= 16;
-  const desc = `Calvy ${planName(i.planId)} plan, ${i.interval === "YEARLY" ? "yearly" : "monthly"} (${date(i.periodStart)} to ${date(i.periodEnd)})`;
+  const desc = `Calvy ${planName(i.planId, i.currency)} plan, ${i.interval === "YEARLY" ? "yearly" : "monthly"} (${date(i.periodStart)} to ${date(i.periodEnd)})`;
   text(desc, 50, 10); right(rs(i.grossMinor), 545, 10); y -= 16;
   if (i.creditMinor > 0) { text("Credit for the unused part of your previous plan", 50, 10); right(`- ${rs(i.creditMinor)}`, 545, 10); y -= 16; }
   if ((i.couponMinor ?? 0) > 0) { text(`Coupon ${i.couponCode ?? ""} (-${rs(i.couponMinor ?? 0)})`.replace("Coupon  ", "Coupon "), 50, 10); right(`- ${rs(i.couponMinor ?? 0)}`, 545, 10); y -= 16; }

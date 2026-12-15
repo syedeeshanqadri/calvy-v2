@@ -10,7 +10,7 @@ import { PackPicker } from "@/components/packs/PackPicker";
 import { getPack } from "@/lib/packs";
 import type { PackId } from "@/lib/packs/types";
 import { REGIONS, currencyForRegion } from "@/lib/regions";
-import { planName, planQuery } from "@/lib/planCopy";
+import { planName, planNameIn, planQuery } from "@/lib/planCopy";
 import { getRegionPricing, formatMoney, isFeatureHeading, PRICING_NOTE } from "@/lib/pricing";
 import { HOURS_PRESETS, SKIPPABLE, STEPS, detectCountry, type Hours } from "@/lib/onboarding";
 import { businessHoursFromJson } from "@/lib/schedule";
@@ -304,11 +304,11 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
             <div className="mt-4 space-y-3">
               <p className="text-sm text-[#6b6b80]">{PRICING_NOTE}</p>
               <div role="radiogroup" aria-label="Plan" className="space-y-3">
-                {pricing.plans.map((p) => (
+                {pricing.plans.filter((p) => !p.contactSales).map((p) => (
                   <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} onClick={() => { setPlan(p.id); setError(""); }}
                     className={`w-full text-left rounded-2xl border-2 p-4 transition-colors ${plan === p.id ? "border-[#0284c7] bg-sky-50/50" : "border-[#e8e6e0] hover:border-[#c9c6bd]"}`}>
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-syne font-bold text-[#0f0f1a]">{p.name}{plan === p.id && <span className="ml-2 text-[10px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Selected</span>}</span>
+                      <span className="font-syne font-bold text-[#0f0f1a]">{p.displayName ?? p.name}{plan === p.id && <span className="ml-2 text-[10px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Selected</span>}</span>
                       <span className="font-syne font-bold text-[#0f0f1a]">{money(p.monthly)}<span className="text-xs font-medium text-[#6b6b80]">{p.monthly === 0 ? " forever" : "/mo"}</span></span>
                     </div>
                     <ul className="mt-2 space-y-1">
@@ -327,12 +327,12 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
               {upgradeTo && paymentsReady && !verified && (
                 <div data-testid="verify-inline" className="rounded-xl border border-sky-200 bg-sky-50/60 px-4 py-3">
                   <p className="text-sm font-semibold text-[#0f0f1a]">First, verify your email</p>
-                  <p className="text-sm text-[#3d3d4d] mt-0.5 mb-3">Paying for {planName(upgradeTo)} needs a verified email. We will send a 6-digit code to {plans.email}. Your setup stays right here.</p>
+                  <p className="text-sm text-[#3d3d4d] mt-0.5 mb-3">Paying for {planNameIn(upgradeTo, st.region === "IN" ? "INR" : null)} needs a verified email. We will send a 6-digit code to {plans.email}. Your setup stays right here.</p>
                   <VerifyCodeBox email={plans.email} tone="plain" onVerified={() => setVerified(true)} />
                 </div>
               )}
               {upgradeTo && paymentsReady && verified && (
-                <p role="status" data-testid="plan-note" className="text-sm text-[#3d3d4d] bg-sky-50 rounded-xl px-4 py-3">Next you will see the {planName(upgradeTo)} checkout, with a coupon field. Nothing is charged until you confirm there. Your site goes live either way.</p>
+                <p role="status" data-testid="plan-note" className="text-sm text-[#3d3d4d] bg-sky-50 rounded-xl px-4 py-3">Next you will see the {planNameIn(upgradeTo, st.region === "IN" ? "INR" : null)} checkout, with a coupon field. Nothing is charged until you confirm there. Your site goes live either way.</p>
               )}
             </div>
           )}
@@ -344,7 +344,7 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
               <button type="button" onClick={() => next(false)} disabled={busy || !canNext} className={primaryBtn}>{busy ? "Saving…" : "Continue"}</button>
             ) : upgradeTo && paymentsReady ? (
               <>
-                <button type="button" onClick={continuePaid} disabled={busy || !verified} className={primaryBtn}>{busy ? "Opening…" : `Continue to ${planName(upgradeTo)} checkout`}</button>
+                <button type="button" onClick={continuePaid} disabled={busy || !verified} className={primaryBtn}>{busy ? "Opening…" : `Continue to ${planNameIn(upgradeTo, st.region === "IN" ? "INR" : null)} checkout`}</button>
                 <button type="button" onClick={continueFree} disabled={busy} data-testid="continue-free" className={`${secondaryBtn} w-full`}>Continue free — upgrade anytime</button>
               </>
             ) : upgradeTo ? (

@@ -66,7 +66,7 @@ describe("price config", () => {
     expect(REGION_PRICING.IN.currency).toBe("INR");
     expect(REGION_PRICING.IN.plans.map((p) => [p.name, p.monthly, p.yearlyPerMonth, p.yearlyTotal])).toEqual([
       ["Free", 0, 0, 0],
-      ["Pro", 349, 299, 3588],
+      ["Pro", 349, 250, 2999],
       ["Business", 799, 699, 8388],
     ]);
     expect(REGION_PRICING.IN.headline).toBeUndefined(); // owner removed the headline (step 28)
@@ -74,7 +74,12 @@ describe("price config", () => {
     expect(PRICING_NOTE).toMatch(/no per-staff fees/);
   });
   it("yearly totals are 12 x the yearly per-month price in both regions", () => {
-    for (const r of Object.values(REGION_PRICING)) for (const p of r.plans) expect(p.yearlyTotal).toBe(p.yearlyPerMonth * 12);
+    for (const p of REGION_PRICING.INTL.plans) expect(p.yearlyTotal).toBe(p.yearlyPerMonth * 12);
+    // India Premium is billed exactly Rs 2,999 a year; the per-month figure is that divided by 12, rounded (display only).
+    for (const p of REGION_PRICING.IN.plans) expect(Math.round(p.yearlyTotal / 12)).toBe(p.yearlyPerMonth);
+    expect(REGION_PRICING.IN.plans.find((p) => p.id === "professional")).toMatchObject({ monthly: 349, yearlyTotal: 2999, displayName: "Premium" });
+    expect(REGION_PRICING.IN.plans.find((p) => p.id === "business")?.contactSales).toBe(true);
+    expect(REGION_PRICING.INTL.plans.some((p) => p.contactSales || p.displayName)).toBe(false);
   });
   it("paid IN plans drop the platform fee and the free plan states it", () => {
     const [free, pro, biz] = REGION_PRICING.IN.plans;
@@ -85,12 +90,12 @@ describe("price config", () => {
   });
   it("savings badge is calculated from the config", () => {
     expect(yearlySavePercent(REGION_PRICING.INTL.plans)).toBe(17);
-    expect(yearlySavePercent(REGION_PRICING.IN.plans)).toBe(14);
-    expect(yearlySaveBadge(REGION_PRICING.IN.plans)).toBe("Save up to 14%");
+    expect(yearlySavePercent(REGION_PRICING.IN.plans)).toBe(28);
+    expect(yearlySaveBadge(REGION_PRICING.IN.plans)).toBe("Save up to 28%");
     expect(yearlySavePercent([])).toBe(0);
   });
   it("formats money per region", () => {
-    expect(formatMoney(3588, REGION_PRICING.IN)).toBe("₹3,588");
+    expect(formatMoney(2999, REGION_PRICING.IN)).toBe("₹2,999");
     expect(formatMoney(60, REGION_PRICING.INTL)).toBe("$60");
   });
 });

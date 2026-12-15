@@ -117,16 +117,18 @@ test("100% coupon: no payment, only the mandate; with the checkout script blocke
   await page.getByRole("button", { name: "Set up auto-renew and start" }).click();
   await approveOnRazorpay(page, context);
   await expect(page.getByText("auto-renew is set up").first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Pro");
+  await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Premium");
   expect(new URL(page.url()).pathname).toBe("/dashboard/billing");
   expect(page.url()).not.toContain("/login");
   expect((await context.cookies(APEX)).some((c) => /next-auth\.session-token/.test(c.name)), "session cookie kept").toBe(true);
   await expect(page.getByTestId("auto-renew-banner")).toHaveCount(0);
 });
 
-test("Business with a 20% coupon: step 1 is an order on the plain pay page, paid on the hosted page and returned by cross-site POST; the plan is active and auto-renew is still to finish", async ({ page, context }) => {
+test("Premium monthly to yearly (an upgrade with credit) with a 20% coupon: step 1 is an order on the plain pay page, paid on the hosted page and returned by cross-site POST; the plan is active and auto-renew is still to finish", async ({ page, context }) => {
   await signIn(page);
   await page.goto("/dashboard/billing");
+  // India: Business is "Contact sales", so the upgrade with credit is Premium monthly -> yearly.
+  await page.getByRole("button", { name: "Yearly" }).first().click();
   await page.getByRole("button", { name: "Switch to this plan" }).last().click();
   await page.getByLabel("Coupon code").fill("E2E20");
   await page.getByRole("button", { name: "Apply" }).click();
@@ -143,7 +145,7 @@ test("Business with a 20% coupon: step 1 is an order on the plain pay page, paid
   expect(page.url()).not.toContain("/login");
   await expect(page.getByTestId("auto-renew-banner").first()).toBeVisible();
   await expect(page.getByTestId("auto-renew-banner").first()).toContainText("Finish setting up auto-renew");
-  await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Business");
+  await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Premium");
   // Step 2 is a plain form post: it lands on Razorpay's own mandate page.
   await page.getByTestId("auto-renew-button").first().click();
   await approveOnRazorpay(page, context);

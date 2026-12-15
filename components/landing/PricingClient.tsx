@@ -1,4 +1,5 @@
 "use client";
+import { SUPPORT_EMAIL } from "@/lib/site";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
@@ -90,21 +91,25 @@ export default function PricingClient({
         <div className="grid md:grid-cols-3 gap-6 items-stretch">
           {plans.map((plan) => {
             const free = plan.monthly === 0;
+            const sales = !!plan.contactSales;
             const perMonth = yearly ? plan.yearlyPerMonth : plan.monthly;
             return (
               <div key={plan.id} className={cn("rounded-xl p-8 flex flex-col border bg-cv-card", plan.highlight ? "border-2 border-cv-blue" : "border-cv-line")}>
                 {plan.badge && (
                   <p className="m-0 mb-4 self-start rounded-md bg-cv-marigold px-2.5 py-1 text-xs font-bold text-cv-ink">{plan.badge}</p>
                 )}
-                <div className="text-lg font-display font-bold mb-1 text-cv-ink">{plan.name}</div>
+                <div className="text-lg font-display font-bold mb-1 text-cv-ink">{sales ? "Contact sales" : (plan.displayName ?? plan.name)}</div>
                 <p className="text-sm mb-5 leading-relaxed text-cv-mute">{plan.description}</p>
+                {sales ? (
+                  <div className="mb-6 min-h-16 font-display font-bold text-2xl tracking-tight text-cv-ink" data-testid="contact-sales-price">Custom pricing</div>
+                ) : (<>
                 <div className="flex items-baseline gap-1 mb-2">
                   <span className="font-display font-bold text-5xl tracking-tight text-cv-ink">{money(perMonth)}</span>
                   <span className="text-sm font-medium text-cv-mute">{free ? "forever" : "/mo"}</span>
                 </div>
                 <div className="text-xs font-semibold mb-6 min-h-4 text-cv-blue">
                   {!free && yearly ? `billed ${money(plan.yearlyTotal)} yearly` : ""}
-                </div>
+                </div></>)}
                 <ul className="space-y-3 flex-1 mb-8 list-none p-0">
                   {plan.features.map((f) =>
                     isFeatureHeading(f) ? (
@@ -117,9 +122,13 @@ export default function PricingClient({
                     ),
                   )}
                 </ul>
+                {sales ? (
+                  <a href={`mailto:${SUPPORT_EMAIL}?subject=Calvy%20for%20my%20business`} className="w-full text-center font-semibold py-3.5 rounded-xl transition-colors text-sm min-h-11 border border-cv-line text-cv-ink">Contact sales</a>
+                ) : (
                 <Link href="/signup" className={cn("w-full text-center font-semibold py-3.5 rounded-xl transition-colors text-sm min-h-11", plan.highlight ? "bg-cv-blue hover:bg-cv-blue-dark text-white" : "border border-cv-blue text-cv-blue hover:bg-cv-blue-tint")}>
-                  {free ? "Get started free" : `Get ${plan.name}`}
+                  {free ? "Get started free" : `Get ${plan.displayName ?? plan.name}`}
                 </Link>
+                )}
               </div>
             );
           })}

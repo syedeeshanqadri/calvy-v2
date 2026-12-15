@@ -10,6 +10,9 @@ export const SHOWN_PLANS: readonly ShownPlanId[] = ["free", "professional", "bus
 export type CopyRegion = "IN" | "INTL";
 
 export const planName = (id: PlanId | string): string => PLAN_META[id as PlanId]?.name ?? "Free";
+/** India (rupees) shows Premium for the internal "professional" plan; everyone else sees planName(). */
+export const planNameIn = (id: PlanId | string, currency?: string | null): string =>
+  id === "professional" && typeof currency === "string" && currency.toUpperCase() === "INR" ? "Premium" : planName(id);
 
 /** "Pro", "Business" -> the plan an `?plan=` query or stored value means, or null. */
 export function parsePlanParam(v: string | null | undefined): "professional" | "business" | null {
