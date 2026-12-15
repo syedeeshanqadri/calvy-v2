@@ -4,6 +4,8 @@ import { appManifestMetadata } from "@/lib/appMetadata";
 import { redirect } from "next/navigation";
 import { hasSuspendedMembership, resolveAccess } from "@/lib/access";
 import { ViewAsBanner } from "@/components/admin/ViewAsBanner";
+import { ShellProvider } from "@/components/providers/ShellProvider";
+import { isFreeClinicShell } from "@/lib/clinicShell";
 import { AccessProvider } from "@/components/providers/AccessProvider";
 import { prisma } from "@/lib/prisma";
 import { getFlags } from "@/lib/flags";
@@ -102,6 +104,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     unpublished = site?.state === "unpublished";
   }
   const isOwnerHere = !viewAs && (access?.isOwner ?? true);
+  const freeClinic = bizLoaded && isFreeClinicShell({ packId, currency, bookingMode, plan });
   const billing = billingNav({ plan, isOwner: access?.isOwner ?? true, viewingAs: !!viewAs });
 
   return (
@@ -110,6 +113,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
         <BillingProvider value={billing}>
         <CurrencyProvider currency={currency}>
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
+          <ShellProvider freeClinic={freeClinic}>
             <NeedsJavaScript what="dashboard" />
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
             {verifyBanner && <VerifyCodeStep email={verifyBanner.email} line={verifyBanner.line} />}
@@ -127,6 +131,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
             )}
             {/* With the red banner on top, the dashboard shell fills what is left of the screen. */}
             <div className={viewAs ? "h-[calc(100dvh-2.5rem)] [&>div]:!h-full" : undefined}>{children}</div>
+          </ShellProvider>
           </TermsProvider>
         </CurrencyProvider>
         </BillingProvider>

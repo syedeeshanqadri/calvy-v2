@@ -234,6 +234,10 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
 .glass-app .g-sheet-body { flex: 1; overflow-y: auto; padding: 8px 16px 24px; overscroll-behavior: contain; }
 .glass-app .g-illu { display: block; max-width: 100%; height: auto; color: var(--g-primary); }
 
+/* A glass scope with no page of its own (a sheet opened from the normal dashboard): no background shapes, no height. */
+.glass-app.g-bare { min-height: 0; overflow: visible; background: transparent; }
+.glass-app.g-bare::before, .glass-app.g-bare::after, .glass-app.g-bare .g-blob { display: none; }
+
 /* No backdrop-filter (older Android WebViews), or the visitor asked for less transparency: solid panels. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-app .g-panel, .glass-app .g-btn { background: #f7fbfc; }
