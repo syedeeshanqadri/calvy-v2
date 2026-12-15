@@ -45,7 +45,7 @@ export async function loadToday(access: Access, now = new Date()): Promise<Today
 
   const { start, end } = zonedDayRange(date, tz);
   // A queue-only member sees the day's tokens (what the queue screen shows them); everyone else is scoped like the appointments list.
-  const hasAppointments = access.isOwner || can(perms, ["appointments.view_all", "appointments.view_own"]);
+  const hasAppointments = access.isOwner || access.kind === "DOCTOR" || can(perms, ["appointments.view_all", "appointments.view_own"]);
   const scope = hasAppointments ? appointmentWhere(access) : { tokenNumber: { not: null } };
   const rows = await prisma.appointment.findMany({
     where: { businessId: access.businessId, ...scope, status: { in: ["confirmed", "pending", "completed", "no-show"] }, OR: [{ date: { gte: start, lt: end } }, { sessionDate: new Date(`${date}T00:00:00Z`) }] },

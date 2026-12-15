@@ -8,8 +8,8 @@ import { hashToken } from "@/lib/auth-tokens";
 import { logger } from "@/lib/logger";
 import { sanitizePermissions } from "@/lib/permissions";
 
-export function serializeMember(m: { id: string; email: string; name: string; roleName: string; permissions: string[]; staffId: string | null; userId: string | null; createdAt: Date }) {
-  return { id: m.id, email: m.email, name: m.name, roleName: m.roleName, permissions: sanitizePermissions(m.permissions), staffId: m.staffId, status: (m.userId ? "active" : "invited") as "active" | "invited", createdAt: m.createdAt.toISOString() };
+export function serializeMember(m: { id: string; email: string; name: string; roleName: string; permissions: string[]; staffId: string | null; kind?: "OTHER" | "DOCTOR" | "RECEPTION"; userId: string | null; createdAt: Date }) {
+  return { id: m.id, email: m.email, name: m.name, roleName: m.roleName, permissions: sanitizePermissions(m.permissions), staffId: m.staffId, kind: m.kind ?? "OTHER", status: (m.userId ? "active" : "invited") as "active" | "invited", createdAt: m.createdAt.toISOString() };
 }
 
 

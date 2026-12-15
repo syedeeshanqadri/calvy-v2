@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { PERMISSION_GROUPS, PRESETS, type Permission } from "@/lib/permissions";
 
-interface Member { id: string; email: string; name: string; roleName: string; permissions: Permission[]; staffId: string | null; status: "invited" | "active" }
+interface Member { id: string; email: string; name: string; roleName: string; permissions: Permission[]; staffId: string | null; kind?: "OTHER" | "DOCTOR" | "RECEPTION"; status: "invited" | "active" }
 interface StaffOpt { id: string; name: string }
 
 const input = "w-full h-10 px-3 rounded-xl bg-white border border-[#e8e6e0] text-sm outline-none focus:border-accent/40";
@@ -16,6 +16,7 @@ function MemberForm({ staff, initial, onDone, onClose }: { staff: StaffOpt[]; in
   const [email, setEmail] = useState(initial?.email ?? "");
   const [roleName, setRoleName] = useState(initial?.roleName ?? "");
   const [staffId, setStaffId] = useState(initial?.staffId ?? "");
+  const [kind, setKind] = useState<"OTHER" | "DOCTOR" | "RECEPTION">(initial?.kind ?? "OTHER");
   const [perms, setPerms] = useState<Set<Permission>>(new Set(initial?.permissions ?? []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +25,7 @@ function MemberForm({ staff, initial, onDone, onClose }: { staff: StaffOpt[]; in
 
   async function save() {
     setBusy(true); setError("");
-    const body = { name, roleName, permissions: [...perms], staffId: staffId || null, ...(initial ? {} : { email }) };
+    const body = { name, roleName, permissions: [...perms], staffId: kind === "RECEPTION" ? null : staffId || null, kind, ...(initial ? {} : { email }) };
     const res = await fetch(initial ? `/api/team/${initial.id}` : "/api/team", { method: initial ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     setBusy(false);
     if (!res.ok) { setError((await res.json().catch(() => ({}))).error ?? "Could not save."); return; }
@@ -36,12 +37,19 @@ function MemberForm({ staff, initial, onDone, onClose }: { staff: StaffOpt[]; in
       <label className="block text-sm">Name<input className={input} value={name} onChange={(e) => setName(e.target.value)} /></label>
       {!initial && <label className="block text-sm">Email<input type="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} /></label>}
       <label className="block text-sm">Role name<input className={input} placeholder="Receptionist, Doctor..." value={roleName} onChange={(e) => setRoleName(e.target.value)} /></label>
-      <label className="block text-sm">Linked staff record (optional)
+      <label className="block text-sm">Login type
+        <select className={input} value={kind} onChange={(e) => { const k = e.target.value as typeof kind; setKind(k); if (k !== "OTHER") { setPerms(new Set(PRESETS[k === "DOCTOR" ? "doctor" : "reception"].permissions)); if (!roleName) setRoleName(k === "DOCTOR" ? "Doctor" : "Reception"); } }} data-testid="member-kind">
+          <option value="OTHER">Other staff</option>
+          <option value="DOCTOR">Doctor (sees only their own patients and queue)</option>
+          <option value="RECEPTION">Reception (whole clinic)</option>
+        </select>
+      </label>
+      {kind !== "RECEPTION" && <label className="block text-sm">{kind === "DOCTOR" ? "Doctor (required)" : "Linked staff record (optional)"}
         <select className={input} value={staffId} onChange={(e) => setStaffId(e.target.value)}>
           <option value="">None</option>
           {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-      </label>
+      </label>}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-[#6b6b80]">Presets (pre-tick only):</span>
         {Object.entries(PRESETS).map(([k, p]) => (
@@ -65,7 +73,7 @@ function MemberForm({ staff, initial, onDone, onClose }: { staff: StaffOpt[]; in
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <div className="sheet-actions flex justify-end gap-2">
         <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-        <Button size="sm" loading={busy} onClick={save} disabled={!name || !roleName || (!initial && !email)} data-testid="member-save">{initial ? "Save" : "Send invite"}</Button>
+        <Button size="sm" loading={busy} onClick={save} disabled={!name || !roleName || (!initial && !email) || (kind === "DOCTOR" && !staffId)} data-testid="member-save">{initial ? "Save" : "Send invite"}</Button>
       </div>
     </div>
   );

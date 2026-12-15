@@ -24,7 +24,7 @@ async function POST_handler(req: NextRequest) {
   const parsed = await parseBody(req, body);
   if (!parsed.ok) return parsed.res;
   try {
-    return NextResponse.json(await addWalkIn(ctx.biz, { ...parsed.data, consentBy: ctx.userId }), { status: 201 });
+    return NextResponse.json(await addWalkIn(ctx.biz, { ...parsed.data, consentBy: ctx.userId }, ctx.scope), { status: 201 });
   } catch (e) {
     return queueError(e);
   }

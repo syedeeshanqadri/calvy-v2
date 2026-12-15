@@ -2,6 +2,7 @@ import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runQueueAction } from "@/lib/queueDb";
+import { canControl, CONTROL_DENIED } from "@/lib/queueScope";
 import { queueContext, queueError } from "@/lib/queueApi";
 import { dateField, id, parseBody } from "@/lib/validation/common";
 
@@ -18,10 +19,11 @@ const body = z.object({
 async function POST_handler(req: NextRequest) {
   const ctx = await queueContext();
   if (!ctx.ok) return ctx.res;
+  if (!canControl(ctx.role, ctx.control)) return NextResponse.json({ error: CONTROL_DENIED }, { status: 403 });
   const parsed = await parseBody(req, body);
   if (!parsed.ok) return parsed.res;
   try {
-    return NextResponse.json(await runQueueAction(ctx.biz, parsed.data));
+    return NextResponse.json(await runQueueAction(ctx.biz, parsed.data, ctx.scope));
   } catch (e) {
     return queueError(e);
   }
