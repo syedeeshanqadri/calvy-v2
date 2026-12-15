@@ -150,6 +150,8 @@ model Business {
   queueControl             QueueControl          @default(BOTH)
   /// Clinic: the owner lets reception read a doctor's visit notes (default off).
   doctorNotesForReception  Boolean               @default(false)
+  /// Google Maps link for "Directions" on the patient's tracking page and the Share poster (https only).
+  mapsUrl                  String?
   onlinePayMode            OnlinePayMode         @default(BOOKING_FEE_ONLY)
   feePayer                 FeePayer              @default(CUSTOMER)
   /// Mid/Top plans: what customers pay online through the business's own gateway (VENUE | ONLINE_FULL | ADVANCE). Basic ignores it.

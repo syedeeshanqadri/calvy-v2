@@ -15,6 +15,7 @@ import { claimFeeCoupon, resolveCalvyFee } from "@/lib/coupons/booking";
 import { redeemForAppointment } from "@/lib/coupons/service";
 import { claimReward, RewardTakenError } from "@/lib/rewards/service";
 import { loadMeetingUrl } from "@/lib/onlineDb";
+import { onLeave, ON_LEAVE_MESSAGE } from "@/lib/tokenLeave";
 import { addDays, formatDateLabel, parseYMD, utcToZoned, weekdayOf, zonedToUtc } from "@/lib/time";
 import {
   findNextOpen, issueToken, minToHhmm, onlineBookingClosed, onlineCapacity, tokensLeft, type SessionLike, type TokenStore,
@@ -44,6 +45,8 @@ async function lastNumbers(db: Db, sessionIds: string[], fromDate: string, days:
 export interface TokenDayOption {
   id: string; name: string; staffId: string | null; staffName: string | null;
   startTime: string; endTime: string; minutesPerToken: number; capacity: number; left: number;
+  /** The doctor (or the whole clinic) is on leave this day: shown as "On leave", nothing to book. */
+  onLeave?: boolean;
 }
 
 export type TokenDayResult =
@@ -83,6 +86,11 @@ export async function loadTokenDay(biz: BusinessCtx, dateStr: string, serviceIds
   const nowMin = dateStr === today.date ? today.minutes : null;
   const last = await lastNumbers(prisma, usable.map((s) => s.id), dateStr, SEARCH_DAYS);
   const weekday = weekdayOf(dateStr);
+  const leave = await prisma.timeOff.findMany({
+    where: { businessId: biz.id, startAt: { lt: zonedToUtc(addDays(dateStr, 1), 0, biz.timezone) }, endAt: { gt: zonedToUtc(dateStr, 0, biz.timezone) } },
+    select: { staffId: true, startAt: true, endAt: true },
+  });
+  const away = (s: { staffId: string | null; startMin: number; endMin: number }) => onLeave(leave, s.staffId, zonedToUtc(dateStr, s.startMin, biz.timezone), zonedToUtc(dateStr, s.endMin, biz.timezone));
 
   const options = usable
     .filter((s) => s.weekdays.includes(weekday) && (nowMin === null || s.endMin > nowMin))
@@ -90,7 +98,8 @@ export async function loadTokenDay(biz: BusinessCtx, dateStr: string, serviceIds
       id: s.id, name: s.name, staffId: s.staffId, staffName: s.staffId ? staffName.get(s.staffId) ?? null : null,
       startTime: minToHhmm(s.startMin), endTime: minToHhmm(s.endMin), minutesPerToken: s.minutesPerToken,
       capacity: onlineCapacity(s),
-      left: onlineBookingClosed(s, zonedToUtc(dateStr, s.startMin, biz.timezone), now) ? 0 : tokensLeft(s, last[`${s.id}|${dateStr}`] ?? 0),
+      left: away(s) || onlineBookingClosed(s, zonedToUtc(dateStr, s.startMin, biz.timezone), now) ? 0 : tokensLeft(s, last[`${s.id}|${dateStr}`] ?? 0),
+      onLeave: away(s) || undefined,
     }));
 
   // When nothing is bookable that day, point to the next day with room (any queue).
@@ -176,6 +185,12 @@ export async function bookToken(input: TokenBookingInput): Promise<NextResponse>
   const today = utcToZoned(new Date(), tz);
   if (date === today.date && session.endMin <= today.minutes) return err(400, "That session has already ended today.");
   if (onlineBookingClosed(session, zonedToUtc(date, session.startMin, tz), new Date())) return err(409, "Online booking for this session has closed. Please pick another session or day.", "BOOKING_CLOSED");
+
+  const leave = await prisma.timeOff.findMany({
+    where: { businessId: business.id, startAt: { lt: zonedToUtc(date, session.endMin, tz) }, endAt: { gt: zonedToUtc(date, session.startMin, tz) } },
+    select: { staffId: true, startAt: true, endAt: true },
+  });
+  if (onLeave(leave, session.staffId, zonedToUtc(date, session.startMin, tz), zonedToUtc(date, session.endMin, tz))) return err(409, ON_LEAVE_MESSAGE, "ON_LEAVE");
 
   let staffName: string | null = null;
   if (session.staffId) {

@@ -11,8 +11,8 @@ export const SHELL_TABS = [
   { label: "Settings", href: "/dashboard/settings" },
 ] as const;
 
-/** Pages a Free clinic does not get. Everything else (staff, services, calendar, booking page, billing, alerts, support, reception) stays reachable by link until the simple settings screen folds them in. */
-export const SHELL_HIDDEN = ["/dashboard/analytics", "/dashboard/expenses", "/dashboard/offers", "/dashboard/broadcasts", "/dashboard/website", "/dashboard/payments"] as const;
+/** Pages a Free clinic does not get. Staff, services, calendar and the booking page are folded into Settings (doctors, fee, sessions, holidays); billing, alerts, support and reception stay reachable. */
+export const SHELL_HIDDEN = ["/dashboard/analytics", "/dashboard/expenses", "/dashboard/offers", "/dashboard/broadcasts", "/dashboard/website", "/dashboard/payments", "/dashboard/staff", "/dashboard/services", "/dashboard/calendar", "/dashboard/booking-page"] as const;
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
 

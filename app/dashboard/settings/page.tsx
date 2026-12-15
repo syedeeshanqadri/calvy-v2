@@ -10,6 +10,10 @@ import { serializeSession } from "@/lib/tokenSessionsDb";
 import { getEffectiveLimits } from "@/lib/getFeatures";
 import { isFeatureEnabled } from "@/lib/flags";
 import { countryFromCurrency } from "@/lib/fees";
+import { ClinicSettingsHome } from "./ClinicSettingsHome";
+import { OwnerOnlyNote } from "./OwnerOnlyNote";
+import { resolveAccess } from "@/lib/access";
+import { isFreeClinicShell } from "@/lib/clinicShell";
 import { effectiveFeeMinorIN } from "@/lib/clinicPlan";
 import { canUseOwnGateway } from "@/lib/payments/access";
 import { listGateways } from "@/lib/payments/gatewayStore";
@@ -19,6 +23,13 @@ export const dynamic = 'force-dynamic';
 export default async function SettingsPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.businessId) redirect("/login");
+
+  // The Free clinic's Settings tab: big tiles, one full screen each. Owner only; the others see a short note.
+  const core = await prisma.business.findUnique({ where: { id: session.user.businessId }, select: { name: true, packId: true, currency: true, bookingMode: true, plan: true } });
+  if (core && isFreeClinicShell(core)) {
+    const access = await resolveAccess(session);
+    return access?.isOwner ? <ClinicSettingsHome clinicName={core.name} /> : <OwnerOnlyNote />;
+  }
 
   const [business, features, tokenRows, staff] = await Promise.all([
     prisma.business.findUnique({
