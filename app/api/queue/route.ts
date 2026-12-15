@@ -2,6 +2,7 @@ import { safeRoute } from "@/lib/api";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loadQueueScreen } from "@/lib/queueDb";
+import { canControl } from "@/lib/queueScope";
 import { queueContext, queueError } from "@/lib/queueApi";
 import { dateField, id, parseQuery } from "@/lib/validation/common";
 
@@ -16,7 +17,9 @@ async function GET_handler(req: NextRequest) {
   const q = parseQuery(req.url, query);
   if (!q.ok) return q.res;
   try {
-    return NextResponse.json(await loadQueueScreen(ctx.biz, q.data.date, q.data.sessionId, ctx.scope));
+    const screen = await loadQueueScreen(ctx.biz, q.data.date, q.data.sessionId, ctx.scope);
+    // `me` lets the screen show only the buttons this person may press (the action route still enforces it).
+    return NextResponse.json({ ...screen, me: { role: ctx.role, control: ctx.control, canControl: canControl(ctx.role, ctx.control) } });
   } catch (e) {
     return queueError(e);
   }

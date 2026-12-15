@@ -31,3 +31,8 @@ export function loginRoleDenial(limits: Pick<PlanLimits, "maxDoctorLogins" | "ma
     ? { code: "FEATURE_LOCKED", limit: 0, error: `${noun[0].toUpperCase()}${noun.slice(1)} logins are not available on your plan.` }
     : { code: "LIMIT_REACHED", limit: cap, error: `Your plan allows ${cap} ${noun} login${cap === 1 ? "" : "s"}. Upgrade to add more.` };
 }
+
+/** Free India clinics that run on tokens open on the Queue screen instead of the general dashboard. */
+export function landsOnQueue(b: ClinicFacts & { bookingMode?: string | null; plan?: string | null }): boolean {
+  return isIndiaClinic(b) && b.bookingMode === "TOKEN" && (b.plan ?? "free") === "free";
+}
