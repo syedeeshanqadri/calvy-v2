@@ -827,7 +827,7 @@ describe("India plans on Razorpay", () => {
     const old = await asRow({ state: "ACTIVE", planId: "professional", currentPeriodStart: T0, currentPeriodEnd: new Date(T0.getTime() + 30 * DAY), rzpSubscriptionId: "sub_old" });
     await fake.subscriptionInvoice.create({ data: { subscriptionId: old.id, amountMinor: PRICE, issuedAt: T0, paymentKey: "k_old" } });
     const mid = new Date(T0.getTime() + 15 * DAY);
-    const r = await startIn({ planId: "business", now: mid });
+    const r = await startIn({ planId: "professional", interval: "YEARLY", now: mid });
     expect(r).toMatchObject({ ok: true, mode: "ORDER" });
     expect(mem.subs[1]).toMatchObject({ upgradeOfId: old.id, autoRenewPending: true });
     const f = fakeClient();

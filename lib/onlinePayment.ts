@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { isFeatureEnabled } from "@/lib/flags";
+import { effectiveFeeMinorIN } from "@/lib/clinicPlan";
 import { getEffectiveLimits } from "@/lib/getFeatures";
 import { chargeForConfig, countryFromCurrency, isPayOption, overrideOf, type Charge, type PayConfig, type PaySetting } from "@/lib/fees";
 import { EXPIRED, PENDING_PAYMENT, onPaid } from "@/lib/holds";
@@ -52,12 +53,14 @@ export async function defaultGateway(businessId: string): Promise<GatewayChoice 
  * (flag off, or no gateway available in this environment).
  */
 export async function getPayConfig(business: {
-  id: string; plan: string; planStatus: string; trialEndsAt?: Date | null; currency: string | null;
+  id: string; plan: string; planStatus: string; trialEndsAt?: Date | null; currency: string | null; packId?: string | null;
   payOption?: string | null; advanceKind?: string | null; advanceValue?: number | null;
 }): Promise<PayConfig | null> {
   if (!isFeatureEnabled("onlinePayments")) return null;
   const limits = await getEffectiveLimits(business);
-  const fee = limits.platformFeeMinorIN;
+  // India clinics on Premium also pay Calvy's fee (never their own gateway); everyone else: the plan's own fee.
+  const packId = business.packId !== undefined ? business.packId : (await prisma.business.findUnique({ where: { id: business.id }, select: { packId: true } }))?.packId;
+  const fee = effectiveFeeMinorIN(limits, { currency: business.currency, packId });
   // India Basic pays Calvy's Rs 10 through Calvy's own gateway; that needs the gateway to exist in this environment.
   // International never pays it (its free plan pays at the venue), so Calvy's gateway is not needed there.
   const india = countryFromCurrency(business.currency) === "IN";

@@ -83,7 +83,7 @@ export async function sendNotice(sub: Subscription, kind: Parameters<typeof subs
   try {
     const ctx = await noticeContext(prisma, sub);
     if (!ctx) return;
-    await notify(subscriptionNotice({ kind, subscriptionId: sub.id, businessId: sub.businessId, planName: planName(sub.planId), intervalLabel: intervalLabel(sub.interval), ...ctx, ...extra }));
+    await notify(subscriptionNotice({ kind, subscriptionId: sub.id, businessId: sub.businessId, planName: planName(sub.planId, sub.currency), intervalLabel: intervalLabel(sub.interval), ...ctx, ...extra }));
   } catch (e) {
     logger.error("[Subscriptions] email failed", { err: e, kind });
   }

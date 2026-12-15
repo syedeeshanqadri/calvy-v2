@@ -94,7 +94,7 @@ describe("a new subscription is authorised and paid", () => {
     expect(mem.invoices).toHaveLength(1);
     expect(mem.invoices[0]).toMatchObject({ number: "CALVY/2026-27/0001", kind: "RECEIPT", amountMinor: 34900, gstMinor: 0, paymentKey: `first:${s.id}` });
     expect(mem.notices.map((n) => n.event)).toEqual(["subscription.started"]);
-    expect(mem.notices[0].payload).toMatchObject({ planName: "Pro", intervalLabel: "monthly", invoiceNumber: "CALVY/2026-27/0001" });
+    expect(mem.notices[0].payload).toMatchObject({ planName: "Premium", intervalLabel: "monthly", invoiceNumber: "CALVY/2026-27/0001" });
   });
   it("is idempotent: the webhook and the return-page recheck can both report it", async () => {
     const s = await sub();

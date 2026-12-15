@@ -109,9 +109,9 @@ test("sign-up, onboarding, Pro, inline 6-digit code, then Billing in onboarding 
 
   const { slug } = await signUpToPlanStep(page, "pro");
 
-  await page.getByRole("radio", { name: /^Pro/ }).click();
+  await page.getByRole("radio", { name: /^(Pro|Premium)/ }).click();
   await expect(page.getByTestId("payments-setup")).toHaveCount(0); // needs FEATURE_ONLINE_PAYMENTS=1 on the server
-  const pay = page.getByRole("button", { name: "Continue to Pro checkout" });
+  const pay = page.getByRole("button", { name: /Continue to (Pro|Premium) checkout/ });
   await expect(pay).toBeDisabled(); // a paid plan needs a verified email first
 
   // Inline verification on the same screen: send the code, type it, done. No link, no navigation.
@@ -133,7 +133,7 @@ test("sign-up, onboarding, Pro, inline 6-digit code, then Billing in onboarding 
   await expect(pay).toBeEnabled();
   await pay.click();
   await expect(page).toHaveURL(/\/dashboard\/billing\?plan=pro&from=onboarding/, { timeout: 60_000 });
-  await expect(page.getByRole("heading", { name: "Final step: Activate Pro" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Final step: Activate (Pro|Premium)/ })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Setup progress" })).toHaveAttribute("aria-valuenow", "6");
   await expect(page.getByRole("link", { name: "Back to plans" })).toBeVisible();
   await expect(page.getByTestId("ob-continue-free")).toBeVisible();

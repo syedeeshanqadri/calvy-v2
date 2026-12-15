@@ -80,23 +80,24 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     // India plan billing also needs Calvy's Cashfree keys; without them the page says payments are being set up.
     paymentsOn: isFeatureEnabled("onlinePayments") && (currency === "INR" ? indiaPlansReady(getSubsClient) : razorpayConfig().ok),
     planId: normalizePlanId(business.plan),
-    planLabel: planName(normalizePlanId(business.plan)),
+    planLabel: planName(normalizePlanId(business.plan), currency),
     override: overrideActive(business, now) ? { planLabel: planName(business.planOverridePlan ?? ""), until: business.planOverrideUntil?.toISOString() ?? null } : null,
     returnState,
     preselectPlan: onboardingMode ? intended : parsePlanParam(planParam),
     onboarding: onboardingMode ? { plan: intended, paid: paidActive } : null,
     subscription: sub && (sub.state !== "PENDING" || sub.autoRenewPending) ? {
-      state: sub.state, planId: sub.planId, planLabel: planName(sub.planId), interval: sub.interval, amountMinor: sub.amountMinor,
+      state: sub.state, planId: sub.planId, planLabel: planName(sub.planId, currency), interval: sub.interval, amountMinor: sub.amountMinor,
       periodEnd: sub.currentPeriodEnd?.toISOString() ?? null, method: sub.paymentMethodLabel,
       pendingPlanId: sub.pendingPlanId, pendingPlanLabel: sub.pendingPlanId ? (sub.pendingPlanId === "free" ? "Free (cancelled)" : planName(sub.pendingPlanId)) : null, pendingInterval: sub.pendingInterval,
       graceUntil: sub.graceUntil?.toISOString() ?? null, endedReason: sub.endedReason,
     } : null,
-    plans: PAID_PLANS.map((id) => ({
-      id, name: planName(id), blurb: priceList.plans.find((p) => p.id === id)?.description ?? "",
+    // India: Business is "Contact sales" for new buyers; only a business already on it still sees it.
+    plans: PAID_PLANS.filter((id) => !(currency === "INR" && id === "business" && business.plan !== "business")).map((id) => ({
+      id, name: planName(id, currency), blurb: priceList.plans.find((p) => p.id === id)?.description ?? "",
       features: (priceList.plans.find((p) => p.id === id)?.features ?? []).filter((f) => !isFeatureHeading(f)).slice(0, 6),
       prices: Object.fromEntries(INTERVALS.map((i) => [i, planPriceInCurrency(currency, id, i)])) as Record<"MONTHLY" | "YEARLY", number>,
     })),
-    invoices: invoices.map((i) => ({ id: i.id, number: i.number, kind: i.kind, issuedAt: i.issuedAt.toISOString(), amountMinor: i.amountMinor, planLabel: planName(i.planId), interval: i.interval })),
+    invoices: invoices.map((i) => ({ id: i.id, number: i.number, kind: i.kind, issuedAt: i.issuedAt.toISOString(), amountMinor: i.amountMinor, planLabel: planName(i.planId, currency), interval: i.interval })),
     extraAuthPlans: above.map((a) => `${planName(a.planId)} ${a.interval === "YEARLY" ? "yearly" : "monthly"}`),
   };
   return <BillingClient data={data} />;

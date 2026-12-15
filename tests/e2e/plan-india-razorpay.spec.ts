@@ -117,7 +117,7 @@ test("100% coupon: no payment, only the mandate; with the checkout script blocke
   await page.getByRole("button", { name: "Set up auto-renew and start" }).click();
   await approveOnRazorpay(page, context);
   await expect(page.getByText("auto-renew is set up").first()).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Pro");
+  await expect(page.getByRole("region", { name: "Current plan" })).toContainText("Premium");
   expect(new URL(page.url()).pathname).toBe("/dashboard/billing");
   expect(page.url()).not.toContain("/login");
   expect((await context.cookies(APEX)).some((c) => /next-auth\.session-token/.test(c.name)), "session cookie kept").toBe(true);

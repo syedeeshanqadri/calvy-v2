@@ -10,6 +10,7 @@ import { serializeSession } from "@/lib/tokenSessionsDb";
 import { getEffectiveLimits } from "@/lib/getFeatures";
 import { isFeatureEnabled } from "@/lib/flags";
 import { countryFromCurrency } from "@/lib/fees";
+import { effectiveFeeMinorIN } from "@/lib/clinicPlan";
 import { canUseOwnGateway } from "@/lib/payments/access";
 import { listGateways } from "@/lib/payments/gatewayStore";
 
@@ -38,6 +39,7 @@ export default async function SettingsPage() {
 
   if (!business) redirect("/login");
   const limits = await getEffectiveLimits(business);
+  const effectiveFee = effectiveFeeMinorIN(limits, { currency: business.currency, packId: business.packId });
 
   return (
     <SettingsClient
@@ -59,8 +61,8 @@ export default async function SettingsPage() {
       payments={{
         currency: business.currency ?? "INR", isIndia: countryFromCurrency(business.currency) === "IN", region: regionOf({ currency: business.currency }),
         live: isFeatureEnabled("onlinePayments"),
-        canUseOwnGateway: canUseOwnGateway(limits), feeMinorIN: limits.platformFeeMinorIN,
-        gateways: canUseOwnGateway(limits) && !session.user.viewAs ? await listGateways(business.id) : [],
+        canUseOwnGateway: canUseOwnGateway({ platformFeeMinorIN: effectiveFee }), feeMinorIN: effectiveFee,
+        gateways: canUseOwnGateway({ platformFeeMinorIN: effectiveFee }) && !session.user.viewAs ? await listGateways(business.id) : [],
         payOption: business.payOption, advanceKind: business.advanceKind, advanceValue: business.advanceValue,
         services: (await prisma.service.findMany({ where: { businessId: business.id, isActive: true }, select: { id: true, name: true, price: true, payOption: true, advanceKind: true, advanceValue: true }, orderBy: { name: "asc" } })),
       }}

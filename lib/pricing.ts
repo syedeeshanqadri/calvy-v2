@@ -22,6 +22,10 @@ export interface DisplayPlan {
   features: string[];
   highlight: boolean;
   badge?: string;
+  /** Shown as a "Contact sales" card: no price, no checkout (India Business). */
+  contactSales?: boolean;
+  /** India shows this name instead of `name`. */
+  displayName?: string;
 }
 
 export interface RegionPricing {
@@ -95,10 +99,13 @@ const IN: RegionPricing = {
     {
       id: "professional",
       name: "Pro",
+      /** What India shows for this plan (cards, billing page, invoices). The internal id and the international name stay "professional" / "Pro". */
+      displayName: "Premium",
       monthly: 349,
-      yearlyPerMonth: 299,
-      yearlyTotal: 3588,
-      description: "For growing service businesses",
+      // Billed once a year as exactly Rs 2,999; the monthly figure is for display only (2999 / 12, rounded).
+      yearlyPerMonth: 250,
+      yearlyTotal: 2999,
+      description: "For clinics and growing service businesses",
       features: planFeatures("professional", "IN"),
       highlight: false,
     },
@@ -110,8 +117,8 @@ const IN: RegionPricing = {
       yearlyTotal: 8388,
       description: "For teams and high-volume businesses",
       features: planFeatures("business", "IN"),
-      highlight: true,
-      badge: "Most popular",
+      highlight: false,
+      contactSales: true,
     },
   ],
 };

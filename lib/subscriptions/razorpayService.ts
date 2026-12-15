@@ -20,7 +20,7 @@ import { formatDateLabel } from "@/lib/time";
 import { notify } from "@/lib/notifications/enqueue";
 import { regionOf } from "@/lib/payments/region";
 import { CouponUnavailableError, redeemForSubscription } from "@/lib/coupons/service";
-import { addInterval, dunningDue, graceEnd, isPaidPlan, planName, planPriceInCurrency, RZP_DUNNING_DAYS, type BillingCurrency, type Interval, type PaidPlanId } from "@/lib/subscriptions/rules";
+import { addInterval, dunningDue, indiaPlanBlock, graceEnd, isPaidPlan, planName, planPriceInCurrency, RZP_DUNNING_DAYS, type BillingCurrency, type Interval, type PaidPlanId } from "@/lib/subscriptions/rules";
 import { applyInvoiceRefundTotal } from "@/lib/payments/refunds";
 import { TX, applySubscriptionState, currentSubscription, firstInvoiceDiscounts, issueInvoice, lock, quoteFor, sendNotice } from "@/lib/subscriptions/service";
 import { capturedPaymentOfOrder, createPlanOrder, type PlanOrderPayment } from "@/lib/subscriptions/razorpayOrder";
@@ -88,7 +88,7 @@ async function ensurePlan(db: Db, client: RazorpayClient, planId: PaidPlanId, in
   const key = currency === "USD" ? `rzp.plan.${planId}.${interval}.${amount}` : `rzp.plan.${currency}.${planId}.${interval}.${amount}`;
   const row = await db.appSetting.findUnique({ where: { key } });
   if (row?.value) return row.value;
-  const made = await client.createPlan({ period: interval === "YEARLY" ? "yearly" : "monthly", name: `Calvy ${planName(planId)} ${interval === "YEARLY" ? "yearly" : "monthly"}`, amountMinor: amount, currency });
+  const made = await client.createPlan({ period: interval === "YEARLY" ? "yearly" : "monthly", name: `Calvy ${planName(planId, currency)} ${interval === "YEARLY" ? "yearly" : "monthly"}`, amountMinor: amount, currency });
   await db.appSetting.upsert({ where: { key }, create: { key, value: made.id }, update: { value: made.id } });
   return made.id;
 }
@@ -112,12 +112,14 @@ export const planPayPath = (subscriptionId: string) => `/pay/plan/${encodeURICom
 export async function startIntlCheckout(i: { businessId: string; planId: PaidPlanId; interval: Interval; couponCode?: string | null; now?: Date; deps?: { client: RazorpayClient; keyId: string } | null }): Promise<IntlCheckout> {
   const now = i.now ?? new Date();
   const deps = i.deps === undefined ? clientOrNull() : i.deps;
-  const business = await prisma.business.findUnique({ where: { id: i.businessId }, select: { name: true, currency: true, email: true, owner: { select: { name: true, email: true } } } });
+  const business = await prisma.business.findUnique({ where: { id: i.businessId }, select: { name: true, currency: true, plan: true, email: true, owner: { select: { name: true, email: true } } } });
   if (!business) return { ok: false, status: 404, error: "Business not found." };
   if (!deps || !planBillingOn(business)) return { ok: false, status: 503, error: "Plan payments are not available right now. Please try again later." };
   const guard = razorpayAllowedFor(business);
   if (!guard.ok) return { ok: false, status: 403, error: guard.error };
   const currency = billingCurrencyOf(business);
+  const blocked = indiaPlanBlock(currency, i.planId, business.plan);
+  if (blocked) return { ok: false, status: 403, error: blocked };
   const email = business.email?.trim() || business.owner?.email;
   if (!email) return { ok: false, status: 400, error: "Add a contact email in Settings first." };
 
@@ -197,7 +199,7 @@ export async function startIntlCheckout(i: { businessId: string; planId: PaidPla
     planRzpId = await ensurePlan(prisma, deps.client, i.planId, i.interval, currency);
     created = await deps.client.createSubscription({
       planId: planRzpId, totalCount: totalCount(i.interval), notes: { calvySubscription: calvyId, businessId: i.businessId },
-      ...(discounted ? { startAt: unix(addInterval(now, i.interval)), addons: [{ item: { name: `Calvy ${planName(i.planId)}, first ${i.interval === "YEARLY" ? "year" : "month"}`, amount: due, currency } }] } : {}),
+      ...(discounted ? { startAt: unix(addInterval(now, i.interval)), addons: [{ item: { name: `Calvy ${planName(i.planId, currency)}, first ${i.interval === "YEARLY" ? "year" : "month"}`, amount: due, currency } }] } : {}),
     });
   } catch (e) {
     if (isRecurringUnsupported(e)) return startLinksFallback(deps, { ...base, calvyId, quote, now, email, name: business.owner?.name ?? business.name, businessName: business.name, reason: e instanceof Error ? e.message.slice(0, 200) : "unsupported" });
@@ -229,7 +231,7 @@ async function startLinksFallback(deps: { client: RazorpayClient; keyId: string 
   let link;
   try {
     link = await deps.client.createPaymentLink({
-      currency: i.currency, amountMinor: i.firstChargeMinor, description: `Calvy ${planName(i.planId)} (${i.interval === "YEARLY" ? "yearly" : "monthly"}) for ${businessName}`, referenceId: calvyId.replace(/\W/g, "").slice(0, 40),
+      currency: i.currency, amountMinor: i.firstChargeMinor, description: `Calvy ${planName(i.planId, i.currency)} (${i.interval === "YEARLY" ? "yearly" : "monthly"}) for ${businessName}`, referenceId: calvyId.replace(/\W/g, "").slice(0, 40),
       customer: { name, email }, notes: { calvySubscription: calvyId, businessId: i.businessId }, expireBy: unix(new Date(now.getTime() + 7 * 86_400_000)),
     });
   } catch (e) {
@@ -730,7 +732,7 @@ export async function processRazorpayDue(now = new Date(), deps: { client: Razor
         const email = biz?.email?.trim() || biz?.owner?.email;
         if (biz && email) {
           try {
-            const link = await deps.client.createPaymentLink({ currency: sub.currency, amountMinor: amount, description: `Calvy ${planName(next.planId)} renewal for ${biz.name}`, referenceId: `${sub.id}${end.getTime()}`.replace(/\W/g, "").slice(-40), customer: { name: biz.owner?.name ?? biz.name, email }, notes: { calvySubscription: sub.cashfreeSubscriptionId, businessId: sub.businessId }, expireBy: unix(new Date(end.getTime() + 8 * day)) });
+            const link = await deps.client.createPaymentLink({ currency: sub.currency, amountMinor: amount, description: `Calvy ${planName(next.planId, sub.currency)} renewal for ${biz.name}`, referenceId: `${sub.id}${end.getTime()}`.replace(/\W/g, "").slice(-40), customer: { name: biz.owner?.name ?? biz.name, email }, notes: { calvySubscription: sub.cashfreeSubscriptionId, businessId: sub.businessId }, expireBy: unix(new Date(end.getTime() + 8 * day)) });
             const planChange = next.planId !== sub.planId || next.interval !== sub.interval;
             await prisma.subscription.update({ where: { id: sub.id }, data: { renewalLinkId: link.id, renewalLinkUrl: link.shortUrl, renewalForPeriodStart: end, linkRemindersSent: 1, ...(planChange ? { planId: next.planId, interval: next.interval, amountMinor: amount, pendingPlanId: null, pendingInterval: null } : {}) } });
             await sendNotice(sub, "renewal_link", { amountLabel: money(amount, sub.currency), dateLabel: dateLabel(end, sub.currency), linkUrl: link.shortUrl, version: `link:${end.toISOString().slice(0, 10)}:1` });

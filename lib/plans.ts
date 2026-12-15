@@ -54,7 +54,7 @@ export function getLimits(plan: string): PlanLimits {
 
 /** The columns of a PlanConfig row that carry limits and flags (the DB calls the WhatsApp flag smsReminders). */
 export interface PlanConfigRow {
-  maxStaff: number; maxServices: number; maxMonthlyAppointments: number; maxBroadcastsPerMonth: number; maxTeamMembers: number; platformFeeMinorIN: number;
+  maxStaff: number; maxServices: number; maxMonthlyAppointments: number; maxBroadcastsPerMonth: number; maxTeamMembers: number; maxDoctorLogins: number; maxReceptionLogins: number; clinicPlatformFeeMinorIN: number; platformFeeMinorIN: number;
   analytics: boolean; customBranding: boolean; imageUpload: boolean; seoControls: boolean; chatbotWidget: boolean;
   groupBooking: boolean; multiService: boolean; stripePayments: boolean; emailReminders: boolean; smsReminders: boolean;
   broadcasts: boolean; csvExport: boolean; expenseTracking: boolean; offers: boolean; customSlotInterval: boolean;

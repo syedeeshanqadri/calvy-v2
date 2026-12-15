@@ -19,7 +19,7 @@ async function PATCH_handler(req: NextRequest, props: { params: Promise<{ planId
   if (!parsed.ok) return parsed.res;
   const {
     name, price, annualPrice, description,
-    maxStaff, maxServices, maxMonthlyAppointments, maxBroadcastsPerMonth, maxTeamMembers, platformFeeMinorIN,
+    maxStaff, maxServices, maxMonthlyAppointments, maxBroadcastsPerMonth, maxTeamMembers, maxDoctorLogins, maxReceptionLogins, clinicPlatformFeeMinorIN, platformFeeMinorIN,
     analytics, customBranding, imageUpload, seoControls, chatbotWidget,
     groupBooking, multiService, stripePayments, emailReminders, smsReminders,
     broadcasts, csvExport, expenseTracking, offers, wallet, customSlotInterval,
@@ -39,6 +39,9 @@ async function PATCH_handler(req: NextRequest, props: { params: Promise<{ planId
       ...(maxMonthlyAppointments !== undefined && { maxMonthlyAppointments: Number(maxMonthlyAppointments) }),
       ...(maxBroadcastsPerMonth !== undefined && { maxBroadcastsPerMonth: Number(maxBroadcastsPerMonth) }),
       ...(maxTeamMembers !== undefined && { maxTeamMembers: Number(maxTeamMembers) }),
+      ...(maxDoctorLogins !== undefined && { maxDoctorLogins: Number(maxDoctorLogins) }),
+      ...(maxReceptionLogins !== undefined && { maxReceptionLogins: Number(maxReceptionLogins) }),
+      ...(clinicPlatformFeeMinorIN !== undefined && { clinicPlatformFeeMinorIN: Number(clinicPlatformFeeMinorIN) }),
       ...(platformFeeMinorIN !== undefined && { platformFeeMinorIN: Number(platformFeeMinorIN) }),
       ...(analytics !== undefined && { analytics: Boolean(analytics) }),
       ...(customBranding !== undefined && { customBranding: Boolean(customBranding) }),

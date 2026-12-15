@@ -36,8 +36,15 @@ export const planPriceInCurrency = (currency: BillingCurrency, planId: PaidPlanI
 export const planPriceFor = (gateway: "CASHFREE" | "RAZORPAY", planId: PaidPlanId, interval: Interval): number =>
   planPriceInCurrency(gateway === "RAZORPAY" ? "USD" : "INR", planId, interval);
 
-export function planName(planId: string): string {
-  return REGION_PRICING.IN.plans.find((x) => x.id === planId)?.name ?? planId;
+/** India (rupees): the Business plan is "Contact sales" for anyone not already on it. Returns the refusal text, or null when the plan can be bought. */
+export function indiaPlanBlock(currency: BillingCurrency, planId: string, currentPlan: string | null | undefined): string | null {
+  return currency === "INR" && planId === "business" && currentPlan !== "business" ? "The Business plan is by arrangement. Please contact us at support@calvy.io." : null;
+}
+
+export function planName(planId: string, currency?: string | null): string {
+  const p = REGION_PRICING.IN.plans.find((x) => x.id === planId);
+  // India (rupees) sees Premium for the internal "professional" plan; everyone else, and every caller that does not know, sees Pro.
+  return (typeof currency === "string" && currency.toUpperCase() === "INR" ? p?.displayName : undefined) ?? p?.name ?? planId;
 }
 
 export type ChangeKind = "new" | "upgrade" | "downgrade" | "same" | "interval_change";

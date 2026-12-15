@@ -31,7 +31,7 @@ async function GET_handler(req: NextRequest, { params }: { params: Promise<{ sub
     keyId: cfg.config.keyId, razorpayOrderId: sub.firstOrderId, amountMinor: sub.firstChargeMinor, currency: sub.currency,
     callbackUrl: `${paymentBaseUrl()}/api/subscriptions/razorpay/return?sub=${encodeURIComponent(subscriptionId)}`,
     businessName: "Calvy", holdExpiresAt: null,
-    description: `Calvy ${planName(sub.planId)}, first ${sub.interval === "YEARLY" ? "year" : "month"}`,
+    description: `Calvy ${planName(sub.planId, sub.currency)}, first ${sub.interval === "YEARLY" ? "year" : "month"}`,
   };
   logger.info("[pay] plan-page-served", { subscriptionId, userAgent: (req.headers.get("user-agent") ?? "").slice(0, 160) });
   const html = razorpayPayPageHtml({
