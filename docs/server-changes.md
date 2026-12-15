@@ -155,3 +155,20 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 **What (production database):** `UPDATE "Business" SET plan='free', "planStatus"='free'` for slugs `meta-review-clinic` and `sharma-family-clinic` (2 rows, both had plan professional / active and no Subscription rows). Nothing else changed.
 
 **How to undo:** `UPDATE "Business" SET plan='professional', "planStatus"='active' WHERE slug IN ('meta-review-clinic','sharma-family-clinic')`, or restore the two rows from the dump.
+
+## 2026-12-15: "Calvy Test Clinic" created on production (owner-requested, TEST DATA)
+
+**Why:** a clinic for the owner's manual testing of the clinic queue, reception and doctor screens on the live site.
+
+**Backup first:** `/root/backups/calvy-prod-pre-test-clinic-20261215.dump` on the VPS (pg_dump -Fc, 532,710 bytes, 437 entries listed by pg_restore -l).
+
+**What (production database, through the SSH tunnel, one-off script, passwords generated at random and written only to `~/.config/calvy/test-clinic-logins.txt`, mode 600):**
+- `Business` slug `test-clinic-calvy` (Clinic, India/INR, Free, token mode, queue control Both, onboarding complete, owner verified) and its owner `User`.
+- 2 `Staff` (Dr. Ahmed Test, Dr. Sana Test), 2 `Service` (Rs 400 / Rs 500), 2 `StaffService`, 4 `TokenSession` (per doctor: "Clinic hours" Mon-Sat 10:00-14:00 and a "Today test session" on Tuesdays, 4 hours ending 23:59 because a session cannot cross midnight), max 5 tokens, 10 min each.
+- 3 `User` + 3 `TeamMember` (Doctor A and B linked to their Staff, one Reception), all addresses are plus-tagged (`+owner`, `+dra`, `+drb`, `+reception`) of the owner's own Gmail.
+- `Coupon` CALVY / `CLINICTEST` (target FEE, 100%, 20 uses, this business only).
+- 5 sample bookings made through the live `POST /api/bookings` (3 for Dr. Ahmed, 2 for Dr. Sana, today, patients "Test Patient One..Five", emails `+p1..+p5`), each using CLINICTEST (5 `CouponRedemption` rows; no payment taken).
+
+**How to find it all for the pre-launch cleanup:** the business `test-clinic-calvy` (everything under it cascades), the five users `+owner`, `+dra`, `+drb`, `+reception` (Users are not deleted by the cascade, delete them by email), the clients `+p1..+p5`, and Coupon `CLINICTEST`.
+
+**How to undo:** restore from the dump, or after the owner's written OK delete the business, those users, the clients and the coupon.
