@@ -20,9 +20,10 @@ import { assertMonthlyHeadroom, startOfBusinessMonth, LimitReachedError } from "
 import { logger } from "@/lib/logger";
 import {
   QueueActionError, computeEtas, describeOutcome, isOpen, openQueue, placeInLine, planNext, planNotComing,
-  planNotPresent, planWalkIn, positionsFor, stateOf, type ItemUpdate, type QueueItem, type QueuePlan, type QueueState,
+  planAttend, planSkip, planClose, addLateMinutes, canCheckIn, planNotPresent, planWalkIn, positionsFor, stateOf, type ItemUpdate, type QueueItem, type QueuePlan, type QueueState,
 } from "@/lib/queue";
 import { t } from "@/lib/terms";
+import { followUpOffer } from "@/lib/followUp";
 import { formatDateLabel, parseYMD, utcToZoned, weekdayOf, zonedToUtc } from "@/lib/time";
 import { minToHhmm, sessionCapacity } from "@/lib/tokens";
 import { BOOKING_TX_OPTIONS } from "@/lib/booking";
@@ -107,13 +108,13 @@ const toItem = (a: RowWithRelations): QueueItem => ({
 });
 
 /** ETAs for the open queue as it stands. */
-function etasFor(order: string[], rows: RowWithRelations[], session: { startMin: number; minutesPerToken: number }, date: string, tz: string) {
+function etasFor(order: string[], rows: RowWithRelations[], session: { startMin: number; minutesPerToken: number }, date: string, tz: string, lateMinutes = 0) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const servingId = order.find((id) => byId.get(id)?.queueState === "SERVING") ?? null;
   return computeEtas({
     order, servingId, sessionStart: zonedToUtc(date, session.startMin, tz),
     servingStartedAt: servingId ? byId.get(servingId)?.servingStartedAt ?? null : null,
-    minutesPerToken: session.minutesPerToken,
+    minutesPerToken: session.minutesPerToken, lateMinutes,
   });
 }
 
@@ -164,7 +165,8 @@ export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionI
   const chosen = today.find((s) => s.id === sessionId) ?? today[0];
   const rows = apps.filter((a) => a.tokenSessionId === chosen.id && onScreen(a));
   const order = openQueue(rows.map(toItem)).map((i) => i.id);
-  const etas = etasFor(order, rows, chosen, date, biz.timezone);
+  const late = (await prisma.sessionDay.findUnique({ where: { tokenSessionId_date: { tokenSessionId: chosen.id, date: dateOnly(date) } }, select: { lateMinutes: true } }))?.lateMinutes ?? 0;
+  const etas = etasFor(order, rows, chosen, date, biz.timezone, late);
   const byId = new Map(rows.map((r) => [r.id, r]));
   return {
     sessions,
@@ -178,7 +180,7 @@ export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionI
 
 const STATUS_FOR: Partial<Record<QueueState, string>> = { DONE: "completed", NO_SHOW: "no-show", MOVED: "cancelled", CANCELLED: "cancelled" };
 
-async function writePlan(tx: Tx, rows: RowWithRelations[], plan: QueuePlan, session: { startMin: number; minutesPerToken: number }, date: string, tz: string) {
+async function writePlan(tx: Tx, rows: RowWithRelations[], plan: QueuePlan, session: { startMin: number; minutesPerToken: number }, date: string, tz: string, lateMinutes = 0) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const apply = (u: ItemUpdate) => ({
     ...(u.state ? { queueState: u.state, ...(STATUS_FOR[u.state] ? { status: STATUS_FOR[u.state] } : {}) } : {}),
@@ -191,7 +193,7 @@ async function writePlan(tx: Tx, rows: RowWithRelations[], plan: QueuePlan, sess
   const startedAt = servingId
     ? (plan.updates[servingId]?.servingStartedAt !== undefined ? plan.updates[servingId].servingStartedAt : byId.get(servingId)?.servingStartedAt) ?? null
     : null;
-  const etas = computeEtas({ order: plan.order, servingId, sessionStart: zonedToUtc(date, session.startMin, tz), servingStartedAt: startedAt, minutesPerToken: session.minutesPerToken });
+  const etas = computeEtas({ order: plan.order, servingId, sessionStart: zonedToUtc(date, session.startMin, tz), servingStartedAt: startedAt, minutesPerToken: session.minutesPerToken, lateMinutes });
   const positions = positionsFor(plan.order);
 
   // State changes touch at most a few rows; positions and ETAs are one batched statement.
@@ -215,7 +217,8 @@ async function writePlan(tx: Tx, rows: RowWithRelations[], plan: QueuePlan, sess
   return { etas };
 }
 
-export type QueueAction = "next" | "not_present" | "not_coming";
+export type QueueAction = "next" | "not_present" | "not_coming" | "attend" | "skip" | "close" | "late" | "check_in";
+export type CheckInValue = "NOT_ARRIVED" | "ON_THE_WAY" | "ARRIVED";
 
 export interface QueueActionResult {
   outcome: QueuePlan["outcome"];
@@ -226,7 +229,7 @@ export interface QueueActionResult {
 /** Run a reception action on a session's queue. */
 export async function runQueueAction(
   biz: QueueBusiness,
-  input: { sessionId: string; date: string; action: QueueAction; appointmentId?: string },
+  input: { sessionId: string; date: string; action: QueueAction; appointmentId?: string; minutes?: number; checkIn?: CheckInValue; callNext?: boolean; userId?: string },
   scope: QueueScope = { kind: "all" },
 ): Promise<QueueActionResult> {
   assertRealDate(input.date);
@@ -240,19 +243,47 @@ export async function runQueueAction(
     const rows = await loadRows(tx, biz.id, session.id, input.date);
     const items = rows.map(toItem);
 
+    const dayWhere = { tokenSessionId_date: { tokenSessionId: session.id, date: dateOnly(input.date) } };
+    const day = await tx.sessionDay.findUnique({ where: dayWhere, select: { lateMinutes: true } });
+    let late = day?.lateMinutes ?? 0;
     let plan: QueuePlan;
     try {
-      if (input.action === "next") plan = planNext(items, now);
-      else {
-        if (!input.appointmentId) throw new QueueRequestError("Choose a token.");
-        plan = input.action === "not_present" ? planNotPresent(items, input.appointmentId, now) : planNotComing(items, input.appointmentId, now);
+      const needId = () => { if (!input.appointmentId) throw new QueueRequestError("Choose a token."); return input.appointmentId; };
+      switch (input.action) {
+        case "next": plan = planNext(items, now); break;
+        case "not_present": plan = planNotPresent(items, needId(), now); break;
+        case "not_coming": plan = planNotComing(items, needId(), now); break;
+        case "attend": plan = planAttend(items, needId(), now, { callNext: input.callNext }); break;
+        case "skip": plan = planSkip(items, needId(), now); break;
+        case "close": plan = planClose(items); break;
+        case "late": {
+          late = addLateMinutes(late, input.minutes ?? 0);
+          await tx.sessionDay.upsert({ where: dayWhere, create: { tokenSessionId: session.id, date: dateOnly(input.date), lateMinutes: late }, update: { lateMinutes: late } });
+          plan = { order: openQueue(items).map((i) => i.id), updates: {}, outcome: "late" };
+          break;
+        }
+        case "check_in": {
+          const id = needId();
+          const item = items.find((i) => i.id === id);
+          if (!item || !canCheckIn(item)) throw new QueueActionError("Only a waiting token can be checked in.");
+          if (!input.checkIn) throw new QueueRequestError("Choose a check-in state.");
+          await tx.appointment.update({ where: { id }, data: { checkIn: input.checkIn } });
+          plan = { order: openQueue(items).map((i) => i.id), updates: {}, outcome: "checked_in", subjectId: id };
+          break;
+        }
       }
     } catch (e) {
       if (e instanceof QueueActionError) throw new QueueRequestError(e.message, 409);
       throw e;
     }
+    if (input.action === "close") {
+      await tx.sessionDay.upsert({
+        where: dayWhere, create: { tokenSessionId: session.id, date: dateOnly(input.date), closedAt: now, closedByUserId: input.userId ?? null },
+        update: { closedAt: now, closedByUserId: input.userId ?? null },
+      });
+    }
 
-    const { etas } = await writePlan(tx, rows, plan, session, input.date, tz);
+    const { etas } = await writePlan(tx, rows, plan, session, input.date, tz, late);
     const subject = plan.subjectId ? rows.find((r) => r.id === plan.subjectId) : undefined;
 
     // A booking closed here (missed four calls, or cancelled) keeps its Rs 10 confirmation fee, and the customer can rebook once
@@ -262,10 +293,23 @@ export async function runQueueAction(
       feeKept = await keepConfirmationFee(tx, { businessId: biz.id, clientId: subject.clientId, appointmentId: subject.id });
     }
 
-    return { plan, subject, etas, feeKept, session, rows };
+    // Closing the session: everyone still waiting keeps their fee and can rebook once without paying it again.
+    const closedRows: { r: RowWithRelations; kept: boolean }[] = [];
+    if (plan.outcome === "closed") {
+      for (const id of Object.keys(plan.updates)) {
+        const r = rows.find((x) => x.id === id);
+        if (!r) continue;
+        const kept = await keepConfirmationFee(tx, { businessId: biz.id, clientId: r.clientId, appointmentId: r.id });
+        closedRows.push({ r, kept });
+      }
+    }
+
+    return { plan, subject, etas, feeKept, session, rows, closedRows };
   }, BOOKING_TX_OPTIONS);
 
   const { plan, subject, etas, feeKept, session } = done;
+
+  if (done.closedRows.length) await notifySessionClosed(biz, session, input.date, done.closedRows, tz);
 
   // Customer emails are queued after the transaction; a failed one never undoes the queue action.
   if (subject && plan.subjectId && (subject.client.email || whatsappReachable(subject.client))) {
@@ -310,7 +354,7 @@ export async function runQueueAction(
   // Serving the next token completes the one before it: the same "visit completed" notices as marking it completed.
   if (plan.outcome === "advanced" && plan.subjectId) await notifyTokenVisitCompleted(plan.subjectId, biz.id);
 
-  await notifyComingUp(biz, session, input.date, plan, done.rows, etas, tz);
+  if (plan.outcome !== "late" && plan.outcome !== "checked_in" && plan.outcome !== "closed") await notifyComingUp(biz, session, input.date, plan, done.rows, etas, tz);
 
   const calledId = Object.entries(plan.updates).find(([, u]) => u.state === "SERVING")?.[0];
   const called = calledId ? done.rows.find((r) => r.id === calledId) : undefined;
@@ -325,6 +369,63 @@ export async function runQueueAction(
       emailed: !!subject?.client.email,
     }),
   };
+}
+
+/** Follow-up window in days: the business's own setting, or 14 for a clinic that has not set one. */
+export const followUpDaysFor = (b: { followUpDays: number; packId: string }): number => (b.followUpDays > 0 ? b.followUpDays : b.packId === "CLINIC" ? 14 : 0);
+
+/**
+ * Can this attended token still earn a free follow-up (same doctor and service, within the window)? The visit itself is
+ * booked through the existing follow-up flow; this only tells reception whether to offer it and until when.
+ */
+export async function followUpStatus(
+  biz: QueueBusiness,
+  appointmentId: string | undefined,
+  scope: QueueScope = { kind: "all" },
+): Promise<{ outcome: "follow_up"; eligible: boolean; until: string | null; message: string }> {
+  if (!appointmentId) throw new QueueRequestError("Choose a token.");
+  const a = await prisma.appointment.findFirst({
+    where: { id: appointmentId, businessId: biz.id, tokenNumber: { not: null }, ...(scope.kind === "all" ? {} : { staffId: scope.kind === "staff" ? scope.staffId : "__none__" }) },
+    select: { status: true, followUpOfId: true, date: true, followUp: { select: { id: true } } },
+  });
+  if (!a) throw new QueueRequestError("Token not found.", 404);
+  const b = await prisma.business.findUnique({ where: { id: biz.id }, select: { followUpDays: true, packId: true } });
+  const days = followUpDaysFor({ followUpDays: b?.followUpDays ?? 0, packId: b?.packId ?? biz.packId });
+  const tz = biz.timezone;
+  const offer = followUpOffer(
+    { status: a.status, followUpOfId: a.followUpOfId, hasFollowUp: !!a.followUp, staffId: null, serviceId: "", localDate: utcToZoned(a.date, tz).date, patientName: "" },
+    days, utcToZoned(new Date(), tz).date,
+  );
+  return offer
+    ? { outcome: "follow_up", eligible: true, until: offer.until, message: `A free follow-up can be booked until ${offer.until}.` }
+    : { outcome: "follow_up", eligible: false, until: null, message: "No free follow-up: it is off, not attended yet, already used, or past the window." };
+}
+
+/** Tell every patient still waiting that the session closed, and that their fee stays valid for one rebooking. Never fails the action. */
+async function notifySessionClosed(
+  biz: QueueBusiness, session: { startMin: number; minutesPerToken: number; name: string; staffId: string | null },
+  date: string, rows: { r: RowWithRelations; kept: boolean }[], tz: string,
+) {
+  try {
+    const full = await prisma.business.findUnique({ where: { id: biz.id }, select: { name: true, slug: true, currency: true } });
+    if (!full) return;
+    const staffName = session.staffId ? (await prisma.staff.findUnique({ where: { id: session.staffId }, select: { name: true } }))?.name ?? "" : "";
+    const loginUrl = `${(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/account`;
+    for (const { r, kept } of rows) {
+      if (!r.client.email && !whatsappReachable(r.client)) continue;
+      const notice: Notice = {
+        appointmentId: r.id, businessId: biz.id, to: r.client.email, whatsapp: whatsappReachable(r.client),
+        payload: {
+          clientName: r.client.name, patientName: r.patientName ?? undefined, businessName: full.name, serviceName: r.service.name, staffName,
+          date: formatDateLabel(zonedToUtc(date, session.startMin, tz), tz), time: minToHhmm(session.startMin), duration: session.minutesPerToken,
+          price: r.price, currency: full.currency ?? DEFAULT_CURRENCY, token: { number: r.tokenNumber ?? 0, estimatedTime: "", sessionName: session.name },
+        },
+      };
+      await notify(queueClosed(notice, { reason: "session_closed", feeKept: kept || undefined, loginUrl }));
+    }
+  } catch (e) {
+    logger.error("[Queue] session-closed notification failed:", { err: e });
+  }
 }
 
 /**
@@ -424,7 +525,8 @@ export async function addWalkIn(
       const last = await tx.appointment.aggregate({ where: { tokenSessionId: session.id, sessionDate: dateOnly(input.date) }, _max: { tokenNumber: true } });
       const openIds = openQueue(rows.map(toItem)).map((i) => i.id);
       const plan = planWalkIn(last._max.tokenNumber ?? 0, openIds.map((_, i) => i + 1));
-      const estimatedAt = etasFor([...openIds, "new"], rows, session, input.date, tz)["new"];
+      const lateMin = (await tx.sessionDay.findUnique({ where: { tokenSessionId_date: { tokenSessionId: session.id, date: dateOnly(input.date) } }, select: { lateMinutes: true } }))?.lateMinutes ?? 0;
+      const estimatedAt = etasFor([...openIds, "new"], rows, session, input.date, tz, lateMin)["new"];
 
       await tx.appointment.create({
         data: {

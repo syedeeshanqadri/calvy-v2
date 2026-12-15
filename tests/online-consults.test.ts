@@ -16,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     appointment: { findUnique: vi.fn(async () => rows.appt), findMany: vi.fn(async () => []) },
     confirmationWaiver: { count: vi.fn(async () => 0) },
+    sessionDay: { findUnique: vi.fn(async () => null) },
   },
 }));
 

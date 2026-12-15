@@ -17,7 +17,7 @@ import { claimReward, RewardTakenError } from "@/lib/rewards/service";
 import { loadMeetingUrl } from "@/lib/onlineDb";
 import { addDays, formatDateLabel, parseYMD, utcToZoned, weekdayOf, zonedToUtc } from "@/lib/time";
 import {
-  findNextOpen, issueToken, minToHhmm, sessionCapacity, tokensLeft, type SessionLike, type TokenStore,
+  findNextOpen, issueToken, minToHhmm, onlineBookingClosed, onlineCapacity, tokensLeft, type SessionLike, type TokenStore,
 } from "@/lib/tokens";
 
 type Db = typeof prisma | Prisma.TransactionClient;
@@ -89,7 +89,8 @@ export async function loadTokenDay(biz: BusinessCtx, dateStr: string, serviceIds
     .map((s) => ({
       id: s.id, name: s.name, staffId: s.staffId, staffName: s.staffId ? staffName.get(s.staffId) ?? null : null,
       startTime: minToHhmm(s.startMin), endTime: minToHhmm(s.endMin), minutesPerToken: s.minutesPerToken,
-      capacity: sessionCapacity(s), left: tokensLeft(s, last[`${s.id}|${dateStr}`] ?? 0),
+      capacity: onlineCapacity(s),
+      left: onlineBookingClosed(s, zonedToUtc(dateStr, s.startMin, biz.timezone), now) ? 0 : tokensLeft(s, last[`${s.id}|${dateStr}`] ?? 0),
     }));
 
   // When nothing is bookable that day, point to the next day with room (any queue).
@@ -174,6 +175,7 @@ export async function bookToken(input: TokenBookingInput): Promise<NextResponse>
 
   const today = utcToZoned(new Date(), tz);
   if (date === today.date && session.endMin <= today.minutes) return err(400, "That session has already ended today.");
+  if (onlineBookingClosed(session, zonedToUtc(date, session.startMin, tz), new Date())) return err(409, "Online booking for this session has closed. Please pick another session or day.", "BOOKING_CLOSED");
 
   let staffName: string | null = null;
   if (session.staffId) {

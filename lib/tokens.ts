@@ -14,6 +14,10 @@ export interface SessionLike {
   endMin: number;
   minutesPerToken: number;
   isActive: boolean;
+  /** Cap on tokens handed out to online bookings (null/absent = the session's full capacity). Walk-ins may go beyond it. */
+  maxTokens?: number | null;
+  /** Online booking stops this many minutes before the session starts (null/absent = until it ends). */
+  bookingClosesMin?: number | null;
 }
 
 /** Appointments a session can take in one day: floor((end - start) / minutesPerToken). */
@@ -109,6 +113,19 @@ export function toSessionFields(input: TokenSessionInput): Omit<SessionLike, "id
   };
 }
 
+type Capped = Pick<SessionLike, "startMin" | "endMin" | "minutesPerToken" | "maxTokens">;
+
+/** Tokens online bookings may take: the capacity, or the owner's lower cap. */
+export function onlineCapacity(s: Capped): number {
+  const cap = sessionCapacity(s);
+  return s.maxTokens != null && s.maxTokens >= 0 ? Math.min(cap, s.maxTokens) : cap;
+}
+
+/** Has online booking for this session on `date` already closed? (`startUtc` = the session's start that day.) */
+export function onlineBookingClosed(s: Pick<SessionLike, "bookingClosesMin">, startUtc: Date, now: Date): boolean {
+  return s.bookingClosesMin != null && s.bookingClosesMin >= 0 && now.getTime() >= startUtc.getTime() - s.bookingClosesMin * 60_000;
+}
+
 /* ── Booking: numbering, ETA, capacity ───────────────────────────────── */
 
 export interface TokenAssignment {
@@ -124,17 +141,17 @@ export interface TokenAssignment {
  * Returns null when the session is full.
  */
 export function assignToken(
-  s: Pick<SessionLike, "startMin" | "endMin" | "minutesPerToken">,
+  s: Capped,
   lastNumber: number,
 ): TokenAssignment | null {
   const number = lastNumber + 1;
-  if (number > sessionCapacity(s)) return null;
+  if (number > onlineCapacity(s)) return null;
   return { number, estimatedMin: s.startMin + (number - 1) * s.minutesPerToken };
 }
 
 /** Tokens still available ("~N left"). */
-export function tokensLeft(s: Pick<SessionLike, "startMin" | "endMin" | "minutesPerToken">, lastNumber: number): number {
-  return Math.max(0, sessionCapacity(s) - lastNumber);
+export function tokensLeft(s: Capped, lastNumber: number): number {
+  return Math.max(0, onlineCapacity(s) - lastNumber);
 }
 
 /**
@@ -151,7 +168,7 @@ export type IssueResult<R> = { ok: true; assignment: TokenAssignment; value: R }
 /** Take the next token for (session, date) and run `write` (the insert) in the same locked transaction. */
 export async function issueToken<Tx, R>(
   store: TokenStore<Tx>,
-  session: Pick<SessionLike, "startMin" | "endMin" | "minutesPerToken"> & { id: string },
+  session: Pick<SessionLike, "startMin" | "endMin" | "minutesPerToken" | "maxTokens"> & { id: string },
   dateStr: string,
   write: (tx: Tx, assignment: TokenAssignment) => Promise<R>,
 ): Promise<IssueResult<R>> {

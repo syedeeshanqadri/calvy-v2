@@ -201,17 +201,20 @@ export function QueueNextEmail(p: BookingProps & { ahead: number }) {
 }
 
 /** A token was closed at the clinic (missed four calls, or cancelled). The Rs 10 fee is kept for one rebooking. */
-export function QueueClosedEmail(p: BookingProps & { reason: "missed" | "cancelled"; feeKept?: boolean; loginUrl?: string }) {
+export function QueueClosedEmail(p: BookingProps & { reason: "missed" | "cancelled" | "session_closed"; feeKept?: boolean; loginUrl?: string }) {
   const missed = p.reason === "missed";
+  const closed = p.reason === "session_closed";
   return (
-    <EmailLayout tenant={p.tenant} preview={`Your ${appt(p)} at ${p.businessName} was ${missed ? "missed" : "cancelled"}`}>
-      <Badge text={missed ? "Missed" : "Cancelled"} color="#b91c1c" bg="#fdeaea" />
-      <H>{missed ? `You missed your ${appt(p)}` : `Your ${appt(p)} was cancelled`}</H>
+    <EmailLayout tenant={p.tenant} preview={closed ? `The queue at ${p.businessName} closed before your turn` : `Your ${appt(p)} at ${p.businessName} was ${missed ? "missed" : "cancelled"}`}>
+      <Badge text={closed ? "Queue closed" : missed ? "Missed" : "Cancelled"} color="#b91c1c" bg="#fdeaea" />
+      <H>{closed ? "The queue closed before your turn" : missed ? `You missed your ${appt(p)}` : `Your ${appt(p)} was cancelled`}</H>
       <P>
         Hi {p.clientName.split(" ")[0]},{" "}
         {missed
           ? <>your number was called four times at <strong style={{ color: brand.ink }}>{p.businessName}</strong> and you were not present, so the {appt(p)} was closed.</>
-          : <>your {appt(p)} at <strong style={{ color: brand.ink }}>{p.businessName}</strong> was cancelled.</>}
+          : closed
+            ? <>the queue at <strong style={{ color: brand.ink }}>{p.businessName}</strong> closed before your turn, so your {appt(p)} could not be seen today.</>
+            : <>your {appt(p)} at <strong style={{ color: brand.ink }}>{p.businessName}</strong> was cancelled.</>}
       </P>
       <BookingDetails p={p} />
       {p.feeKept ? (

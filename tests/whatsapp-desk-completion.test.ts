@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from "vites
 const mocks = vi.hoisted(() => {
   const db: Record<string, any> = {
     tokenSession: { findFirst: vi.fn() },
+    sessionDay: { findUnique: vi.fn().mockResolvedValue(null), upsert: vi.fn() },
     appointment: { findMany: vi.fn(), update: vi.fn(async () => ({})), findFirst: vi.fn(), findUnique: vi.fn(), aggregate: vi.fn(async () => ({ _max: { tokenNumber: 4 } })), create: vi.fn(async () => ({})), count: vi.fn(async () => 0) },
     business: { findUnique: vi.fn(), findMany: vi.fn(async () => []) },
     staff: { findUnique: vi.fn() },

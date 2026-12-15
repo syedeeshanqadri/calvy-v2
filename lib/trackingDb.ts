@@ -57,6 +57,7 @@ export async function loadTracking(code: string, slug?: string, now: Date = new 
   }));
   const servingStartedAt = rows.find((r) => r.queueState === "SERVING")?.servingStartedAt ?? null;
 
+  const lateMinutes = (await prisma.sessionDay.findUnique({ where: { tokenSessionId_date: { tokenSessionId: a.tokenSessionId!, date: a.sessionDate } }, select: { lateMinutes: true } }))?.lateMinutes ?? 0;
   const movedCode = a.carriedTo ? signTrackingCode(a.carriedTo.id) : null;
   const view = buildTrackingView({
     me: {
@@ -67,6 +68,7 @@ export async function loadTracking(code: string, slug?: string, now: Date = new 
     sessionStart: zonedToUtc(dateStr, a.tokenSession.startMin, tz),
     minutesPerToken: a.tokenSession.minutesPerToken,
     servingStartedAt,
+    lateMinutes,
     now,
     formatTime: (d) => utcToZoned(d, tz).time,
     movedTo: a.carriedTo && a.carriedTo.sessionDate && movedCode
