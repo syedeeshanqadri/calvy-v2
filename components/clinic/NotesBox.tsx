@@ -13,7 +13,7 @@ export function NotesBox({ appointmentId, light = false }: { appointmentId: stri
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const latest = useRef({ text: "", saved: "", id: appointmentId });
-  latest.current = { text, saved, id: appointmentId };
+  useEffect(() => { latest.current = { text, saved, id: appointmentId }; });
 
   useEffect(() => {
     let alive = true;
