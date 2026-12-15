@@ -87,3 +87,15 @@ describe("client-side plan names", () => {
     expect(["professional"].map(clientPlanName)).toEqual(["Pro"]);
   });
 });
+
+describe("landsOnQueue", () => {
+  it("only a Free India clinic on tokens opens on the queue", async () => {
+    const { landsOnQueue } = await import("@/lib/clinicPlan");
+    const base = { packId: "CLINIC", currency: "INR", bookingMode: "TOKEN", plan: "free" };
+    expect(landsOnQueue(base)).toBe(true);
+    expect(landsOnQueue({ ...base, plan: "professional" })).toBe(false);
+    expect(landsOnQueue({ ...base, bookingMode: "SLOT" })).toBe(false);
+    expect(landsOnQueue({ ...base, packId: "SALON_SPA" })).toBe(false);
+    expect(landsOnQueue({ ...base, currency: "USD" })).toBe(false);
+  });
+});

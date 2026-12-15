@@ -70,9 +70,9 @@ describe("instant changes on the Today list", () => {
   });
 });
 
-const qrow = (n: number, state: QueueRow["state"], place = 0): QueueRow => ({ id: `t${n}`, tokenNumber: n, state, clientName: `C${n}`, clientPhone: null, serviceName: "S", source: "ONLINE", etaTime: "10:00", place, notPresentCount: 0, carried: false, isOnline: false, meetingUrl: null });
+const qrow = (n: number, state: QueueRow["state"], place = 0): QueueRow => ({ id: `t${n}`, tokenNumber: n, state, clientName: `C${n}`, clientPhone: null, serviceName: "S", source: "ONLINE", etaTime: "10:00", place, notPresentCount: 0, carried: false, isOnline: false, meetingUrl: null, checkIn: null, age: null, gender: null, followUp: false });
 describe("Done · call next on the queue", () => {
-  const view = (open: QueueRow[], closed: QueueRow[] = []): QueueView => ({ session: {} as never, date: "2026-11-14", open, closed });
+  const view = (open: QueueRow[], closed: QueueRow[] = []): QueueView => ({ session: {} as never, date: "2026-11-14", open, closed, lateMinutes: 0, sessionClosed: false });
   it("finishes the serving token, calls the first waiting one, renumbers the places", () => {
     const out = advanceQueue(view([qrow(1, "SERVING", 1), qrow(2, "WAITING", 2), qrow(3, "WAITING", 3)]));
     expect(out.open.map((r) => [r.tokenNumber, r.state, r.place])).toEqual([[2, "SERVING", 1], [3, "WAITING", 2]]);

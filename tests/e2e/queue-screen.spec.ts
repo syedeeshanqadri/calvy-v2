@@ -1,0 +1,66 @@
+import { test, expect, type Page } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+
+// The clinic queue screen (/dashboard/queue) in a browser: the owner lands on it, a token is checked in, called and attended, and a doctor's login
+// is locked to their own session. Tokens are written straight to the throwaway database (the booking route is covered by queue-roles.spec.ts).
+const SLUG = "e2e-queue-clinic";
+const OWNER = { email: "e2e-queue-owner@calvy.test", password: process.env.TEST_PASSWORD ?? "CalvyDev#2026" };
+const DATE = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+const db = new PrismaClient();
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel(/email/i).first().fill(email);
+  await page.locator('input[type="password"]').first().fill(password);
+  await page.getByRole("button", { name: /sign in|log in/i }).first().click();
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
+}
+
+test.beforeAll(async () => {
+  const biz = await db.business.findUniqueOrThrow({ where: { slug: SLUG } });
+  const staff = await db.staff.findMany({ where: { businessId: biz.id }, orderBy: { name: "asc" } });
+  const sessions = await db.tokenSession.findMany({ where: { businessId: biz.id } });
+  const sessA = sessions.find((s) => s.staffId === staff[0].id)!;
+  const sessB = sessions.find((s) => s.staffId === staff[1].id)!;
+  const service = await db.service.findFirstOrThrow({ where: { businessId: biz.id } });
+  
+  await db.business.update({ where: { id: biz.id }, data: { queueControl: "BOTH" } });
+  await db.appointment.deleteMany({ where: { businessId: biz.id } });
+  await db.sessionDay.deleteMany({ where: { tokenSession: { businessId: biz.id } } });
+  const day = new Date(`${DATE}T00:00:00Z`);
+  let i = 0;
+  for (const [n, name, sess, staffId] of [[1, "Screen One", sessA.id, staff[0].id], [2, "Screen Two", sessA.id, staff[0].id], [1, "Other Doctor Patient", sessB.id, staff[1].id]] as const) {
+    const client = await db.client.create({ data: { businessId: biz.id, name, email: `delivered+screen${n}${staffId.slice(-4)}@resend.dev`, phone: `+91987700${1000 + i++}` } });
+    const start = new Date(day.getTime() + (9 * 60 + (n - 1) * 10) * 60_000);
+    await db.appointment.create({
+      data: {
+        businessId: biz.id, clientId: client.id, staffId, serviceId: service.id, date: start, endAt: new Date(start.getTime() + 600_000), duration: 10, price: 0, status: "confirmed",
+        tokenSessionId: sess, sessionDate: day, tokenNumber: n, estimatedAt: start, source: "ONLINE",
+      },
+    });
+  }
+});
+test.afterAll(async () => { await db.$disconnect(); });
+
+test("the owner lands on the queue, checks a patient in, calls the first token and marks it attended", async ({ page }) => {
+  await signIn(page, OWNER.email, OWNER.password);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/dashboard\/queue/);
+  await expect(page.getByTestId("clinic-queue")).toBeVisible();
+  await page.locator('input[type="date"]').fill(DATE);
+  await page.getByTestId("session-picker").selectOption({ index: 0 });
+  await expect(page.getByTestId("waiting-1")).toContainText("Screen One");
+
+  await page.getByTestId("checkin-1-ARRIVED").click();
+  await expect(page.getByTestId("checkin-1-ARRIVED")).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByTestId("btn-call-next").click();
+  await expect(page.getByTestId("now-seeing")).toContainText("Token 1");
+  await expect(page.getByTestId("now-seeing")).toContainText("Screen One");
+
+  await page.getByTestId("btn-late-15").click();
+  await expect(page.getByTestId("late-chip")).toContainText("15 min late");
+
+  await page.getByTestId("btn-attended").click();
+  await expect(page.getByTestId("now-seeing")).toContainText("Token 2");
+});

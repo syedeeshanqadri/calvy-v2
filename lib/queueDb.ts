@@ -56,6 +56,12 @@ export interface QueueRow {
   /** Online consultation: staff see a Join button (queue is session-protected). */
   isOnline: boolean;
   meetingUrl: string | null;
+  /** Arrival: null until someone sets it. */
+  checkIn: "NOT_ARRIVED" | "ON_THE_WAY" | "ARRIVED" | null;
+  age: number | null;
+  gender: string | null;
+  /** This booking is a free follow-up of an earlier visit. */
+  followUp: boolean;
 }
 
 export interface QueueSessionInfo {
@@ -69,6 +75,10 @@ export interface QueueView {
   date: string;
   open: QueueRow[];
   closed: QueueRow[];
+  /** Minutes the doctor announced they are running late today. */
+  lateMinutes: number;
+  /** The session was closed for today (waiting tokens were closed and told). */
+  sessionClosed: boolean;
 }
 
 /** Why a request cannot be served (mapped to HTTP errors by the routes). */
@@ -124,6 +134,7 @@ function toRow(a: RowWithRelations, eta: Date | undefined, place: number, tz: st
     clientName: bookingForLabel(a), clientPhone: a.client.phone, serviceName: a.service.name, source: a.source,
     etaTime: eta ? utcToZoned(eta, tz).time : "", place, notPresentCount: a.notPresentCount, carried: a.carriedFromId !== null,
     isOnline: a.isOnline, meetingUrl: meetingUrlFor(a),
+    checkIn: a.checkIn, age: a.patientAge, gender: a.patientGender, followUp: a.followUpOfId !== null,
   };
 }
 
@@ -165,7 +176,8 @@ export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionI
   const chosen = today.find((s) => s.id === sessionId) ?? today[0];
   const rows = apps.filter((a) => a.tokenSessionId === chosen.id && onScreen(a));
   const order = openQueue(rows.map(toItem)).map((i) => i.id);
-  const late = (await prisma.sessionDay.findUnique({ where: { tokenSessionId_date: { tokenSessionId: chosen.id, date: dateOnly(date) } }, select: { lateMinutes: true } }))?.lateMinutes ?? 0;
+  const day = await prisma.sessionDay.findUnique({ where: { tokenSessionId_date: { tokenSessionId: chosen.id, date: dateOnly(date) } }, select: { lateMinutes: true, closedAt: true } });
+  const late = day?.lateMinutes ?? 0;
   const etas = etasFor(order, rows, chosen, date, biz.timezone, late);
   const byId = new Map(rows.map((r) => [r.id, r]));
   return {
@@ -174,6 +186,7 @@ export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionI
       session: sessions.find((x) => x.id === chosen.id)!, date,
       open: order.map((id, i) => toRow(byId.get(id)!, etas[id], i + 1, biz.timezone)),
       closed: rows.filter((r) => !isOpen({ state: r.queueState })).map((r) => toRow(r, undefined, 0, biz.timezone)),
+      lateMinutes: late, sessionClosed: !!day?.closedAt,
     },
   };
 }

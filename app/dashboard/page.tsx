@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { upgradeBannerPlan } from "@/lib/upgradeBanner";
 import { UpgradeBanner } from "@/components/dashboard/UpgradeBanner";
 import { redirect } from "next/navigation";
+import { landsOnQueue } from "@/lib/clinicPlan";
+import { can } from "@/lib/permissions";
 import { logger } from "@/lib/logger";
 import { t } from "@/lib/terms";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
@@ -31,6 +33,7 @@ const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "S
 export default async function DashboardPage() {
   const session = await getSession();
   const access = await resolveAccess(session);
+  if (access && !access.isOwner && can(access.permissions, "queue.control") && landsOnQueue((await getBusinessCore(access.businessId)) ?? {})) redirect("/dashboard/queue");
   if (access && !access.isOwner) return <MemberHome name={session?.user?.name ?? ""} roleName={access.roleName} permissions={access.permissions} today={await loadToday(access)} />;
   if (!session?.user?.businessId) redirect("/login");
 
@@ -38,6 +41,7 @@ export default async function DashboardPage() {
   const firstName = session.user.name?.split(" ")[0] ?? "there";
 
   const biz = await getBusinessCore(businessId);
+  if (landsOnQueue(biz ?? {})) redirect("/dashboard/queue");
   const tz = safeTimeZone(biz?.timezone);
   const now = new Date();
   const hour = utcToZoned(now, tz).minutes / 60;
