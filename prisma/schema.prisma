@@ -146,6 +146,10 @@ model Business {
   /// The "Complete your upgrade" dashboard banner (a plan picked in onboarding) was dismissed at this time.
   upgradeBannerDismissedAt DateTime?
   bookingMode              BookingMode           @default(SLOT)
+  /// Clinic queue: who may send patients in and mark them attended / not present / skipped (RECEPTION, DOCTORS or BOTH).
+  queueControl             QueueControl          @default(BOTH)
+  /// Clinic: the owner lets reception read a doctor's visit notes (default off).
+  doctorNotesForReception  Boolean               @default(false)
   onlinePayMode            OnlinePayMode         @default(BOOKING_FEE_ONLY)
   feePayer                 FeePayer              @default(CUSTOMER)
   /// Mid/Top plans: what customers pay online through the business's own gateway (VENUE | ONLINE_FULL | ADVANCE). Basic ignores it.
@@ -263,38 +267,38 @@ model Staff {
 }
 
 model Service {
-  id              String         @id @default(cuid())
-  businessId      String
-  name            String
-  description     String         @default("")
-  duration        Int
-  price           Float
-  category        String         @default("other")
-  color           String         @default("#e84545")
-  capacity        Int            @default(1)
+  id                   String         @id @default(cuid())
+  businessId           String
+  name                 String
+  description          String         @default("")
+  duration             Int
+  price                Float
+  category             String         @default("other")
+  color                String         @default("#e84545")
+  capacity             Int            @default(1)
   /// In person, online or both. Online bookings get a meeting link (service override, else the staff member's).
-  mode            ServiceMode    @default(IN_PERSON)
+  mode                 ServiceMode    @default(IN_PERSON)
   /// Optional per-service meeting link; overrides the staff member's. Never shown before booking.
-  meetingUrl      String?
-  bufferBeforeMin Int            @default(0)
-  bufferAfterMin  Int            @default(0)
+  meetingUrl           String?
+  bufferBeforeMin      Int            @default(0)
+  bufferAfterMin       Int            @default(0)
   /// Optional image for the website's image-card layout.
-  imageUrl        String?
-  isActive        Boolean        @default(true)
-  createdAt       DateTime       @default(now())
-  appointments    Appointment[]
-  business        Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  staff           StaffService[]
+  imageUrl             String?
+  isActive             Boolean        @default(true)
+  createdAt            DateTime       @default(now())
+  appointments         Appointment[]
+  business             Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff                StaffService[]
   /// Per-service override of the business pay option (null = use the business setting).
-  payOption       String?
-  advanceKind     String?
-  advanceValue    Int?
+  payOption            String?
+  advanceKind          String?
+  advanceValue         Int?
   /// Only a customer with a past completed visit here (proved by an email code) can book it online. lib/bookingRules.ts
-  returningOnly        Boolean  @default(false)
+  returningOnly        Boolean        @default(false)
   /// Never booked together with another service.
-  exclusive            Boolean  @default(false)
+  exclusive            Boolean        @default(false)
   /// Past services that count for returningOnly; empty = any.
-  qualifyingServiceIds String[] @default([])
+  qualifyingServiceIds String[]       @default([])
 }
 
 model StaffService {
@@ -405,6 +409,9 @@ model Appointment {
   queuePosition      Int?
   queueState         QueueState?
   notPresentCount    Int                @default(0)
+  /// Waiting-room status of a token (null = not set yet). arrivedAt stays the stamp of being present when called.
+  checkIn            CheckInState?
+  visitNote          VisitNote?
   servingStartedAt   DateTime?          @db.Timestamptz(3)
   /// The earlier booking this one was carried over from ("Not coming"); at most one carry-over per booking.
   /// Who the appointment is for (a booker can book for others). Null on older bookings: then the contact's name.
@@ -717,25 +724,74 @@ enum PackId {
   OTHER
 }
 
+enum QueueControl {
+  RECEPTION
+  DOCTORS
+  BOTH
+}
+
+enum CheckInState {
+  NOT_ARRIVED
+  ON_THE_WAY
+  ARRIVED
+}
+
 enum BookingMode {
   SLOT
   TOKEN
 }
 
 model TokenSession {
-  id              String        @id @default(cuid())
-  businessId      String
-  staffId         String? // null = business-wide queue; set = that staff member's own queue
-  name            String
-  weekdays        Int[] // 0 = Sunday .. 6 = Saturday
-  startMin        Int // minutes since local midnight (Business.timezone)
-  endMin          Int
-  minutesPerToken Int
-  isActive        Boolean       @default(true)
-  createdAt       DateTime      @default(now())
-  business        Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  staff           Staff?        @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  appointments    Appointment[]
+  id               String        @id @default(cuid())
+  businessId       String
+  staffId          String? // null = business-wide queue; set = that staff member's own queue
+  name             String
+  weekdays         Int[] // 0 = Sunday .. 6 = Saturday
+  startMin         Int // minutes since local midnight (Business.timezone)
+  endMin           Int
+  minutesPerToken  Int
+  /// Most tokens this session issues (null = what the time window allows: (end - start) / minutesPerToken).
+  maxTokens        Int?
+  /// Online booking closes this many minutes before the session starts (null = it stays open until the start).
+  bookingClosesMin Int?
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  business         Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff            Staff?        @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  appointments     Appointment[]
+  days             SessionDay[]
+
+  @@index([businessId, staffId])
+}
+
+/// One session on one date: running-late minutes and the "close today's session" stamp. A row exists only once something happened that day.
+model SessionDay {
+  id             String       @id @default(cuid())
+  tokenSessionId String
+  date           DateTime     @db.Date
+  /// Minutes added to every waiting patient's estimate (+15 / +30 can be pressed more than once).
+  lateMinutes    Int          @default(0)
+  closedAt       DateTime?    @db.Timestamptz(3)
+  closedByUserId String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  tokenSession   TokenSession @relation(fields: [tokenSessionId], references: [id], onDelete: Cascade)
+
+  @@unique([tokenSessionId, date])
+}
+
+/// A doctor's private note on one visit. Seen by that doctor and the owner; by reception only when Business.doctorNotesForReception is on.
+model VisitNote {
+  id            String      @id @default(cuid())
+  businessId    String
+  appointmentId String      @unique
+  /// The doctor (Staff record) the visit was with.
+  staffId       String?
+  body          String
+  authorUserId  String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
 
   @@index([businessId, staffId])
 }
@@ -959,6 +1015,12 @@ model CustomerToken {
 
 /// A team login for one business (separate from bookable Staff). One login = one business.
 /// Owner-only areas are never stored here, so they can never be granted.
+enum TeamKind {
+  OTHER
+  DOCTOR
+  RECEPTION
+}
+
 model TeamMember {
   id          String       @id @default(cuid())
   businessId  String
@@ -970,6 +1032,8 @@ model TeamMember {
   permissions String[]     @default([])
   /// Optional link to a bookable staff record; scopes "own only" appointment access.
   staffId     String?
+  /// What this login is for (clinic logins: DOCTOR is linked to its Staff record, RECEPTION runs the desk). Per-role caps come from the plan. OTHER = every login made before this existed.
+  kind        TeamKind     @default(OTHER)
   /// Set when the invite is accepted. Deleting the member also deletes this user.
   userId      String?      @unique
   /// Set while the business is soft-deleted (owner did not verify in time): no access to it. Restore clears it.
