@@ -5,6 +5,7 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { formatCurrencyAmount } from "@/lib/currency";
 import { loadPaymentScript, notStarted } from "@/lib/loadPaymentScript";
 import { OnboardingFrame } from "@/components/onboarding/OnboardingFrame";
+import { useLaunchLocks } from "@/lib/useLaunchLocks";
 import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
 import { planNameIn } from "@/lib/planCopy";
 import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
@@ -76,6 +77,9 @@ export default function BillingClient({ data }: { data: BillingData }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(data.mandateDone ? "Your plan is active and auto-renew is set up. Thank you!" : data.returnState === "activated" ? "Your plan is active. Thank you!" : data.returnState === "authorised" ? "Payment method set up. Your first payment is being collected." : data.returnState === "pending" ? "We are waiting for your bank to confirm. This page updates when it does." : data.returnState === "failed" ? "The payment was not completed. You have not been charged." : "");
   const sub = data.subscription && data.subscription.state !== "ENDED" ? data.subscription : null;
+  const locks = useLaunchLocks();
+  /** Launch lock: Premium is "Coming soon" for anyone without a running subscription (the server refuses the checkout too). */
+  const closedFor = (_planId: string) => locks.premiumClosed && !sub;
 
   async function openQuote(planId: "professional" | "business", withCode = "", verifiedNow = false) {
     // Paying needs a verified email: ask for the 6-digit code right here first, then carry on with the same plan (the box calls back with verifiedNow).
@@ -350,7 +354,11 @@ export default function BillingClient({ data }: { data: BillingData }) {
                     <p><span className="text-2xl font-bold">{rs(p.prices[interval])}</span> <span className="text-sm text-[#6b6b80]">per {interval === "YEARLY" ? "year" : "month"}{inr ? ", GST included" : ""}</span></p>
                     <p className="text-sm text-[#6b6b80]">{p.blurb}</p>
                     <ul className="text-sm text-[#3d3d4d] list-disc pl-5 space-y-0.5">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
-                    <button type="button" disabled={busy || !!current} onClick={() => openQuote(p.id)} className={`${btn} bg-[#0f0f1a] text-white w-full`}>{current ? "Your current plan" : sub ? "Switch to this plan" : "Choose this plan"}</button>
+                    {closedFor(p.id) ? (
+                      <span data-testid={`plan-soon-${p.id}`} aria-disabled="true" className={`${btn} border border-[#e8e6e0] bg-[#f6f5f1] text-[#6b6b80] w-full text-center cursor-not-allowed`}>Coming soon</span>
+                    ) : (
+                      <button type="button" disabled={busy || !!current} onClick={() => openQuote(p.id)} className={`${btn} bg-[#0f0f1a] text-white w-full`}>{current ? "Your current plan" : sub ? "Switch to this plan" : "Choose this plan"}</button>
+                    )}
                   </div>
                 );
               })}

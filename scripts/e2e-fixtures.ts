@@ -41,6 +41,7 @@ async function main() {
   await unverifiedFixture(business.id);
   await rulesFixtures(business.id);
   await queueRolesFixture(business.id);
+  await launchLocksOff();
   console.log("e2e fixtures ready");
 }
 
@@ -175,4 +176,9 @@ async function queueRolesFixture(salonId: string) {
     await prisma.staffService.create({ data: { staffId: doctor.id, serviceId: svc.id } });
     await prisma.tokenSession.create({ data: { businessId: biz.id, staffId: doctor.id, name: `${name} morning`, weekdays: [0, 1, 2, 3, 4, 5, 6], startMin: 540, endMin: 780, minutesPerToken: 10, maxTokens } });
   }
+}
+
+/** The launch locks (lib/launchLocks.ts) are ON by default; the e2e suites pick Salon and buy plans, so the fixtures reopen both. tests/e2e/launch-locks.spec.ts turns them on while it runs. */
+async function launchLocksOff() {
+  for (const key of ["lock.clinicOnly", "lock.premiumClosed"]) await prisma.appSetting.upsert({ where: { key }, update: { value: "0" }, create: { key, value: "0" } });
 }

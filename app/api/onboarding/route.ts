@@ -9,6 +9,7 @@ import { rateLimit } from "@/lib/ratelimit";
 import { touchSignupLead } from "@/lib/leads";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
+import { CLINIC_ONLY_MESSAGE, PREMIUM_CLOSED_MESSAGE, getLaunchLocks, packAllowed } from "@/lib/launchLocks";
 
 /** Record the progress on the sign-up lead (restarts the reminder clock). Never blocks saving the step. */
 async function noteProgress(w: { user: { id: string; name: string; email: string } }, step: number) {
@@ -52,6 +53,16 @@ async function PATCH_handler(req: NextRequest) {
 
   const v = stepSchemas[step].safeParse(data);
   if (!v.success) return NextResponse.json({ error: v.error.issues[0]?.message ?? "Invalid input." }, { status: 400 });
+  // Launch locks (docs/PLAN.md "Parked bucket"): new businesses can only be clinics, and Premium cannot be picked. Businesses that already have the pack/plan keep it.
+  const locks = await getLaunchLocks(prisma);
+  if (step === "type") {
+    const packId = (v.data as { packId: Parameters<typeof packAllowed>[1] }).packId;
+    if (!packAllowed(locks, packId) && packId !== w.business.packId) return NextResponse.json({ error: CLINIC_ONLY_MESSAGE, code: "CLINIC_ONLY" }, { status: 403 });
+  }
+  if (step === "plan" && locks.premiumClosed) {
+    const picked = (v.data as { plan?: string }).plan;
+    if ((picked === "professional" || picked === "business") && picked !== w.business.plan) return NextResponse.json({ error: PREMIUM_CLOSED_MESSAGE, code: "PREMIUM_CLOSED" }, { status: 403 });
+  }
   try {
     await saveStep(w.business.id, step, v.data as never);
   } catch (err) {
