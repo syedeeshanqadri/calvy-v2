@@ -2,6 +2,9 @@ import { pageAccess, appointmentWhere, clientWhere } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { ClientDetailClient } from "./ClientDetailClient";
+import { roleOf } from "@/lib/queueScope";
+import { noteAccess } from "@/lib/visitNotes";
+import { notesForVisits } from "@/lib/visitNotesDb";
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +25,11 @@ export default async function ClientDetailPage(props: { params: Promise<{ id: st
 
   if (!client || client.businessId !== session.user.businessId) notFound();
 
+  // Doctor notes: the doctor and the owner always; reception only when the owner allows it. The visits above are already inside this person's scope.
+  const biz = await prisma.business.findUnique({ where: { id: session.user.businessId }, select: { doctorNotesForReception: true } });
+  const canSeeNotes = noteAccess(roleOf(session.access), !!biz?.doctorNotesForReception).read;
+  const noteById = canSeeNotes ? await notesForVisits(session.user.businessId, client.appointments.map((a) => a.id)) : {};
+
   const data = {
     id: client.id,
     name: client.name,
@@ -32,6 +40,7 @@ export default async function ClientDetailPage(props: { params: Promise<{ id: st
     totalSpent: client.totalSpent,
     lastVisit: client.lastVisit ? new Date(client.lastVisit).toISOString().split("T")[0] : null,
     createdAt: new Date(client.createdAt).toISOString().split("T")[0],
+    visitNotes: client.appointments.filter((a) => noteById[a.id]).map((a) => ({ id: a.id, date: new Date(a.date).toISOString().split("T")[0], staffName: a.staff?.name ?? null, body: noteById[a.id] })),
     appointments: client.appointments.map(a => {
       let serviceName = a.service.name;
       if (a.notes?.startsWith("__services__:")) {

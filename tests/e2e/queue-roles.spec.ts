@@ -271,3 +271,35 @@ test("closing Dr B's session marks the waiting patients and grants each one free
   const view = await (await s.ctx.owner.request.get(`/api/track/${bAppts[0].code}`)).json();
   expect(view.view.state).toBe("moved");
 });
+
+test("doctor notes: the doctor and the owner write them, another doctor cannot see them, reception only reads them when the owner turns that on", async () => {
+  const a1 = s.appts.find((x) => x.session === "A")!;
+  const put = (r: APIRequestContext, body: string) => r.put("/api/visit-notes", { data: { appointmentId: a1.id, body } });
+  const get = (r: APIRequestContext) => r.get(`/api/visit-notes?appointmentId=${a1.id}`);
+
+  expect((await put(s.ctx.doctorA.request, "BP 130/85. Review in a week.")).status()).toBe(200);
+  expect((await (await get(s.ctx.doctorA.request)).json()).note.body).toBe("BP 130/85. Review in a week.");
+  expect((await get(s.ctx.owner.request)).status()).toBe(200);
+  // Another doctor's patient is not theirs; the unlinked doctor has no patients at all.
+  expect((await get(s.ctx.doctorB.request)).status()).toBe(404);
+  expect((await put(s.ctx.doctorB.request, "x")).status()).toBe(404);
+  expect((await get(s.ctx.unlinked.request)).status()).toBe(404);
+  // Reception: private by default.
+  expect((await get(s.ctx.reception.request)).status()).toBe(403);
+  expect((await put(s.ctx.reception.request, "x")).status()).toBe(403);
+  // The owner opens it to reception: they can read, still never write.
+  expect((await s.ctx.owner.request.patch("/api/clinic/settings", { data: { doctorNotesForReception: true } })).ok()).toBe(true);
+  try {
+    const seen = await get(s.ctx.reception.request);
+    expect(seen.status()).toBe(200);
+    expect((await seen.json()).note.body).toContain("BP 130/85");
+    expect((await put(s.ctx.reception.request, "x")).status()).toBe(403);
+  } finally {
+    await s.ctx.owner.request.patch("/api/clinic/settings", { data: { doctorNotesForReception: false } });
+  }
+  expect((await get(s.ctx.reception.request)).status()).toBe(403);
+  // An empty note removes it; over-long notes are refused.
+  expect((await put(s.ctx.owner.request, "x".repeat(4001))).status()).toBe(400);
+  expect((await put(s.ctx.doctorA.request, "")).status()).toBe(200);
+  expect((await (await get(s.ctx.doctorA.request)).json()).note).toBeNull();
+});

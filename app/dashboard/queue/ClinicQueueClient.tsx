@@ -1,5 +1,6 @@
 "use client";
 
+import { NotesBox } from "@/components/clinic/NotesBox";
 import { useCallback, useEffect, useState } from "react";
 import { ClinicIllustration, Counter, FullScreenSheet, GlassApp, GlassButton, GlassPanel } from "@/components/glass";
 import { useLivePoll } from "@/lib/useLivePoll";
@@ -136,6 +137,7 @@ export function ClinicQueueClient({ today, viewerName, services, clinicName }: {
                   </p>
                 </>
               ) : <p style={{ fontSize: 20, margin: "6px 0 0" }}>Nobody yet. {waiting.length > 0 ? "Call the next token." : "The queue is empty."}</p>}
+              {serving && <NotesBox appointmentId={serving.id} light />}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
                 {serving ? (
                   <GlassButton tone="accent" disabled={!btn.attended.enabled} title={why("attended")} onClick={() => void act("attend", { appointmentId: serving.id, callNext: true })} data-testid="btn-attended">Attended · Call next{hint("attended")}</GlassButton>
