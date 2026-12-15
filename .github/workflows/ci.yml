@@ -231,6 +231,22 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run test:e2e:india-razorpay
 
+      # Doctor, reception and owner logins against the real queue routes (tests/e2e/queue-roles.spec.ts). The Free plan's Rs 10 fee is
+      # on (Razorpay stand-in on 4011, as above) and the spec marks it paid; AUTH_TEST_RETURN_TOKEN=1 puts the invite token in the response;
+      # PLAN_ENFORCEMENT=1 so the Free plan's login caps apply.
+      - name: Restart the app for the queue roles test
+        if: ${{ !cancelled() }}
+        run: |
+          pkill -f "next start" || true
+          pkill -f "next-server" || true
+          npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
+          PLAN_ENFORCEMENT=1 AUTH_TEST_RETURN_TOKEN=1 FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret RAZORPAY_API_URL=http://127.0.0.1:4011 npm start -- -H 0.0.0.0 > server-queue-roles.log 2>&1 &
+          npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
+
+      - name: Queue roles tests
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e:queue-roles
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4

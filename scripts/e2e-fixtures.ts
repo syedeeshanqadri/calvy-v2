@@ -40,6 +40,7 @@ async function main() {
   await indiaRazorpayFixture(business.id);
   await unverifiedFixture(business.id);
   await rulesFixtures(business.id);
+  await queueRolesFixture(business.id);
   console.log("e2e fixtures ready");
 }
 
@@ -150,5 +151,28 @@ async function indiaRazorpayFixture(salonId: string) {
       create: { ownerKey: "CALVY", code, name: `E2E ${value}%`, target: "SUBSCRIPTION", kind: "PERCENT", value, planIds: [], businessIds: [], serviceIds: [] },
       update: {},
     });
+  }
+}
+
+/**
+ * tests/e2e/queue-roles.spec.ts: an India clinic on Free that runs on tokens, with its own owner, two doctors (each with a morning session; doctor A's is
+ * capped at 3 tokens) and one service. Logins, bookings and payments are made by the spec itself through the real routes.
+ */
+async function queueRolesFixture(salonId: string) {
+  const SLUG = "e2e-queue-clinic";
+  if (await prisma.business.findUnique({ where: { slug: SLUG } })) return;
+  const salon = await prisma.business.findUniqueOrThrow({ where: { id: salonId } });
+  const staffSrc = await prisma.staff.findFirstOrThrow({ where: { businessId: salonId, isActive: true } });
+  const owner = await prisma.user.create({ data: { name: "E2E Queue Owner", email: "e2e-queue-owner@calvy.test", password: await bcrypt.hash(PASSWORD, 12), emailVerified: new Date() } });
+  const { id: _id, createdAt: _c, updatedAt: _u, ownerId: _o, slug: _s, name: _n, ...rest } = salon;
+  void _id; void _c; void _u; void _o; void _s; void _n;
+  const biz = await prisma.business.create({
+    data: { ...rest, name: "E2E Queue Clinic", slug: SLUG, ownerId: owner.id, packId: "CLINIC", businessType: "clinic", currency: "INR", plan: "free", planStatus: "free", bookingMode: "TOKEN", phone: "9876543214", email: "e2e-queue-clinic@calvy.test" } as never,
+  });
+  const svc = await prisma.service.create({ data: { businessId: biz.id, name: "Consultation", description: "Fixture", duration: 10, price: 300, category: "General", color: "#0d9488", isActive: true } });
+  for (const [name, maxTokens] of [["Dr A", 3], ["Dr B", null]] as const) {
+    const doctor = await prisma.staff.create({ data: { businessId: biz.id, name, role: "Doctor", email: `${name.replace(" ", "-").toLowerCase()}@calvy.test`, color: "#3b82f6", isActive: true, workingHours: staffSrc.workingHours as never } });
+    await prisma.staffService.create({ data: { staffId: doctor.id, serviceId: svc.id } });
+    await prisma.tokenSession.create({ data: { businessId: biz.id, staffId: doctor.id, name: `${name} morning`, weekdays: [0, 1, 2, 3, 4, 5, 6], startMin: 540, endMin: 780, minutesPerToken: 10, maxTokens } });
   }
 }
