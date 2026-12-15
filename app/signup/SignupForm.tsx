@@ -26,10 +26,10 @@ function SignupAside() {
 }
 
 /** Passwordless sign-up: name, business name, email, phone (required in India). No password and no email step: the owner is signed in at once. */
-export default function SignupForm({ turnstileSiteKey, csrf, stamp, initialError }: { turnstileSiteKey: string | null; csrf: string; stamp: string; initialError?: string }) {
+export default function SignupForm({ turnstileSiteKey, csrf, stamp, initialError, draft }: { turnstileSiteKey: string | null; csrf: string; stamp: string; initialError?: string; draft?: { name: string; businessName: string; email: string; phone: string; timezone: string } | null }) {
   const { host: turnstileHost, getToken: getTurnstileToken, reset: resetTurnstile, isReady: turnstileReady, interactive: turnstileInteractive, blocked: turnstileBlocked } = useTurnstile(turnstileSiteKey);
   const router = useRouter();
-  const [form, setForm] = useState({ name: "", businessName: "", email: "", phone: "" });
+  const [form, setForm] = useState({ name: draft?.name ?? "", businessName: draft?.businessName ?? "", email: draft?.email ?? "", phone: draft?.phone ?? "" });
   const [phoneRequired, setPhoneRequired] = useState(false);
   const [error, setError] = useState(initialError ?? "");
   const [loading, setLoading] = useState(false);
@@ -123,7 +123,7 @@ export default function SignupForm({ turnstileSiteKey, csrf, stamp, initialError
         <noscript>
           <div>
             <label htmlFor="signup-timezone" className="text-sm font-medium text-[#0f0f1a] block mb-1.5">Where is your business?</label>
-            <select id="signup-timezone" name="timezone" className={inputClass} defaultValue="Asia/Kolkata">
+            <select id="signup-timezone" name="timezone" className={inputClass} defaultValue={draft?.timezone || "Asia/Kolkata"}>
               <option value="Asia/Kolkata">India</option>
               <option value="Asia/Dubai">United Arab Emirates</option>
               <option value="Europe/London">United Kingdom</option>

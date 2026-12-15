@@ -107,6 +107,9 @@ test("sign-up without scripts is refused when the form was open for under 3 seco
   await page.locator("#signup-business").fill("Bot Studio");
   await page.getByRole("button", { name: "Get started" }).click(); // at once: too fast
   await expect(page).toHaveURL(/\/signup\?e=bot/);
-  await expect(page.getByText("could not confirm you are not a robot")).toBeVisible();
+  await expect(page.getByText("Please check your details and press the button again.")).toBeVisible();
+  await expect(page.locator("#signup-name")).toHaveValue("Quick Bot"); // what was typed comes back (never in the URL)
+  await expect(page.locator("#signup-business")).toHaveValue("Bot Studio");
+  expect(page.url()).not.toContain("calvy.test");
   await ctx.close();
 });
