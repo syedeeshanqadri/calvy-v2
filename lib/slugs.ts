@@ -7,7 +7,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // app routes
   "account", "admin", "api", "app", "auth", "b", "blog", "book", "booking", "crm", "dashboard", "fonts", "forgot-password", "help",
   "login", "my", "logout", "onboarding", "privacy", "refund-policy", "reset-password", "accept-invite", "signup", "signin",
-  "pay", "terms", "unsubscribe", "verify-email", "business-deleted", "about", "contact", "service-delivery", "data-deletion", "needs-javascript", "verify-code", "cookies", "for",
+  "pay", "terms", "unsubscribe", "verify-email", "business-deleted", "about", "contact", "service-delivery", "data-deletion", "needs-javascript", "verify-code", "simple-booking", "cookies", "for",
   // static / framework
   "_next", "static", "assets", "public", ".well-known", "icons", "favicon", "favicon.ico", "icon", "apple-icon", "robots", "robots.txt",
   "sitemap", "sitemap.xml", "calvy", "offline", "blog-covers", "manifest", "sw", "service-worker",

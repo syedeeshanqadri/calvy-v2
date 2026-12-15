@@ -19,6 +19,8 @@ const isDev = process.env.NODE_ENV !== "production";
 const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io").replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/:\d+$/, "").toLowerCase();
 /** Same rule as usesTenantSubdomains() in lib/siteBase.ts: only a real domain with wildcard DNS serves tenants on subdomains. */
 const tenantSubdomains = !!rootDomain && rootDomain !== "localhost" && !rootDomain.endsWith(".localhost") && !rootDomain.endsWith(".vercel.app") && !/^\d{1,3}(\.\d{1,3}){3}$/.test(rootDomain);
+/** The apex origin (with its port, if any): the simple booking form on a tenant address ends in a redirect to the apex /pay page, and form-action also covers redirects. */
+const apexOrigin = `${tenantSubdomains ? "https" : "http"}://${(process.env.NEXT_PUBLIC_ROOT_DOMAIN || "calvy.io").replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase()}`;
 const ownOrigins = tenantSubdomains ? [`https://${rootDomain}`, `https://*.${rootDomain}`] : [];
 
 /** Razorpay Checkout (Calvy's booking fee on /pay, Calvy plan billing on /dashboard/billing). Only on those pages. */
@@ -127,6 +129,11 @@ const nextConfig = {
   async redirects() {
     return LEGACY_REDIRECTS;
   },
+  // The simple booking form lives outside app/[slug] on purpose: that folder's loading screens stream the page in a hidden block that only a script reveals, which is
+  // exactly what this form must not need. Same public address: /<slug>/book/simple (a business's own address arrives here after the proxy's rewrite to /<slug>/...).
+  async rewrites() {
+    return { beforeFiles: [{ source: "/:slug/book/simple", destination: "/simple-booking/:slug" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     const csp = (value) => ({ key: "Content-Security-Policy", value });
     const framing = { key: "X-Frame-Options", value: "SAMEORIGIN" };
@@ -136,6 +143,7 @@ const nextConfig = {
       // Private pages: only their own origin may frame them. Later rules win.
       ...privateSources.map((source) => ({ source, headers: [csp(buildCsp({ ancestors: "private" })), framing] })),
       // The payment page opens Razorpay Checkout for Calvy's booking fee.
+      ...["/:slug/book/simple", "/book/simple"].map((source) => ({ source, headers: [csp(buildCsp({ ancestors: "public", extra: { form: [apexOrigin, ...(rootDomain === "localhost" ? ["http://localhost:*"] : [])] } }))] })),
       { source: "/pay/:path*", headers: [csp(buildCsp({ ancestors: "private", extra: RAZORPAY })), framing] },
       // The billing page opens Razorpay Checkout (international plan billing): its script, frames and calls are allowed here and nowhere else.
       { source: "/dashboard/billing", headers: [csp(buildCsp({ ancestors: "private", extra: { script: RAZORPAY.script, frame: RAZORPAY.frame, connect: RAZORPAY.connect, img: RAZORPAY.img } })), framing] },
