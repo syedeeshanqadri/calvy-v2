@@ -3,6 +3,7 @@
 // online booking never interleave.
 import { meetingUrlFor } from "@/lib/online";
 import type { Prisma } from "@prisma/client";
+import { sessionWhere, type QueueScope } from "@/lib/queueScope";
 import { prisma } from "@/lib/prisma";
 import { findOrCreateClient } from "@/lib/clients";
 import { notify } from "@/lib/notifications/enqueue";
@@ -146,10 +147,10 @@ export interface QueueScreen { sessions: QueueSessionInfo[]; queue: QueueView | 
  * Everything the reception screen shows, in two queries (sessions, then all their appointments for the
  * day): the day's sessions with counts, and the live queue of the chosen one (default: the first).
  */
-export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionId?: string): Promise<QueueScreen> {
+export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionId?: string, scope: QueueScope = { kind: "all" }): Promise<QueueScreen> {
   assertRealDate(date);
   const all = await prisma.tokenSession.findMany({
-    where: { businessId: biz.id, isActive: true }, include: { staff: { select: { name: true } } }, orderBy: { startMin: "asc" },
+    where: { businessId: biz.id, isActive: true, ...sessionWhere(scope) }, include: { staff: { select: { name: true } } }, orderBy: { startMin: "asc" },
   });
   const today = all.filter((s) => s.weekdays.includes(weekdayOf(date)));
   if (today.length === 0) return { sessions: [], queue: null };
@@ -226,6 +227,7 @@ export interface QueueActionResult {
 export async function runQueueAction(
   biz: QueueBusiness,
   input: { sessionId: string; date: string; action: QueueAction; appointmentId?: string },
+  scope: QueueScope = { kind: "all" },
 ): Promise<QueueActionResult> {
   assertRealDate(input.date);
   const tz = biz.timezone;
@@ -233,7 +235,7 @@ export async function runQueueAction(
 
   const done = await prisma.$transaction(async (tx) => {
     await lock(tx, lockKey(input.sessionId, input.date));
-    const session = await tx.tokenSession.findFirst({ where: { id: input.sessionId, businessId: biz.id } });
+    const session = await tx.tokenSession.findFirst({ where: { id: input.sessionId, businessId: biz.id, ...sessionWhere(scope) } });
     if (!session) throw new QueueRequestError("Session not found.", 404);
     const rows = await loadRows(tx, biz.id, session.id, input.date);
     const items = rows.map(toItem);
@@ -381,6 +383,7 @@ export async function notifyComingUp(
 export async function addWalkIn(
   biz: QueueBusiness & { plan: string; planStatus: string; trialEndsAt: Date | null },
   input: { sessionId: string; date: string; name: string; phone: string; serviceId?: string; whatsappConsent?: boolean; consentBy?: string },
+  scope: QueueScope = { kind: "all" },
 ): Promise<{ tokenNumber: number; etaTime: string }> {
   assertRealDate(input.date);
   const tz = biz.timezone;
@@ -389,7 +392,7 @@ export async function addWalkIn(
   // network round trip to the database).
   const [limits, session] = await Promise.all([
     getEffectiveLimits(biz),
-    prisma.tokenSession.findFirst({ where: { id: input.sessionId, businessId: biz.id, isActive: true } }),
+    prisma.tokenSession.findFirst({ where: { id: input.sessionId, businessId: biz.id, isActive: true, ...sessionWhere(scope) } }),
   ]);
   if (!session) throw new QueueRequestError("Session not found.", 404);
   if (!session.weekdays.includes(weekdayOf(input.date))) throw new QueueRequestError("That session does not run on this date.");

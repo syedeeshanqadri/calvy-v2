@@ -1,4 +1,4 @@
-import { pageAccess, appointmentWhere } from "@/lib/access";
+import { pageAccess, appointmentWhere, clientWhere } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { ClientDetailClient } from "./ClientDetailClient";
@@ -10,7 +10,7 @@ export default async function ClientDetailPage(props: { params: Promise<{ id: st
   const session = await pageAccess("customers.view");
 
   const client = await prisma.client.findUnique({
-    where: { id: params.id },
+    where: { id: params.id, businessId: session.user.businessId, ...clientWhere(session.access) },
     include: {
       appointments: {
         where: appointmentWhere(session.access),

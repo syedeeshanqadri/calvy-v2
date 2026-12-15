@@ -16,7 +16,7 @@ export default async function TeamPage() {
     prisma.teamMember.findMany({ where: { businessId }, orderBy: { createdAt: "asc" } }),
     prisma.staff.findMany({ where: { businessId, isActive: true }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
   ]);
-  if (features.maxTeamMembers === 0 && members.length === 0) {
+  if (features.maxTeamMembers === 0 && features.maxDoctorLogins === 0 && features.maxReceptionLogins === 0 && members.length === 0) {
     return <UpgradeGate title="Team" subtitle="Give your staff their own login" description="Team logins are not included in your plan. Upgrade to add receptionists and practitioners with their own access." />;
   }
   return <TeamClient initial={members.map(serializeMember)} staff={staff} limit={features.maxTeamMembers} />;

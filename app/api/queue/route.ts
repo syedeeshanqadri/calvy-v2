@@ -16,7 +16,7 @@ async function GET_handler(req: NextRequest) {
   const q = parseQuery(req.url, query);
   if (!q.ok) return q.res;
   try {
-    return NextResponse.json(await loadQueueScreen(ctx.biz, q.data.date, q.data.sessionId));
+    return NextResponse.json(await loadQueueScreen(ctx.biz, q.data.date, q.data.sessionId, ctx.scope));
   } catch (e) {
     return queueError(e);
   }

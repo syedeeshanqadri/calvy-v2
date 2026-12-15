@@ -1,4 +1,4 @@
-import { pageAccess } from "@/lib/access";
+import { pageAccess, clientWhere } from "@/lib/access";
 import { getBusinessFeatures } from "@/lib/getFeatures";
 import { getFlags } from "@/lib/flags";
 import { can } from "@/lib/permissions";
@@ -13,7 +13,7 @@ export default async function ClientsPage() {
   const features = await getBusinessFeatures(session.user.businessId);
 
   const clients = await prisma.client.findMany({
-    where: { businessId: session.user.businessId },
+    where: { businessId: session.user.businessId, ...clientWhere(session.access) },
     orderBy: { totalSpent: "desc" },
   });
 

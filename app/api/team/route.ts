@@ -19,6 +19,8 @@ const memberCreateSchema = z.object({
   roleName: text(40).min(1),
   permissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length),
   staffId: id.nullish(),
+  /** DOCTOR needs a linked doctor record; RECEPTION is clinic-wide; OTHER is the original generic login. */
+  kind: z.enum(["OTHER", "DOCTOR", "RECEPTION"]).optional(),
 });
 
 async function GET_handler() {
@@ -36,11 +38,13 @@ async function POST_handler(req: NextRequest) {
   const parsed = await parseBody(req, memberCreateSchema);
   if (!parsed.ok) return parsed.res;
   const { name, email, roleName, permissions, staffId } = parsed.data;
+  const kind = parsed.data.kind ?? "OTHER";
+  if (kind === "DOCTOR" && !staffId) return NextResponse.json({ error: "Choose which doctor this login is for." }, { status: 400 });
 
   // Manager-level access is for verified owners only: an unverified sign-up cannot hand it out.
   if (isManagerLike(permissions, roleName) && !(await ownerEmailVerified(s.user.id))) return unverifiedResponse("team");
 
-  const denied = await checkLimit(businessId, "team", { owner: true });
+  const denied = await checkLimit(businessId, kind === "DOCTOR" ? "doctorLogin" : kind === "RECEPTION" ? "receptionLogin" : "team", { owner: true });
   if (denied) return denialResponse(denied);
 
   if (staffId && !(await prisma.staff.findFirst({ where: { id: staffId, businessId }, select: { id: true } }))) {
@@ -53,7 +57,7 @@ async function POST_handler(req: NextRequest) {
   if (taken) return NextResponse.json({ error: "That email already has a Calvy login. Use a different email." }, { status: 409 });
 
   const member = await prisma.teamMember.create({
-    data: { businessId, email, name, roleName, permissions: sanitizePermissions(permissions), staffId: staffId ?? null },
+    data: { businessId, email, name, roleName, permissions: sanitizePermissions(permissions), staffId: kind === "RECEPTION" ? null : staffId ?? null, kind },
   });
   const token = await issueInvite(member, appBaseUrl(req));
   await audit({ businessId, actorId: s.user.id, action: "team.member_added", target: email, detail: { roleName, permissions: member.permissions } });

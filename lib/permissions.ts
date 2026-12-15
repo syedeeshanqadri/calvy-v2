@@ -53,6 +53,14 @@ export const PERMISSION_GROUPS: { title: string; items: { key: Permission; label
   { title: "Reports", items: [{ key: "reports.view", label: "Reports and analytics" }] },
 ];
 
+/** A doctor login is own-only and clinic-wide tools stay with reception and the owner, whatever was ticked. */
+const DOCTOR_STRIPPED = new Set<string>(["appointments.view_all", "customers.edit", "customers.export", "services.manage", "website.edit", "reviews.settings", "notifications.settings", "reports.view"]);
+export function doctorPermissions(perms: readonly Permission[]): Permission[] {
+  const out = perms.filter((p) => !DOCTOR_STRIPPED.has(p));
+  if (!out.includes("appointments.view_own")) out.push("appointments.view_own");
+  return out;
+}
+
 /** Presets only pre-tick boxes in the form; nothing about a preset is stored. */
 export const PRESETS: Record<string, { label: string; permissions: Permission[] }> = {
   receptionist: {
@@ -62,6 +70,14 @@ export const PRESETS: Record<string, { label: string; permissions: Permission[] 
   practitioner: {
     label: "Practitioner",
     permissions: ["appointments.view_own", "appointments.write", "customers.view"],
+  },
+  doctor: {
+    label: "Doctor",
+    permissions: ["appointments.view_own", "appointments.write", "queue.control", "customers.view"],
+  },
+  reception: {
+    label: "Reception",
+    permissions: ["appointments.view_all", "appointments.write", "appointments.cancel", "queue.control", "calendar.manage", "customers.view", "customers.edit"],
   },
 };
 

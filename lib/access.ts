@@ -9,7 +9,7 @@ import { getSession } from "@/lib/requestCache";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { can, ForbiddenError, PERMISSIONS, sanitizePermissions, appointmentScope, type AppointmentScope, type Permission } from "@/lib/permissions";
+import { can, ForbiddenError, PERMISSIONS, sanitizePermissions, doctorPermissions, appointmentScope, type AppointmentScope, type Permission } from "@/lib/permissions";
 
 export interface Access {
   userId: string;
@@ -18,6 +18,8 @@ export interface Access {
   permissions: Permission[];
   staffId: string | null;
   roleName: string;
+  /** "OWNER" for the owner, else the team member's kind (DOCTOR / RECEPTION / OTHER). */
+  kind?: "OWNER" | "DOCTOR" | "RECEPTION" | "OTHER";
 }
 
 export type AccessSession = Session & { user: Session["user"] & { businessId: string }; access: Access };
@@ -27,13 +29,13 @@ async function resolveAccessUncached(session: Session | null): Promise<Access | 
   const u = session?.user;
   if (!u || u.kind === "customer") return null;
   if (u.businessId) {
-    return { userId: u.id ?? "", businessId: u.businessId, isOwner: true, permissions: [...PERMISSIONS], staffId: null, roleName: "Owner" };
+    return { userId: u.id ?? "", businessId: u.businessId, isOwner: true, permissions: [...PERMISSIONS], staffId: null, roleName: "Owner", kind: "OWNER" };
   }
   if (!u.id) return null;
   const m = await prisma.teamMember.findUnique({ where: { userId: u.id } });
   // Suspended: the business was soft-deleted (its owner did not verify in time). No access until an admin restores it.
   if (!m || m.suspendedAt) return null;
-  return { userId: u.id, businessId: m.businessId, isOwner: false, permissions: sanitizePermissions(m.permissions), staffId: m.staffId, roleName: m.roleName };
+  return { userId: u.id, businessId: m.businessId, isOwner: false, permissions: m.kind === "DOCTOR" ? doctorPermissions(sanitizePermissions(m.permissions)) : sanitizePermissions(m.permissions), staffId: m.staffId, roleName: m.roleName, kind: m.kind };
 }
 
 /** Is this login a staff member of a business that is soft-deleted right now? (They get /business-deleted, not the wizard.) */
@@ -81,7 +83,10 @@ export async function pageAccess(need?: Need): Promise<AccessSession> {
 
 /** Appointment visibility for this person. Own-only members see only their linked staff record's appointments. */
 export function scopeOf(access: Access): AppointmentScope {
-  return access.isOwner ? { kind: "all" } : appointmentScope(access.permissions, access.staffId);
+  if (access.isOwner) return { kind: "all" };
+  // A doctor login is always own-only, whatever permissions were ticked.
+  if (access.kind === "DOCTOR") return { kind: "own", staffId: access.staffId };
+  return appointmentScope(access.permissions, access.staffId);
 }
 
 /** Prisma `where` additions for appointment reads; a "none" scope (or own-only without a linked staff) matches nothing. */
@@ -90,4 +95,11 @@ export function appointmentWhere(access: Access): { staffId?: string } {
   if (s.kind === "all") return {};
   if (s.kind === "own" && s.staffId) return { staffId: s.staffId };
   return { staffId: "__none__" };
+}
+
+/** Prisma `where` additions for client reads: a doctor sees only patients they have had an appointment with. */
+export function clientWhere(access: Access): Record<string, unknown> {
+  if (access.isOwner || access.kind !== "DOCTOR") return {};
+  if (!access.staffId) return { id: "__none__" };
+  return { appointments: { some: { staffId: access.staffId } } };
 }
