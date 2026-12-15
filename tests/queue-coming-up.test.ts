@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const mocks = vi.hoisted(() => {
   const db: Record<string, any> = {
     tokenSession: { findFirst: vi.fn() },
+    sessionDay: { findUnique: vi.fn().mockResolvedValue(null), upsert: vi.fn() },
     appointment: { findMany: vi.fn(), update: vi.fn(async () => ({})), findUnique: vi.fn(), findFirst: vi.fn() },
     business: { findUnique: vi.fn() },
     staff: { findUnique: vi.fn() },

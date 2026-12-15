@@ -57,7 +57,7 @@ export interface QueuePlan {
   /** Open queue after the action, head first. */
   order: string[];
   updates: Record<string, ItemUpdate>;
-  outcome: "advanced" | "moved_back" | "no_show" | "cancelled" | "idle";
+  outcome: "advanced" | "moved_back" | "no_show" | "cancelled" | "idle" | "skipped" | "closed" | "late" | "checked_in";
   /** The token the action was about, when there is one. */
   subjectId?: string;
 }
@@ -81,6 +81,68 @@ export function planNext(items: QueueItem[], now: Date): QueuePlan {
   if (next) updates[next.id] = { state: "SERVING", servingStartedAt: now };
   if (!serving && !next) return { order: [], updates, outcome: "idle" };
   return { order: remaining.map((i) => i.id), updates, outcome: "advanced", subjectId: serving?.id };
+}
+
+/**
+ * Attend: the doctor finished with the token being served (DONE). With `callNext` the next waiting token is
+ * called at once; without it the queue stays quiet until someone presses Send in next.
+ */
+export function planAttend(items: QueueItem[], id: string, now: Date, opts: { callNext?: boolean } = {}): QueuePlan {
+  const open = openQueue(items);
+  const item = open.find((i) => i.id === id);
+  if (!item || stateOf(item) !== "SERVING") throw new QueueActionError("Only the token being served can be marked attended.");
+  const updates: Record<string, ItemUpdate> = { [id]: { state: "DONE" } };
+  const order = open.filter((i) => i.id !== id).map((i) => i.id);
+  if (opts.callNext !== false) promoteHead(order, updates, now);
+  return { order, updates, outcome: "advanced", subjectId: id };
+}
+
+/**
+ * Skip: move the token one place back with no strike (it is not counted as a missed call). A token being
+ * served goes back to WAITING and whoever is now first is called. Nothing to do when nobody is behind it.
+ */
+export function planSkip(items: QueueItem[], id: string, now: Date): QueuePlan {
+  const open = openQueue(items);
+  const item = open.find((i) => i.id === id);
+  if (!item) throw new QueueActionError("That token is not in the queue.");
+  const ids = open.map((i) => i.id);
+  if (ids.length < 2) return { order: ids, updates: {}, outcome: "idle", subjectId: id };
+  const order = moveBack(ids, id, 1);
+  const updates: Record<string, ItemUpdate> = {};
+  if (stateOf(item) === "SERVING") {
+    updates[id] = { state: "WAITING", servingStartedAt: null };
+    updates[order[0]] = { state: "SERVING", servingStartedAt: now };
+  }
+  return { order, updates, outcome: "skipped", subjectId: id };
+}
+
+/** Close session: every token still WAITING is closed (MOVED); the one being served is left to finish. */
+export function planClose(items: QueueItem[]): QueuePlan {
+  const open = openQueue(items);
+  const updates: Record<string, ItemUpdate> = {};
+  for (const i of open) if (stateOf(i) === "WAITING") updates[i.id] = { state: "MOVED" };
+  const order = open.filter((i) => stateOf(i) === "SERVING").map((i) => i.id);
+  return { order, updates, outcome: Object.keys(updates).length ? "closed" : "idle" };
+}
+
+/** Longest total delay the doctor can announce for one session day. */
+export const MAX_LATE_MINUTES = 240;
+export const LATE_STEPS = [15, 30] as const;
+
+/** Running late: add 15 or 30 minutes to what is announced (it can be pressed again, up to the cap). */
+export function addLateMinutes(current: number, by: number): number {
+  if (!(LATE_STEPS as readonly number[]).includes(by)) throw new QueueActionError("Choose +15 or +30 minutes.");
+  return Math.min(MAX_LATE_MINUTES, Math.max(0, current) + by);
+}
+
+/** Check-in is allowed only for a token that is still in the queue. */
+export function canCheckIn(item: Pick<QueueItem, "state">): boolean {
+  return stateOf(item) === "WAITING";
+}
+
+/** Booking window: a session stops taking online bookings `bookingClosesMin` minutes before it starts. */
+export function bookingClosed(p: { now: Date; sessionStart: Date; bookingClosesMin: number | null }): boolean {
+  return p.bookingClosesMin != null && p.now.getTime() >= p.sessionStart.getTime() - p.bookingClosesMin * 60_000;
 }
 
 /** Calls a token gets before the booking is closed as missed. */
@@ -145,13 +207,16 @@ export function computeEtas(p: {
   sessionStart: Date;
   servingStartedAt: Date | null;
   minutesPerToken: number;
+  /** Minutes the doctor announced they are running late (SessionDay.lateMinutes): the session start moves back by this much. */
+  lateMinutes?: number;
 }): Record<string, Date> {
-  const base = Math.max(p.sessionStart.getTime(), p.servingStartedAt?.getTime() ?? p.sessionStart.getTime());
+  const start = p.sessionStart.getTime() + Math.max(0, p.lateMinutes ?? 0) * 60_000;
+  const base = Math.max(start, p.servingStartedAt?.getTime() ?? start);
   const out: Record<string, Date> = {};
   let k = p.servingId ? 1 : 0;
   for (const id of p.order) {
     if (id === p.servingId) {
-      out[id] = new Date(p.servingStartedAt ?? p.sessionStart);
+      out[id] = new Date(p.servingStartedAt ?? start);
       continue;
     }
     out[id] = new Date(base + k * p.minutesPerToken * 60_000);
@@ -193,6 +258,14 @@ export function describeOutcome(f: OutcomeFacts): string {
       return `${who} closed: not present after being called ${MAX_CALLS} times.${wallet}${calling}${mail("They were emailed how to book another date.", "No email on file, so tell them yourself.")}`;
     case "cancelled":
       return `${who} cancelled.${wallet}${calling}${mail("They were emailed how to book another date.", "No email on file, so tell them yourself.")}`;
+    case "skipped":
+      return `${who} moved back one place.${calling}`;
+    case "closed":
+      return "The session is closed. Everyone still waiting was told and can rebook once without paying the fee again.";
+    case "checked_in":
+      return `${who} is marked as arrived.`;
+    case "late":
+      return "Waiting patients now see the new time.";
     default:
       return "No one is waiting.";
   }

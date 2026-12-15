@@ -77,6 +77,8 @@ export interface TrackingSource {
   /** Everyone in the session that day (only the queue fields; never names or contact details). */
   queue: QueueItem[];
   sessionStart: Date;
+  /** Minutes the doctor announced they are running late (SessionDay.lateMinutes). */
+  lateMinutes?: number;
   minutesPerToken: number;
   servingStartedAt: Date | null;
   now: Date;
@@ -107,7 +109,7 @@ export function buildTrackingView(src: TrackingSource): TrackingView {
 
   const place = live ? placeInLine(order, me.id) : 0;
   const etas = live
-    ? computeEtas({ order, servingId: serving?.id ?? null, sessionStart: src.sessionStart, servingStartedAt: src.servingStartedAt, minutesPerToken: src.minutesPerToken })
+    ? computeEtas({ order, servingId: serving?.id ?? null, sessionStart: src.sessionStart, servingStartedAt: src.servingStartedAt, minutesPerToken: src.minutesPerToken, lateMinutes: src.lateMinutes })
     : {};
   const eta = etas[me.id] ?? null;
 
