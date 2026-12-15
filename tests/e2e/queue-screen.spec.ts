@@ -91,3 +91,29 @@ test("reception home shows a card per doctor, finds a patient by name and sends 
   await page.getByTestId("reception-walk-in-submit").click();
   await expect(page.getByTestId("reception")).toContainText("Walk In Wendy");
 });
+
+test("a Free clinic gets four tabs, hidden pages go back to the queue, and Share offers the link, WhatsApp and a PDF poster", async ({ page }) => {
+  await signIn(page, OWNER.email, OWNER.password);
+  await page.goto("/dashboard/queue");
+  const nav = page.locator("aside nav, aside").first();
+  for (const label of ["Queue", "Appointments", "Patients", "Settings"]) await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+  for (const label of ["Analytics", "Expenses", "Offers", "Broadcasts", "Website"]) await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
+
+  for (const hidden of ["analytics", "expenses", "offers", "broadcasts", "website", "payments"]) {
+    await page.goto(`/dashboard/${hidden}`);
+    await expect(page, hidden).toHaveURL(/\/dashboard\/queue/);
+  }
+
+  await page.getByTestId("share-button").click();
+  await expect(page.getByTestId("share-url")).toContainText("/book");
+  await expect(page.getByTestId("share-whatsapp")).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+  const poster = await page.request.get("/api/clinic/poster");
+  expect(poster.status()).toBe(200);
+  expect(poster.headers()["content-type"]).toContain("application/pdf");
+  expect((await poster.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  expect((await page.request.get("/api/clinic/share")).ok()).toBe(true);
+});
+
+test("the poster is for the owner only: a signed-out visitor gets nothing", async ({ request }) => {
+  expect([401, 403]).toContain((await request.get("/api/clinic/poster")).status());
+});

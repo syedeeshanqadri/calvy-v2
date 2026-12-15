@@ -7,6 +7,8 @@ import Link from "next/link";
 import { requestPushPermission } from "./PushSetup";
 import { Logo } from "@/components/ui/Logo";
 import { emitAlert } from "@/lib/alertEvents";
+import { useFreeClinicShell } from "@/components/providers/ShellProvider";
+import { ShareButton } from "@/components/clinic/ShareButton";
 import { useBilling } from "@/components/providers/BillingProvider";
 
 interface Notification {
@@ -32,6 +34,7 @@ function timeAgo(dateStr: string) {
 }
 
 export function Header({ title, subtitle }: HeaderProps) {
+  const freeClinic = useFreeClinicShell();
   const [showNotifications, setShowNotifications] = useState(false);
   const [toast, setToast] = useState("");
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -119,6 +122,7 @@ export function Header({ title, subtitle }: HeaderProps) {
               <Link href="/dashboard/billing" data-testid="header-upgrade" className="hidden min-[420px]:inline-flex items-center min-h-9 rounded-xl bg-[#0f0f1a] px-3 text-sm font-semibold text-white mr-1">Upgrade</Link>
             </>
           )}
+          {freeClinic && <ShareButton />}
           {/* Help — desktop only */}
           <button
             onClick={() => { setToast("Help center coming soon!"); setTimeout(() => setToast(""), 3000); }}

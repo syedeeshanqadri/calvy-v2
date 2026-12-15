@@ -16,6 +16,8 @@ import type { FeatureFlag } from "@/lib/flags";
 import { useTerms } from "@/components/providers/TermsProvider";
 import type { TermKey } from "@/lib/packs/types";
 import { useBilling } from "@/components/providers/BillingProvider";
+import { useFreeClinicShell } from "@/components/providers/ShellProvider";
+import { SHELL_TABS } from "@/lib/clinicShell";
 import { PlanBadge } from "@/components/dashboard/PlanBadge";
 
 const PRIMARY: { label: string; href: string; icon: typeof LayoutDashboard; exact?: boolean; term?: TermKey }[] = [
@@ -44,16 +46,21 @@ const ALL_MORE_ITEMS: { label: string; href: string; icon: typeof UserCog; flag?
   { label: "Settings", href: "/dashboard/settings", icon: SlidersHorizontal },
 ];
 
+const SHELL_ICONS: Record<string, typeof LayoutDashboard> = { "/dashboard/queue": ListOrdered, "/dashboard/appointments": Calendar, "/dashboard/clients": Users, "/dashboard/settings": SlidersHorizontal };
+
 export function BottomNav() {
   const pathname = usePathname();
   const flags = useFlags();
   const { allows } = useAccess();
   const { t, tokenMode } = useTerms();
   const labelOf = (i: { label: string; term?: TermKey }) => (i.term ? t(i.term, { plural: true, cap: true }) : i.label);
-  const bar = (tokenMode ? PRIMARY.map((i) => (i === CALENDAR_ITEM ? QUEUE_ITEM : i)) : PRIMARY).filter((i) => allows(i.href));
+  const freeClinic = useFreeClinicShell();
+  const bar = freeClinic
+    ? SHELL_TABS.map((t) => ({ label: t.label, href: t.href, icon: SHELL_ICONS[t.href] })).filter((i) => allows(i.href))
+    : (tokenMode ? PRIMARY.map((i) => (i === CALENDAR_ITEM ? QUEUE_ITEM : i)) : PRIMARY).filter((i) => allows(i.href));
   const billing = useBilling();
   // Plan & billing is always listed: a team member sees it greyed out with the reason instead of not finding it.
-  const MORE_ITEMS = [...(tokenMode ? [CALENDAR_ITEM] : []), ...ALL_MORE_ITEMS].filter((i) => ("billing" in i && i.billing) || ((!("flag" in i) || !i.flag || flags[i.flag]) && allows(i.href)));
+  const MORE_ITEMS = (freeClinic ? ALL_MORE_ITEMS.filter((i) => "billing" in i && i.billing) : [...(tokenMode ? [CALENDAR_ITEM] : []), ...ALL_MORE_ITEMS]).filter((i) => ("billing" in i && i.billing) || ((!("flag" in i) || !i.flag || flags[i.flag]) && allows(i.href)));
   const [showMore, setShowMore] = useState(false);
 
   const isMoreActive = MORE_ITEMS.some(item => pathname.startsWith(item.href));

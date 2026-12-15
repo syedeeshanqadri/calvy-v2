@@ -17,6 +17,8 @@ import { useAccess } from "@/components/providers/AccessProvider";
 import { useTerms } from "@/components/providers/TermsProvider";
 import type { TermKey } from "@/lib/packs/types";
 import { useBilling } from "@/components/providers/BillingProvider";
+import { useFreeClinicShell } from "@/components/providers/ShellProvider";
+import { shellNav } from "@/lib/clinicShell";
 import { PlanBadge } from "@/components/dashboard/PlanBadge";
 
 const NAV_ITEMS: { label: string; href: string; icon: typeof LayoutDashboard; flag?: FeatureFlag; term?: TermKey; tokenOnly?: boolean; memberOnly?: boolean; billing?: boolean }[] = [
@@ -52,8 +54,11 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const labelOf = (i: { label: string; term?: TermKey }) => (i.term ? t(i.term, { plural: true, cap: true }) : i.label);
   const billing = useBilling();
   // Plan & billing is always listed: a team member sees it greyed out with the reason instead of not finding it.
-  const items = NAV_ITEMS.filter((i) => i.billing || ((!i.flag || flags[i.flag]) && (!i.tokenOnly || tokenMode) && allows(i.href) && (!i.memberOnly || !isOwner)));
-  const mainCount = tokenMode ? 6 : 4;
+  const freeClinic = useFreeClinicShell();
+  const visible = NAV_ITEMS.filter((i) => i.billing || ((!i.flag || flags[i.flag]) && (!i.tokenOnly || tokenMode) && allows(i.href) && (!i.memberOnly || !isOwner)));
+  // A Free clinic gets exactly four tabs.
+  const items = freeClinic ? shellNav(visible) : visible;
+  const mainCount = freeClinic ? 4 : tokenMode ? 6 : 4;
 
   return (
     <aside className={cn("flex flex-col bg-white h-dvh border-r border-[#e8e6e0] transition-all duration-300", collapsed ? "w-16" : "w-64")}>
