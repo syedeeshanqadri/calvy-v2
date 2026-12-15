@@ -195,6 +195,15 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-wizard
         run: npm run test:e2e:wizard -- --output=test-results-wizard
 
+      # Three sign-in screen checks that were not in CI: the verify-email "send a new link" path, the open-redirect guard and the real demo-owner login.
+      - name: Sign-in screen tests
+        if: ${{ !cancelled() }}
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-auth
+          # The seeded demo owner's password off Vercel (prisma/seed.ts); the job-level TEST_PASSWORD is for the fixtures.
+          TEST_PASSWORD: password123
+        run: npm run test:e2e:auth -- --output=test-results-auth
+
       # The tenant checkout hand-off (tests/e2e/tenant-checkout.spec.ts): book on {slug}.localhost, hand off to the apex /pay page, Razorpay (a
       # stand-in HTTP server + a stubbed checkout script, test keys only), /booking/return and back. The Cashfree sandbox names are for the plan
       # billing spec, which still runs on Cashfree. It listens on 0.0.0.0 as production does, so a redirect built from the request's own

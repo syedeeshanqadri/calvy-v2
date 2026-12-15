@@ -4,7 +4,7 @@ import { readFormPost } from "@/lib/formCsrf";
 import { formRedirect, forwardHeaders, signInWithNextAuth, withCookies } from "@/lib/formAuth";
 import { publicOrigin } from "@/lib/publicUrl";
 import { verifyTicket } from "@/lib/signedTicket";
-import { SIGNUP_FORM_PURPOSE } from "@/lib/signupFormStamp";
+import { SIGNUP_FORM_PURPOSE, SIGNUP_DRAFT_COOKIE } from "@/lib/signupFormStamp";
 import { POST as signUp } from "@/app/api/signup/route";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,11 @@ async function POST_handler(req: NextRequest) {
   const data = (await res.json().catch(() => ({}))) as { ticket?: string; code?: string };
   if (res.status !== 201 || !data.ticket) {
     const e = res.status === 409 ? "exists" : res.status === 429 ? "rate" : data.code === "turnstile-fallback-refused" ? "bot" : "invalid";
-    return formRedirect(req, "/signup", { e });
+    // Keep what the person typed (never a password: there is none here) in a short-lived cookie for /signup only, so the form comes back filled in. Never in the URL.
+    const out = formRedirect(req, "/signup", { e });
+    const draft = { name: text("name"), businessName: text("businessName"), email: text("email"), phone: text("phone"), timezone: text("timezone") };
+    out.cookies.set(SIGNUP_DRAFT_COOKIE, encodeURIComponent(JSON.stringify(draft)).slice(0, 1500), { httpOnly: true, sameSite: "lax", path: "/signup", maxAge: 300, secure: publicOrigin(req.headers.get("host")).startsWith("https:") });
+    return out;
   }
   const signed = await signInWithNextAuth(req, "signup-ticket", { ticket: data.ticket });
   const out = formRedirect(req, signed.ok ? "/verify-code" : "/login", signed.ok ? { welcome: "1" } : { e: "signedup" });
