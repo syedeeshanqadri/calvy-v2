@@ -12,6 +12,7 @@ import { getSubsClient } from "@/lib/subscriptions/cashfree";
 import { PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
 import { billingCurrencyOf, billingGateway, startIntlCheckout } from "@/lib/subscriptions/razorpayService";
 import { razorpayConfig } from "@/lib/subscriptions/razorpay";
+import { PREMIUM_CLOSED_MESSAGE, checkoutAllowed, getLaunchLocks } from "@/lib/launchLocks";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +29,10 @@ async function POST_handler(req: NextRequest) {
   const parsed = await parseBody(req, schema);
   if (!parsed.ok) return parsed.res;
   if (parsed.data.couponCode) { const tooMany = await couponAttemptGate(req, `b:${businessId}`); if (tooMany) return tooMany; }
-  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true } });
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { currency: true, plan: true } });
   if (!business) return NextResponse.json({ error: "Business not found." }, { status: 404 });
+  // Launch lock: no NEW Premium checkout; a business already on a paid plan can still change or renew.
+  if (!checkoutAllowed(await getLaunchLocks(prisma), business.plan)) return NextResponse.json({ error: PREMIUM_CLOSED_MESSAGE, code: "PREMIUM_CLOSED" }, { status: 403 });
   // Everyone is billed on Razorpay (rupees for India, dollars abroad); India can be pinned back to Cashfree with CALVY_INDIA_PLAN_GATEWAY=cashfree.
   if (billingGateway(business) === "RAZORPAY") {
     // India without Razorpay keys: the friendly "being set up" message, like the Cashfree path used to give.

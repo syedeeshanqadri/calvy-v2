@@ -6,6 +6,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { PRICING_NOTE, WHATSAPP_NOTE, formatMoney, getRegionPricing, isFeatureHeading, yearlySaveBadge, type Region } from "@/lib/pricing";
 import { useRegion } from "./useRegion";
+import { useLaunchLocks } from "@/lib/useLaunchLocks";
 
 const FREE_FAQ: Record<Region, string> = {
   INTL: "Yes. The free plan is lifetime free — no credit card required, no expiry date. You get a booking page and business website, email confirmations and reminders, and up to 60 appointments/month. Upgrade only when you need more.",
@@ -60,6 +61,7 @@ export default function PricingClient({
   showNotes?: boolean;
 }) {
   const region = useRegion(defaultRegion, fixedRegion);
+  const locks = useLaunchLocks();
   // Yearly is the default for International; India starts on monthly. Once the visitor picks one, that choice wins.
   const [choice, setChoice] = useState<boolean | null>(null);
   const yearly = choice ?? region === "INTL";
@@ -122,12 +124,14 @@ export default function PricingClient({
                     ),
                   )}
                 </ul>
-                {sales ? (
-                  <a href={`mailto:${SUPPORT_EMAIL}?subject=Calvy%20for%20my%20business`} className="w-full text-center font-semibold py-3.5 rounded-xl transition-colors text-sm min-h-11 border border-cv-line text-cv-ink">Contact sales</a>
+                {!free && locks.premiumClosed ? (
+                  <span data-testid={`plan-soon-${plan.id}`} aria-disabled="true" className="w-full text-center font-semibold py-3.5 rounded-xl text-sm min-h-11 border border-cv-line bg-cv-card text-cv-mute cursor-not-allowed">Coming soon</span>
+                ) : sales ? (
+                    <a href={`mailto:${SUPPORT_EMAIL}?subject=Calvy%20for%20my%20business`} className="w-full text-center font-semibold py-3.5 rounded-xl transition-colors text-sm min-h-11 border border-cv-line text-cv-ink">Contact sales</a>
                 ) : (
-                <Link href="/signup" className={cn("w-full text-center font-semibold py-3.5 rounded-xl transition-colors text-sm min-h-11", plan.highlight ? "bg-cv-blue hover:bg-cv-blue-dark text-white" : "border border-cv-blue text-cv-blue hover:bg-cv-blue-tint")}>
-                  {free ? "Get started free" : `Get ${plan.displayName ?? plan.name}`}
-                </Link>
+                  <Link href="/signup" className={cn("w-full text-center font-semibold py-3.5 rounded-xl transition-colors text-sm min-h-11", plan.highlight ? "bg-cv-blue hover:bg-cv-blue-dark text-white" : "border border-cv-blue text-cv-blue hover:bg-cv-blue-tint")}>
+                    {free ? "Get started free" : `Get ${plan.displayName ?? plan.name}`}
+                  </Link>
                 )}
               </div>
             );

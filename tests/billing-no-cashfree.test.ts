@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import { NextRequest } from "next/server";
 
-const { db } = vi.hoisted(() => ({ db: { business: { findUnique: vi.fn(async () => ({ currency: "INR" })) }, subscription: { findUnique: vi.fn() } } }));
+const { db } = vi.hoisted(() => ({ db: { business: { findUnique: vi.fn(async () => ({ currency: "INR" })) }, subscription: { findUnique: vi.fn() }, appSetting: { findMany: vi.fn(async () => [{ key: "lock.premiumClosed", value: "0" }]) } } }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/access", () => ({ accessSession: async () => ({ user: { id: "u1", businessId: "b1" } }) }));
 vi.mock("@/lib/flags", () => ({ isFeatureEnabled: () => true, getFlags: () => ({}) }));

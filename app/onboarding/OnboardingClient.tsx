@@ -7,6 +7,8 @@ import { VerifyCodeBox } from "@/components/auth/VerifyCodeBox";
 import { ONBOARDING_UPGRADE_COOKIE, ONBOARDING_UPGRADE_MAX_AGE_S, PAYMENTS_BEING_SET_UP } from "@/lib/onboardingUpgrade";
 import { Logo } from "@/components/ui/Logo";
 import { PackPicker } from "@/components/packs/PackPicker";
+import { useLaunchLocks } from "@/lib/useLaunchLocks";
+import { packAllowed } from "@/lib/launchLocks";
 import { getPack } from "@/lib/packs";
 import type { PackId } from "@/lib/packs/types";
 import { REGIONS, currencyForRegion } from "@/lib/regions";
@@ -51,6 +53,7 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
   const router = useRouter();
   const { update } = useSession();
   const [st, setSt] = useState<WizardState>(initial);
+  const locks = useLaunchLocks();
   const [view, setView] = useState(Math.min(Math.max(initial.step, 1), WIZARD_VIEWS)); // a saved step 7 (plan saved, not finished) reopens the plan step
   const [verified, setVerified] = useState(plans.emailVerified);
   const [busy, setBusy] = useState(false);
@@ -66,7 +69,7 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
     if (initial.step <= 2) setCountry(detectCountry(tz, navigator.language));
   }, [initial.step]);
 
-  const [packId, setPackId] = useState<PackId>(initial.packId);
+  const [packId, setPackId] = useState<PackId>(initial.packId === "OTHER" ? "CLINIC" : initial.packId);
   const [basics, setBasics] = useState({ name: initial.name, slug: initial.slug, phone: initial.phone, address: initial.address });
   const [mode, setMode] = useState(initial.bookingMode);
   const [services, setServices] = useState<Svc[]>(initial.services);
@@ -190,7 +193,7 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
 
           {view === 1 && (
             <div className="mt-4">
-              <PackPicker value={packId} onChange={setPackId} legend="Pick the closest match. Wording and your starter setup follow." name="ob-pack" />
+              <PackPicker value={packId} onChange={setPackId} comingSoon={(id) => !packAllowed(locks, id) && id !== initial.packId} legend="Pick the closest match. Wording and your starter setup follow." name="ob-pack" />
               <p className="text-xs text-[#6b6b80] mt-3">Customers become &ldquo;{pack.terms.client.plural.toLowerCase()}&rdquo; and bookings become &ldquo;{pack.terms.appointment.plural.toLowerCase()}&rdquo; across your dashboard.</p>
             </div>
           )}
@@ -304,7 +307,15 @@ export default function OnboardingClient({ initial, ownerName, plans }: { initia
             <div className="mt-4 space-y-3">
               <p className="text-sm text-[#6b6b80]">{PRICING_NOTE}</p>
               <div role="radiogroup" aria-label="Plan" className="space-y-3">
-                {pricing.plans.filter((p) => !p.contactSales).map((p) => (
+                {pricing.plans.filter((p) => !p.contactSales).map((p) => p.id !== "free" && locks.premiumClosed ? (
+                  <div key={p.id} data-testid={`plan-soon-${p.id}`} aria-disabled="true" className="relative w-full rounded-2xl border-2 border-[#e8e6e0] bg-[#f6f5f1] p-4 select-none">
+                    <div aria-hidden="true" className="opacity-50 blur-[1.5px]">
+                      <span className="font-syne font-bold text-[#0f0f1a]">{p.displayName ?? p.name}</span>
+                    </div>
+                    <span className="sr-only">{p.displayName ?? p.name}: coming soon, not available yet.</span>
+                    <span aria-hidden="true" className="absolute right-3 top-3 rounded-full bg-[#0f0f1a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Coming soon</span>
+                  </div>
+                ) : (
                   <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} onClick={() => { setPlan(p.id); setError(""); }}
                     className={`w-full text-left rounded-2xl border-2 p-4 transition-colors ${plan === p.id ? "border-[#0284c7] bg-sky-50/50" : "border-[#e8e6e0] hover:border-[#c9c6bd]"}`}>
                     <div className="flex items-baseline justify-between gap-3">
