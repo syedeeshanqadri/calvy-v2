@@ -17,6 +17,7 @@ export function NotesBox({ appointmentId, light = false }: { appointmentId: stri
 
   useEffect(() => {
     let alive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new visit starts blank until its note arrives
     setState({ loaded: false, write: false, read: false }); setText(""); setSaved(""); setMsg("");
     fetch(`/api/visit-notes?appointmentId=${encodeURIComponent(appointmentId)}`, { cache: "no-store" })
       .then(async (r) => ({ r, d: await r.json().catch(() => ({})) }))
