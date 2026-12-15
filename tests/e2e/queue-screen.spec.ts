@@ -47,7 +47,7 @@ test("the owner lands on the queue, checks a patient in, calls the first token a
   await signIn(page, OWNER.email, OWNER.password);
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/dashboard\/queue/);
-  await expect(page.getByTestId("clinic-queue")).toBeVisible();
+  await expect(page.locator("[data-testid=clinic-queue]:visible")).toBeVisible();
   await page.locator('input[type="date"]').fill(DATE);
   await page.getByTestId("session-picker").selectOption({ index: 0 });
   await expect(page.getByTestId("waiting-1")).toContainText("Screen One");
