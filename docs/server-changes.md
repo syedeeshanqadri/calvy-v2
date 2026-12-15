@@ -121,3 +121,11 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 **Side effect to clean up:** Coolify's bulk env endpoint also created a *preview* copy of each name (4 extra entries, `is_preview=true`). Previews are not used for this app; the API token has no delete permission, so delete them by hand: Coolify → calvy-v2 → Environment Variables → Preview Deployments → the four `R2_BACKUP_*` rows.
 
 **How to undo:** delete the four `R2_BACKUP_*` variables (and their preview copies) in Coolify and restart; the monitor then logs `[backup] backup monitor off` and stops checking.
+
+## 2026-12-15: database backup before ending the city-care-clinic Cashfree test subscription (owner-requested in the step-34 brief)
+
+**Why:** step 34 moves all of Calvy's own payments to Razorpay. The old Cashfree test subscription of `city-care-clinic` (one ACTIVE row, professional, monthly, period end 2027-01-10) is to be ended, after the owner's OK on the exact change.
+
+**What:** one full custom-format dump of the production database, `pg_dump -Fc` run inside the `calvy-prod-db` container, written to `/root/backups/calvy-prod-pre-citycare-cashfree-end-20261215-0542.dump` on the VPS (about 500 KB, 423 entries, listing checked with `pg_restore -l`). Nothing else on the server was changed; the subscription itself is NOT changed yet.
+
+**How to undo / restore:** the file is only a backup (delete it with `rm` when no longer needed, with the owner's OK). To restore, follow the runbook in docs/selfhost.md section 9.3, with this file as the dump.
