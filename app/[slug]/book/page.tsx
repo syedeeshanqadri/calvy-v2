@@ -105,5 +105,13 @@ export default async function BookNowPage(props: { params: Promise<{ slug: strin
   };
 
   const homeHref = siteBase(host, business.slug, process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "calvy.io") || "/";
-  return <BookingClient followUp={await followUpFromQuery(query.followUp, business)} business={data} fontClasses={await siteFontClasses(business.packId)} homeHref={homeHref} />;
+  const simpleHref = `${homeHref === "/" ? "" : homeHref}/book/simple`;
+  const simple = (
+    <>
+      {/* Scripts off: go straight to the simple form (it works with plain forms). Scripts on: a quiet link for anyone whose page does not respond. */}
+      <noscript><meta httpEquiv="refresh" content={`0; url=${simpleHref}`} /><p style={{ textAlign: "center", padding: 16 }}><a href={simpleHref}>Continue with the simple booking form</a></p></noscript>
+      <p style={{ textAlign: "center", fontSize: 13, padding: "8px 16px" }}><a href={simpleHref} data-testid="simple-booking-link" style={{ color: "#6b6b80" }}>Having trouble? Use the simple booking form</a></p>
+    </>
+  );
+  return <>{simple}<BookingClient followUp={await followUpFromQuery(query.followUp, business)} business={data} fontClasses={await siteFontClasses(business.packId)} homeHref={homeHref} /></>;
 }
