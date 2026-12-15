@@ -183,7 +183,7 @@ test("doctor A sees and acts on ONLY Dr A's queue, patients and appointments", a
   const forced = JSON.stringify(await (await a.get(`/api/appointments?staffId=${s.staffB}`)).json());
   expect(forced).not.toContain("Pat B");
 
-  const clients = await (await a.get("/dashboard/clients")).text();
+  const clients = JSON.stringify(await (await a.get("/api/clinic/patients")).json());
   expect(clients).toContain("Pat A1");
   expect(clients).not.toContain("Pat B1");
   expect((await a.get("/api/clients/export")).status()).toBe(403);

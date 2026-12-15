@@ -4,12 +4,17 @@ import { getFlags } from "@/lib/flags";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { ClientsClient } from "./ClientsClient";
+import { getBusinessCore } from "@/lib/requestCache";
+import { isFreeClinicShell } from "@/lib/clinicShell";
+import { ClinicPatientsClient } from "@/components/clinic/ClinicPatientsClient";
 
 export const dynamic = 'force-dynamic';
 
 export default async function ClientsPage() {
   const session = await pageAccess("customers.view");
   const perms = session.access.permissions;
+  const core = await getBusinessCore(session.user.businessId);
+  if (core && isFreeClinicShell(core)) return <ClinicPatientsClient />;
   const features = await getBusinessFeatures(session.user.businessId);
 
   const clients = await prisma.client.findMany({
