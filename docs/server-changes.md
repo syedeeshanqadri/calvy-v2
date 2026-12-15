@@ -129,3 +129,11 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 **What:** one full custom-format dump of the production database, `pg_dump -Fc` run inside the `calvy-prod-db` container, written to `/root/backups/calvy-prod-pre-citycare-cashfree-end-20261215-0542.dump` on the VPS (about 500 KB, 423 entries, listing checked with `pg_restore -l`). Nothing else on the server was changed; the subscription itself is NOT changed yet.
 
 **How to undo / restore:** the file is only a backup (delete it with `rm` when no longer needed, with the owner's OK). To restore, follow the runbook in docs/selfhost.md section 9.3, with this file as the dump.
+
+## 2026-12-15: city-care-clinic Cashfree test subscription: end attempted, NOT done (no change made)
+
+**Why:** the owner approved "end it now": cancel the mandate at Cashfree first, and only after Cashfree confirms, set the row ENDED and move the business to Free.
+
+**What happened:** the production app container has no Cashfree credentials (CASHFREE_APP_ID, CASHFREE_SECRET_KEY, CASHFREE_ENV are all unset there, checked by length only), so the Cashfree cancel could not be sent. As agreed, nothing was changed: the subscription row (`cmxh9gszs001v13wj86upcjfo`) is still ACTIVE and the business is still on its paid plan. Only the backup from the entry above exists.
+
+**Options:** (1) cancel the mandate in the Cashfree dashboard by hand (subscription id starts `calvy_sub_cmvm`), then have the row ended in the database; or (2) give the owner's OK to end the row in the database only, leaving the Cashfree side to expire or be cancelled by hand.
