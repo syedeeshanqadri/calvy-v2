@@ -2,7 +2,7 @@
 
 import { NotesBox } from "@/components/clinic/NotesBox";
 import { useCallback, useEffect, useState } from "react";
-import { ClinicIllustration, Counter, FullScreenSheet, GlassApp, GlassButton, GlassPanel } from "@/components/glass";
+import { ClinicIllustration, ConfirmSheet, Counter, FullScreenSheet, GlassApp, GlassButton, GlassPanel } from "@/components/glass";
 import { useLivePoll } from "@/lib/useLivePoll";
 import { buttonStates, counters, lateLabel, patientLine, type QueueMe } from "@/lib/clinicQueueView";
 import type { QueueRow, QueueSessionInfo, QueueView } from "@/lib/queueDb";
@@ -15,7 +15,7 @@ const CHECK_IN: { value: CheckIn; label: string }[] = [{ value: "ARRIVED", label
 const NO_ONE: QueueMe = { role: "reception", control: "BOTH", canControl: false };
 
 /** The clinic queue screen: counters, who is being seen, the waiting list with arrival state, walk-ins, running late and close. */
-export function ClinicQueueClient({ today, viewerName, services, clinicName }: { today: string; viewerName: string; services: { id: string; name: string }[]; clinicName: string }) {
+export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, services, clinicName }: { today: string; viewerName: string; viewerPhoto?: string | null; services: { id: string; name: string }[]; clinicName: string }) {
   const [date, setDate] = useState(today);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [data, setData] = useState<Payload | null>(null);
@@ -68,9 +68,8 @@ export function ClinicQueueClient({ today, viewerName, services, clinicName }: {
   const act = (action: string, extra: Record<string, unknown> = {}) =>
     post("/api/queue/action", { sessionId: queue!.session.id, date, action, ...extra }, (d) => String(d.message ?? "Done."));
 
-  function closeSession() {
-    if (window.confirm("Close today's session? Everyone still waiting is told, and keeps their fee for one free rebooking.")) void act("close");
-  }
+  const [closeAsk, setCloseAsk] = useState(false);
+  const closeSession = () => setCloseAsk(true);
   async function addWalkIn(e: React.FormEvent) {
     e.preventDefault();
     if (!queue) return;
@@ -92,7 +91,10 @@ export function ClinicQueueClient({ today, viewerName, services, clinicName }: {
             <h1 style={{ fontSize: 26, fontWeight: 700, margin: "2px 0 0" }}>Hello, {viewerName || "there"}</h1>
             {late && <p data-testid="late-chip" style={{ margin: "6px 0 0", fontWeight: 600, color: "var(--g-primary)" }}>{late}</p>}
           </div>
-          <ClinicIllustration name="clinic" size={96} />
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+            {viewerPhoto ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={viewerPhoto} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 999, objectFit: "cover", border: "2px solid var(--g-border)" }} /> : null}
+            <ClinicIllustration name="clinic" size={viewerPhoto ? 72 : 96} />
+          </div>
         </header>
 
         <GlassPanel style={{ padding: 14, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end" }}>
@@ -176,6 +178,9 @@ export function ClinicQueueClient({ today, viewerName, services, clinicName }: {
         )}
       </div>
 
+      <ConfirmSheet open={closeAsk} title="Close today's session?" confirmLabel="Close the session" danger busy={busy} onCancel={() => setCloseAsk(false)} onConfirm={() => { setCloseAsk(false); void act("close"); }}>
+        Everyone still waiting is told, and keeps their fee for one free rebooking.
+      </ConfirmSheet>
       <FullScreenSheet open={walkOpen} title="Add a walk-in" onClose={() => setWalkOpen(false)}>
         <form onSubmit={addWalkIn} style={{ display: "grid", gap: 14, maxWidth: 420 }}>
           <label style={{ display: "grid", gap: 4 }}>Name<input required value={walk.name} onChange={(e) => setWalk({ ...walk, name: e.target.value })} style={field} /></label>

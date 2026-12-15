@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FullScreenSheet, GlassButton, GlassPanel } from "@/components/glass";
+import { ConfirmSheet, FullScreenSheet, GlassButton, GlassPanel } from "@/components/glass";
 import { uploadPhoto, useSave } from "@/components/clinic/useSave";
 import { WEEKDAYS, describeWeek, windowCapacity, type Week } from "@/lib/clinicSchedule";
 import type { DoctorView } from "@/lib/clinicDoctors";
@@ -48,8 +48,8 @@ export function DoctorsClient({ initial }: { initial: DoctorView[] }) {
     if (r.ok) { setDraft(null); save.setOk(""); await refresh(); }
   }
 
+  const [removeId, setRemoveId] = useState<string | null>(null);
   async function remove(id: string) {
-    if (!window.confirm("Remove this doctor? Their past visits stay.")) return;
     const r = await save.run(`/api/clinic/doctors/${id}`, "DELETE", undefined, "Removed.");
     if (r.ok) { setDraft(null); await refresh(); }
   }
@@ -70,7 +70,7 @@ export function DoctorsClient({ initial }: { initial: DoctorView[] }) {
       {save.ok && !draft && <p role="status" className="g-ok">{save.ok}</p>}
       <GlassButton tone="primary" onClick={() => { save.setError(""); save.setOk(""); setDraft(blank()); }} data-testid="add-doctor">+ Add a doctor</GlassButton>
 
-      <FullScreenSheet open={!!draft} title={draft?.id ? "Edit doctor" : "Add a doctor"} onClose={() => setDraft(null)}>
+      <FullScreenSheet open={!!draft} title={draft?.id ? "Edit doctor" : "Add a doctor"} onClose={() => { if (!removeId) setDraft(null); }}>
         {draft && (
           <form onSubmit={submit} style={{ display: "grid", gap: 14, maxWidth: 640, margin: "0 auto" }}>
             <label className="g-field">Name<input className="g-input" value={draft.name} onChange={(e) => set("name", e.target.value)} required maxLength={120} placeholder="Dr. Asha Rao" /></label>
@@ -110,10 +110,13 @@ export function DoctorsClient({ initial }: { initial: DoctorView[] }) {
             </fieldset>
             {save.error && <p role="alert" className="g-error">{save.error}</p>}
             <GlassButton type="submit" tone="primary" disabled={save.busy || uploading}>{save.busy ? "Saving…" : "Save doctor"}</GlassButton>
-            {draft.id && <GlassButton onClick={() => void remove(draft.id!)} disabled={save.busy}>Remove this doctor</GlassButton>}
+            {draft.id && <GlassButton onClick={() => setRemoveId(draft.id!)} disabled={save.busy}>Remove this doctor</GlassButton>}
           </form>
         )}
       </FullScreenSheet>
+      <ConfirmSheet open={!!removeId} title="Remove this doctor?" confirmLabel="Remove the doctor" danger busy={save.busy} onCancel={() => setRemoveId(null)} onConfirm={() => { const id = removeId; setRemoveId(null); if (id) void remove(id); }}>
+        Their past visits stay. They stop taking new bookings.
+      </ConfirmSheet>
     </div>
   );
 }
