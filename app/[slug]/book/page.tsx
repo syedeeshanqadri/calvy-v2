@@ -17,6 +17,9 @@ import { verifiedEmailFor } from "@/lib/verifiedLimits";
 import { readDeviceTicket } from "@/lib/verifiedDevice";
 import { getBusinessFeatures } from "@/lib/getFeatures";
 import { BookingClient } from "@/components/booking/BookingClient";
+import { ClinicBookClient } from "@/components/clinic/ClinicBookClient";
+import { chargeFor } from "@/lib/onlinePayment";
+import { safeTimeZone, utcToZoned } from "@/lib/time";
 import { headers } from "next/headers";
 import { publicSiteUrl, siteBase, usesTenantSubdomains } from "@/lib/siteBase";
 import { showCalvyBadge } from "@/lib/calvyBadge";
@@ -113,5 +116,31 @@ export default async function BookNowPage(props: { params: Promise<{ slug: strin
       <p style={{ textAlign: "center", fontSize: 13, padding: "8px 16px" }}><a href={simpleHref} data-testid="simple-booking-link" style={{ color: "#6b6b80" }}>Having trouble? Use the simple booking form</a></p>
     </>
   );
+  // A clinic that books by token gets the patient flow in the glass design (doctor, day and session, details, the Rs 10, the token).
+  if (business.packId === "CLINIC" && business.bookingMode === "TOKEN") {
+    const withSessions = new Set((await prisma.tokenSession.findMany({ where: { businessId: business.id, isActive: true, staffId: { not: null } }, select: { staffId: true } })).map((x) => x.staffId));
+    const doctors = business.staff
+      .filter((s) => withSessions.has(s.id))
+      .map((s) => ({ s, svc: business.services.find((v) => s.services.some((l) => l.serviceId === v.id)) }))
+      .filter((x): x is { s: (typeof business.staff)[number]; svc: (typeof business.services)[number] } => !!x.svc)
+      .map(({ s, svc }) => ({
+        id: s.id, name: s.name, specialty: s.specialisation || s.role, photoUrl: s.photoUrl ?? "", fee: svc.price, serviceId: svc.id,
+        chargeMinor: chargeFor(data.payConfig, [{ serviceId: svc.id, price: svc.price }]).chargeMinor,
+      }));
+    const tz = safeTimeZone(business.timezone);
+    return (
+      <>
+        {simple}
+        <ClinicBookClient
+          followUp={await followUpFromQuery(query.followUp, business)}
+          doctors={doctors}
+          clinic={{
+            slug: business.slug, name: business.name, logoUrl: business.logoUrl, phone: business.phone ?? "", address: business.address ?? "", mapsUrl: business.mapsUrl,
+            maxAdvanceDays: business.maxAdvanceDays, timezone: tz, today: utcToZoned(new Date(), tz).date, emailRequired: true,
+          }}
+        />
+      </>
+    );
+  }
   return <>{simple}<BookingClient followUp={await followUpFromQuery(query.followUp, business)} business={data} fontClasses={await siteFontClasses(business.packId)} homeHref={homeHref} /></>;
 }

@@ -107,29 +107,29 @@ test("slot booking (salon)", async ({ page }) => {
 });
 
 test("queue booking (clinic gets a token)", async ({ page }) => {
+  // Token clinics use the glass flow (PR 10): doctor, day and session, details, then the token.
   await page.goto(`/${CLINIC}/book-now`);
-  await page.getByRole("radio", { name: /General Consultation/ }).check();
-  await continueBtn(page).click();
-  await expect(page.getByText("Pick a date & session")).toBeVisible();
-  const sessions = page.getByRole("radiogroup", { name: "Sessions" }).getByRole("radio");
+  const flow = page.getByTestId("clinic-book");
+  await expect(flow).toHaveAttribute("data-step", "1");
+  await page.getByTestId("pick-doctor").first().click();
+  await expect(flow).toHaveAttribute("data-step", "2");
+  const days = page.getByRole("group", { name: "Day" }).getByRole("button");
   let picked = false;
-  for (let off = 1; off < 15 && !picked; off++) {
-    const d = new Date();
-    d.setDate(d.getDate() + off);
-    await page.locator("#token-date").fill(d.toLocaleDateString("en-CA"));
-    await page.waitForFunction(() => !document.body.innerText.includes("Loading sessions"));
-    const free = sessions.and(page.locator(":not([disabled])"));
-    if (await free.count()) {
-      await free.first().click();
-      picked = true;
-    }
+  for (let i = 0; i < Math.min(await days.count(), 14) && !picked; i++) {
+    await days.nth(i).click();
+    const free = page.getByTestId("pick-session").and(page.locator(":not([disabled])"));
+    await page.waitForTimeout(400);
+    if (await free.count()) { await free.first().click(); picked = true; }
   }
   expect(picked, "a day with a free session").toBe(true);
-  await continueBtn(page).click();
-  await fillDetails(page);
-  await confirm(page);
-  await expect(page.getByText("Your number in the queue")).toBeVisible();
-  await expect(page.locator(".bk-token")).toHaveText(/#\d+/);
+  await expect(flow).toHaveAttribute("data-step", "3");
+  const booker = newBooker();
+  await page.getByLabel("Patient name").fill(booker.name);
+  await page.getByLabel("Mobile number").fill(booker.phone);
+  await page.getByLabel(/^Email/).fill(booker.email);
+  await page.getByTestId("book-submit").click();
+  await expect(page.getByTestId("book-done")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("token-number")).toHaveText(/#\d+/);
 });
 
 test("booking for someone else", async ({ page }) => {

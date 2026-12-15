@@ -59,6 +59,8 @@ export interface TrackingView {
   etaMinutes: number | null;
   /** Estimated time of day, HH:MM in the business timezone. */
   etaTime: string | null;
+  /** Minutes the doctor announced they are running late (0 = on time). */
+  lateMinutes: number;
   /** Why a booking was closed: the number was called four times and nobody came. */
   closedReason: "missed_calls" | null;
   /** How many of your four calls you have missed. */
@@ -121,6 +123,7 @@ export function buildTrackingView(src: TrackingSource): TrackingView {
     place,
     etaMinutes: eta ? (state === "serving" ? 0 : Math.max(0, Math.round((eta.getTime() - src.now.getTime()) / 60_000))) : null,
     etaTime: eta ? src.formatTime(eta) : null,
+    lateMinutes: src.lateMinutes ?? 0,
     closedReason: state === "no_show" ? "missed_calls" : null,
     missedCalls: me.notPresentCount,
     movedBack: live && state === "waiting" && me.notPresentCount > 0,

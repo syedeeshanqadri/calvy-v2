@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { buildTrackingView, signTrackingCode, verifyTrackingCode, type TrackingView } from "@/lib/tracking";
 import { safeTimeZone, formatDateLabel, utcToZoned, zonedToUtc } from "@/lib/time";
 import { minToHhmm } from "@/lib/tokens";
+import { followUpDaysFor } from "@/lib/queueDb";
+import { followUpOffer } from "@/lib/followUp";
 import type { QueueItem } from "@/lib/queue";
 import { meetingUrlFor } from "@/lib/online";
 import { showCalvyBadge as showCalvyBadge_ } from "@/lib/calvyBadge";
@@ -9,7 +11,7 @@ import { calvyBadgeUrl } from "@/lib/calvyBadgeUrl";
 
 /** Everything the public tracking page needs. Contains no other customer's details. */
 export interface TrackingPage {
-  business: { name: string; slug: string; logoUrl: string | null; primaryColor: string; packId: string; termsOverride: unknown; showCalvyBadge: boolean; calvyHref: string };
+  business: { name: string; slug: string; address: string; phone: string; mapsUrl: string | null; logoUrl: string | null; primaryColor: string; packId: string; termsOverride: unknown; showCalvyBadge: boolean; calvyHref: string };
   session: { name: string; dateLabel: string; startTime: string; endTime: string };
   /** The staff member whose queue this is (business information, not customer data). */
   staffName: string | null;
@@ -18,6 +20,10 @@ export interface TrackingPage {
   feeKept: boolean;
   /** Online consultation: the signed code is the credential, so the holder of this page may see the link. */
   online: { meetingUrl: string | null } | null;
+  /** The free follow-up is still open (clinic, attended, inside the window): the link opens it from My bookings. */
+  followUp: { until: string; untilLabel: string; href: string } | null;
+  /** A waiting token can be given up from this page ("Can't come"). */
+  canCancel: boolean;
 }
 
 /** Load the tracking page for a signed code (and, when given, the slug it must belong to). */
@@ -31,7 +37,7 @@ export async function loadTracking(code: string, slug?: string, now: Date = new 
       id: true, status: true, tokenNumber: true, queuePosition: true, queueState: true, notPresentCount: true, carriedFromId: true,
       estimatedAt: true, sessionDate: true, tokenSessionId: true, isOnline: true, meetingUrl: true,
       service: { select: { meetingUrl: true } }, staff: { select: { meetingUrl: true } },
-      business: { select: { id: true, name: true, slug: true, logoUrl: true, primaryColor: true, packId: true, termsOverride: true, timezone: true, websiteJson: true } },
+      business: { select: { id: true, name: true, slug: true, address: true, phone: true, mapsUrl: true, followUpDays: true, logoUrl: true, primaryColor: true, packId: true, termsOverride: true, timezone: true, websiteJson: true } },
       tokenSession: { select: { name: true, startMin: true, endMin: true, minutesPerToken: true, staff: { select: { name: true } } } },
       carriedTo: { select: { id: true, tokenNumber: true, sessionDate: true } },
     },
@@ -83,7 +89,7 @@ export async function loadTracking(code: string, slug?: string, now: Date = new 
     // Only a confirmed booking that is still in the queue: never while payment is pending, or once expired, cancelled, missed or done.
     online: a.isOnline && a.status === "confirmed" && ["waiting", "serving"].includes(view.state) ? { meetingUrl: meetingUrlFor(a) } : null,
     business: {
-      name: a.business.name, slug: a.business.slug, logoUrl: a.business.logoUrl, primaryColor: a.business.primaryColor,
+      name: a.business.name, slug: a.business.slug, address: a.business.address ?? "", phone: a.business.phone ?? "", mapsUrl: a.business.mapsUrl, logoUrl: a.business.logoUrl, primaryColor: a.business.primaryColor,
       packId: a.business.packId, termsOverride: a.business.termsOverride, showCalvyBadge, calvyHref: calvyBadgeUrl(a.business.slug),
     },
     session: {
@@ -92,5 +98,18 @@ export async function loadTracking(code: string, slug?: string, now: Date = new 
     },
     staffName: a.tokenSession.staff?.name ?? null,
     view,
+    followUp: await followUpFor(a.id, a.business, view.state, tz),
+    canCancel: view.state === "waiting" && a.status === "confirmed",
   };
+}
+
+/** The free follow-up offer for an attended clinic visit (the clinic default is 14 days; lib/followUp.ts). Null when there is none. */
+async function followUpFor(appointmentId: string, b: { id: string; slug: string; packId: string; timezone: string | null; followUpDays: number }, state: string, tz: string): Promise<TrackingPage["followUp"]> {
+  if (state !== "done") return null;
+  const a = await prisma.appointment.findUnique({ where: { id: appointmentId }, select: { status: true, followUpOfId: true, date: true, serviceId: true, patientName: true, staffId: true, followUp: { select: { id: true } } } });
+  if (!a) return null;
+  const days = followUpDaysFor({ followUpDays: b.followUpDays, packId: b.packId });
+  const offer = followUpOffer({ status: a.status, followUpOfId: a.followUpOfId, hasFollowUp: !!a.followUp, staffId: a.staffId, serviceId: a.serviceId, localDate: utcToZoned(a.date, tz).date, patientName: a.patientName ?? "" }, days, utcToZoned(new Date(), tz).date);
+  if (!offer) return null;
+  return { until: offer.until, untilLabel: formatDateLabel(zonedToUtc(offer.until, 12 * 60, tz), tz), href: `/api/customer/follow-up?appointment=${encodeURIComponent(appointmentId)}` };
 }

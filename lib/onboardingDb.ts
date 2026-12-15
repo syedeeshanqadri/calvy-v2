@@ -98,7 +98,7 @@ export async function saveStep<S extends SavableStep>(businessId: string, step: 
     if (step === "type") {
       const d = data as Input<"type">;
       const pack = getPack(d.packId);
-      await tx.business.update({ where: { id: businessId }, data: { packId: pack.id, businessType: pack.businessType, bookingMode: pack.defaultBookingMode, ...next } });
+      await tx.business.update({ where: { id: businessId }, data: { packId: pack.id, businessType: pack.businessType, bookingMode: pack.defaultBookingMode, ...(pack.id === "CLINIC" ? { followUpDays: 14 } : {}), ...next } });
       if (cur.packId !== pack.id) await replaceServicesWithPack(tx, businessId, pack.id);
     } else if (step === "basics") {
       const d = data as Input<"basics">;

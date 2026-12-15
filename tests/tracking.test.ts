@@ -100,7 +100,7 @@ describe("payload has no personal data", () => {
     const json = JSON.stringify(view(12, withPii));
     for (const secret of ["Secret", "Another", "Person", "+9198", "@example.com", "t8", "t9"]) expect(json).not.toContain(secret);
     expect(Object.keys(JSON.parse(json)).sort()).toEqual([
-      "ahead", "carriedFromEarlier", "closedReason", "etaMinutes", "etaTime", "missedCalls", "movedBack", "movedTo", "nowServing", "place", "state", "yourToken",
+      "ahead", "carriedFromEarlier", "closedReason", "etaMinutes", "etaTime", "lateMinutes", "missedCalls", "movedBack", "movedTo", "nowServing", "place", "state", "yourToken",
     ]);
   });
 });
