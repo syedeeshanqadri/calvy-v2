@@ -39,9 +39,10 @@ export interface ReconcileCounts {
   refundsChecked: number; refundsCorrected: number;
   renewalsChecked: number; renewalsCorrected: number;
   mandatesChecked: number; mandatesCorrected: number;
+  disputesChecked: number; disputesCorrected: number;
   errors: number;
 }
-const zero = (): ReconcileCounts => ({ paymentsChecked: 0, paymentsCorrected: 0, subscriptionsChecked: 0, subscriptionsCorrected: 0, refundsChecked: 0, refundsCorrected: 0, renewalsChecked: 0, renewalsCorrected: 0, mandatesChecked: 0, mandatesCorrected: 0, errors: 0 });
+const zero = (): ReconcileCounts => ({ paymentsChecked: 0, paymentsCorrected: 0, subscriptionsChecked: 0, subscriptionsCorrected: 0, refundsChecked: 0, refundsCorrected: 0, renewalsChecked: 0, renewalsCorrected: 0, mandatesChecked: 0, mandatesCorrected: 0, disputesChecked: 0, disputesCorrected: 0, errors: 0 });
 
 /** Everything that touches a gateway or applies a transition, injectable so the tests need no network. */
 export interface ReconcileDeps {
@@ -56,6 +57,8 @@ export interface ReconcileDeps {
   cashfreeCharge(cfSubscriptionId: string): Promise<"corrected" | "none">;
   /** Cashfree mandate status: apply cancelled/ended. */
   cashfreeMandate(cfSubscriptionId: string): Promise<"corrected" | "none">;
+  /** Razorpay's recent disputes, each saved or brought up to date; how many were looked at and how many were missing or out of date here. Null when Razorpay is not configured. */
+  disputes(): Promise<{ checked: number; corrected: number } | null>;
 }
 
 /** Pure: is a job due? Never run, or last run at least `every` ago. */
@@ -176,6 +179,15 @@ export async function runReconciliation(db: PrismaClient, deps: ReconcileDeps, n
     }
   }
 
+  // 6. Disputes (chargebacks): any Razorpay raised that the webhook did not record, or whose status moved.
+  try {
+    const d = await deps.disputes();
+    if (d) {
+      c.disputesChecked += d.checked; c.disputesCorrected += d.corrected;
+      if (d.corrected) logger.warn("[Reconcile] corrected: a dispute (webhook) was missing or out of date", { count: d.corrected });
+    }
+  } catch (err) { c.errors++; logger.error("[Reconcile] dispute check failed", { err }); }
+
   await alertCorrections(c, now).catch((err) => logger.error("[Reconcile] correction alert failed", { err }));
   await recordCronRun(db, RECONCILE_JOB, startedAt, { ...c }, now).catch((err) => logger.error("[Reconcile] heartbeat not recorded", { err }));
   // recordCronRun stamps lastSuccessAt = now, which is what claim() reads for the next run.
@@ -183,7 +195,7 @@ export async function runReconciliation(db: PrismaClient, deps: ReconcileDeps, n
   return c;
 }
 
-const correctedOf = (t: ReconcileCounts) => t.paymentsCorrected + t.subscriptionsCorrected + t.refundsCorrected + t.renewalsCorrected + t.mandatesCorrected;
+const correctedOf = (t: ReconcileCounts) => t.paymentsCorrected + t.subscriptionsCorrected + t.refundsCorrected + t.renewalsCorrected + t.mandatesCorrected + t.disputesCorrected;
 
 /** A correction means a webhook was missed (or not applied): tell the team now, not only in the daily summary. One email per run that corrected something. */
 async function alertCorrections(c: ReconcileCounts, now: Date): Promise<void> {
@@ -195,7 +207,7 @@ async function alertCorrections(c: ReconcileCounts, now: Date): Promise<void> {
       title: `A payment webhook was missed: the reconciliation made ${n} correction${n === 1 ? "" : "s"}`,
       fields: {
         "Payments": String(c.paymentsCorrected), "Plan sign-ups": String(c.subscriptionsCorrected), "Renewal charges": String(c.renewalsCorrected),
-        "Subscription status changes (cancelled / ended / halted)": String(c.mandatesCorrected), "Refunds": String(c.refundsCorrected),
+        "Subscription status changes (cancelled / ended / halted)": String(c.mandatesCorrected), "Refunds": String(c.refundsCorrected), "Disputes": String(c.disputesCorrected),
         "What to do": "Nothing is lost: the state was brought up to date from the gateway. If this repeats, check that the webhook URL and events are registered in the gateway dashboard and delivering (docs/payments-prelive.md).",
       },
       at: now.toUTCString(),
@@ -232,6 +244,7 @@ export async function dailySummary(db: PrismaClient, now = new Date()): Promise<
         "Renewal charges corrected / checked": `${t.renewalsCorrected} / ${t.renewalsChecked}`,
         "Subscription status changes corrected / checked": `${t.mandatesCorrected} / ${t.mandatesChecked}`,
         "Refunds corrected / checked": `${t.refundsCorrected} / ${t.refundsChecked}`,
+        "Disputes corrected / checked": `${t.disputesCorrected} / ${t.disputesChecked}`,
         "Errors (gateway or database)": String(t.errors),
         "What a correction means": "A gateway event (webhook) did not reach us or was not applied; the reconciliation fixed it. Several a day means the webhook URL or events need checking in the gateway dashboard.",
       },

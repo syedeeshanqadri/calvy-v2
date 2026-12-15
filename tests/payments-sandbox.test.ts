@@ -51,23 +51,13 @@ beforeEach(() => {
   db.payment.findFirst.mockResolvedValue(null);
 });
 
-describe("webhook through Vercel Deployment Protection", () => {
-  const ts = String(Date.now());
-  const url = "https://calvy-git-x.vercel.app/api/payments/cashfree/webhook?x-vercel-protection-bypass=BYPASS123";
-  it("accepts a correctly signed call that carries the bypass query parameter", async () => {
-    const res = await post(url, paidBody, cashfreeSignature(ts, paidBody, SECRET), ts);
+describe("the Cashfree booking-fee webhook is dormant", () => {
+  it("answers 200 and applies nothing, signed or not (Calvy's fee is Razorpay only)", async () => {
+    const url = "https://calvy.io/api/payments/cashfree/webhook";
+    const res = await post(url, paidBody, cashfreeSignature(String(Date.now()), paidBody, SECRET));
     expect(res.status).toBe(200);
-    expect(applyPaymentEvent).toHaveBeenCalledTimes(1);
-  });
-  it("still checks the signature on the raw body: a bypass parameter proves nothing", async () => {
-    expect((await post(url, paidBody, "forged", ts)).status).toBe(401);
-    expect((await post(url, paidBody + " ", cashfreeSignature(ts, paidBody, SECRET), ts)).status).toBe(401); // body changed after signing
-    expect((await post(url, paidBody, cashfreeSignature(ts, paidBody, "wrong-secret"), ts)).status).toBe(401);
+    expect(await res.json()).toMatchObject({ result: "dormant" });
     expect(applyPaymentEvent).not.toHaveBeenCalled();
-  });
-  it("refuses everything while no secret is configured (never fails open)", async () => {
-    delete process.env.CASHFREE_SECRET_KEY;
-    expect((await post(url, paidBody, "x", ts)).status).toBe(503);
   });
 });
 

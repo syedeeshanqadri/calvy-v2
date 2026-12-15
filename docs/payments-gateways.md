@@ -4,7 +4,7 @@ Calvy never touches a business's service money. A business on a paid plan connec
 
 ## Calvy's Rs 10 booking fee (Razorpay)
 
-`CALVY_PAYMENT_GATEWAY` selects it: `razorpay` (default) or `cashfree` (dormant fallback). It does not touch a business's own gateway, and plan billing does not read it yet (India plans are still billed through Cashfree).
+Razorpay is the only gateway for Calvy's own money (since step 34); `CALVY_PAYMENT_GATEWAY` is ignored and the Cashfree code is kept only so historical records and old subscriptions stay readable. It does not touch a business's own gateway. Disputes (chargebacks) from Razorpay are recorded in `PaymentDispute` and shown in Admin → Payments; Calvy issues no refunds.
 
 Flow: the tenant page creates the hold and a Razorpay order → `https://calvy.io/pay/<order>` redirects to `/pay/<order>/razorpay`, which opens Razorpay Checkout (UPI first) → Razorpay posts to `/api/payments/razorpay/return`, which checks the signature and reads the payment back → `/booking/return`. Code: `lib/payments/calvyRazorpay.ts`, `calvyFeeEvents.ts`, `razorpayCheckout.ts`.
 

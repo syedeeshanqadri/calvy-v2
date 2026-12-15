@@ -47,8 +47,6 @@ jobs:
       # merged. They can be removed afterwards.
       RAZORPAY_KEY_ID: rzp_test_dummy
       RAZORPAY_KEY_SECRET: dummy
-      # India plan billing is Razorpay by default; the Cashfree specs keep their gateway pinned (the Razorpay India spec restarts the app without it).
-      CALVY_INDIA_PLAN_GATEWAY: cashfree
       RESEND_API_KEY: re_dummy
 
     steps:
@@ -132,8 +130,6 @@ jobs:
       NEXT_PUBLIC_ROOT_DOMAIN: localhost
       RAZORPAY_KEY_ID: rzp_test_dummy
       RAZORPAY_KEY_SECRET: dummy
-      # India plan billing is Razorpay by default; the Cashfree specs keep their gateway pinned (the Razorpay India spec restarts the app without it).
-      CALVY_INDIA_PLAN_GATEWAY: cashfree
       RESEND_API_KEY: re_dummy
       TEST_PASSWORD: CiOnly#Passw0rd
       CI: "true"
@@ -214,7 +210,7 @@ jobs:
           pkill -f "next start" || true
           pkill -f "next-server" || true
           npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
-          FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret RAZORPAY_API_URL=http://127.0.0.1:4011 CASHFREE_APP_ID=TESTCI CASHFREE_SECRET_KEY=cfsk_ma_test_ci CASHFREE_ENV=sandbox CASHFREE_SANDBOX_API_URL=http://127.0.0.1:4010 npm start -- -H 0.0.0.0 > server-checkout.log 2>&1 &
+          FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret RAZORPAY_API_URL=http://127.0.0.1:4011 npm start -- -H 0.0.0.0 > server-checkout.log 2>&1 &
           npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
 
       - name: Tenant checkout tests
@@ -228,7 +224,7 @@ jobs:
           pkill -f "next start" || true
           pkill -f "next-server" || true
           npx --yes wait-on@8 --reverse --timeout 30000 tcp:localhost:3000
-          env -u CALVY_INDIA_PLAN_GATEWAY FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret RAZORPAY_API_URL=http://127.0.0.1:4011 npm start -- -H 0.0.0.0 > server-india-razorpay.log 2>&1 &
+          FEATURE_ONLINE_PAYMENTS=1 RAZORPAY_KEY_ID=rzp_test_ci RAZORPAY_KEY_SECRET=ci_rzp_secret RAZORPAY_API_URL=http://127.0.0.1:4011 npm start -- -H 0.0.0.0 > server-india-razorpay.log 2>&1 &
           npx --yes wait-on@8 --timeout 60000 http-get://localhost:3000/login
 
       - name: India Razorpay plan tests

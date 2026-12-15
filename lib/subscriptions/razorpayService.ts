@@ -48,11 +48,11 @@ export type BillingGateway = "CASHFREE" | "RAZORPAY";
 export const billingCurrencyOf = (b: { country?: string | null; currency?: string | null }): BillingCurrency => (regionOf(b) === "IN" ? "INR" : "USD");
 
 /**
- * Who collects a NEW plan payment for this business. Everyone is on Razorpay; the owner can still pin India to Cashfree with
- * CALVY_INDIA_PLAN_GATEWAY=cashfree (the dormant fallback). Subscriptions already on Cashfree keep running there (they carry their own gateway).
+ * Who collects a NEW plan payment for this business: Razorpay, always (CALVY_INDIA_PLAN_GATEWAY is ignored since step 34). Subscriptions
+ * already on Cashfree keep running there (they carry their own gateway).
  */
-export const billingGateway = (b: { country?: string | null; currency?: string | null }, env: NodeJS.ProcessEnv = process.env): BillingGateway =>
-  regionOf(b) === "IN" && (env.CALVY_INDIA_PLAN_GATEWAY ?? "").trim().toLowerCase() === "cashfree" ? "CASHFREE" : "RAZORPAY";
+export const billingGateway = (_b: { country?: string | null; currency?: string | null }, _env: NodeJS.ProcessEnv = process.env): BillingGateway =>
+  "RAZORPAY"; // Cashfree is disabled for new plan payments (step 34); subscriptions already on Cashfree carry their own gateway and keep running there.
 
 /** The guard: Razorpay never bills a business in the wrong currency (a non-Indian business in rupees, or an Indian one pinned to Cashfree). */
 export function razorpayAllowedFor(b: { country?: string | null; currency?: string | null }, env: NodeJS.ProcessEnv = process.env): { ok: true } | { ok: false; error: string } {

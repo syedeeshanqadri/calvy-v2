@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { parseRazorpayEvent, razorpayConfig, verifyWebhookSignature } from "@/lib/subscriptions/razorpay";
 import { handlePlanOrderEvent, handleRazorpayEvent } from "@/lib/subscriptions/razorpayService";
+import { parseDisputeEvent, recordDispute } from "@/lib/payments/disputes";
+import { notifyNewDispute } from "@/lib/payments/disputeAlert";
 import { handleCalvyFeeEvent, parseFeeEvent } from "@/lib/payments/calvyFeeEvents";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,19 @@ async function POST_handler(req: NextRequest) {
   }
   // Razorpay sends a unique event id in a header; without one, the body's hash identifies a repeat.
   const eventId = `rzp:${req.headers.get("x-razorpay-event-id")?.slice(0, 100) || createHash("sha256").update(rawBody).digest("hex")}`;
+
+  // A dispute (chargeback): recorded for the team; nothing else changes. Saving it twice is harmless, so no event id is needed.
+  const dispute = parseDisputeEvent(rawBody);
+  if (dispute) {
+    try {
+      const result = await recordDispute(prisma, dispute);
+      if (result === "created") await notifyNewDispute(dispute).catch((err) => logger.error("[Razorpay] dispute alert failed", { err }));
+      return NextResponse.json({ received: true, result: `dispute_${result}` });
+    } catch (err) {
+      logger.error("[Razorpay] dispute webhook failed", { err, event: dispute.event });
+      return NextResponse.json({ error: "Could not apply the event" }, { status: 500 });
+    }
+  }
 
   // A booking-fee order first (it records the event id itself, with the payment update). Anything else is plan billing.
   const fee = parseFeeEvent(rawBody);

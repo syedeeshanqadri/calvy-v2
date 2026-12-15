@@ -41,10 +41,10 @@ const provider = (routes: Record<string, unknown>, over: { keyId?: string; apiBa
 beforeEach(() => vi.clearAllMocks());
 
 describe("which gateway takes Calvy's fee", () => {
-  it("Razorpay unless CALVY_PAYMENT_GATEWAY says cashfree; a typo stops the start", () => {
+  it("always Razorpay; CALVY_PAYMENT_GATEWAY is ignored and never stops the start", () => {
     expect(calvyFeeGateway({})).toBe("razorpay");
-    expect(calvyFeeGateway({ CALVY_PAYMENT_GATEWAY: " Cashfree " })).toBe("cashfree");
-    expect(paymentEnvProblems({ CALVY_PAYMENT_GATEWAY: "razorpya" }).join(" ")).toContain("CALVY_PAYMENT_GATEWAY");
+    expect(calvyFeeGateway({ CALVY_PAYMENT_GATEWAY: " Cashfree " })).toBe("razorpay");
+    expect(paymentEnvProblems({ CALVY_PAYMENT_GATEWAY: "razorpya" })).toEqual([]);
     expect(paymentEnvProblems({ CALVY_PAYMENT_GATEWAY: "razorpay", RAZORPAY_KEY_ID: "rzp_test_a" })).toEqual([]);
   });
   it("LIVE only for an rzp_live_ key", () => {
