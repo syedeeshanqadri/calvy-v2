@@ -447,6 +447,14 @@ Complete every item before the first real customer (see also S1-01, S9-02, S9-10
 
 ---
 
+## Step 34 — Razorpay as the only gateway for Calvy's own money (done)
+
+- Cashfree is disabled for NEW Calvy payments (booking fee and plan billing); code and records stay readable. `CALVY_PAYMENT_GATEWAY` / `CALVY_INDIA_PLAN_GATEWAY` are ignored.
+- `PaymentDispute` table, recorded from Razorpay `payment.dispute.*` webhooks and by the reconciliation; listed in Admin → Payments. Safety net only: Calvy issues no refunds.
+- Reconciliation covers orders, subscriptions and disputes; Admin → Payments shows the last run and what the last 7 days had to correct.
+- Webhook (one URL, events listed in docs/selfhost.md) must also have the dispute events switched on in the Razorpay dashboard.
+- The old Cashfree test subscription of city-care-clinic is ended only after the owner's OK (backup first, see docs/server-changes.md).
+
 ## Later (unscheduled)
 
 Items from the old Steps 3 and 4 that the 2026-10-24 re-plan deferred. Each gets a step when the owner schedules it.

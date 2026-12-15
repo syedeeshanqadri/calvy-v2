@@ -43,7 +43,8 @@ function deps(over: Partial<ReconcileDeps> = {}): ReconcileDeps {
     providerFor: async () => provider("PAID"),
     applyPaid: vi.fn(async () => true), settle: vi.fn(async () => undefined), syncRefunds: vi.fn(async () => false),
     cashfreeSubscription: vi.fn(async () => "corrected" as const), razorpaySubscription: vi.fn(async () => "none" as const),
-    cashfreeCharge: vi.fn(async () => "none" as const), cashfreeMandate: vi.fn(async () => "none" as const), ...over,
+    cashfreeCharge: vi.fn(async () => "none" as const), cashfreeMandate: vi.fn(async () => "none" as const),
+    disputes: vi.fn(async () => ({ checked: 0, corrected: 0 })), ...over,
   };
 }
 const pay = { id: "p1", provider: "CASHFREE", providerOrderId: "o1", gatewayId: null, gatewayRef: null };
@@ -184,3 +185,18 @@ describe("daily summary", () => {
   });
 });
 const HOUR_MS = 3_600_000;
+
+describe("disputes", () => {
+  it("counts what was looked at and what was missing here, and one failing check is an error, not a crash", async () => {
+    const { db } = fakeDb({});
+    const c = await runReconciliation(db, deps({ disputes: vi.fn(async () => ({ checked: 2, corrected: 1 })) }), NOW);
+    expect(c).toMatchObject({ disputesChecked: 2, disputesCorrected: 1, errors: 0 });
+    const { db: db2 } = fakeDb({});
+    const c2 = await runReconciliation(db2, deps({ disputes: vi.fn(async () => { throw new Error("gateway down"); }) }), NOW);
+    expect(c2).toMatchObject({ disputesChecked: 0, errors: 1 });
+  });
+  it("Razorpay not configured (null) is neither checked nor an error", async () => {
+    const { db } = fakeDb({});
+    expect(await runReconciliation(db, deps({ disputes: vi.fn(async () => null) }), NOW)).toMatchObject({ disputesChecked: 0, disputesCorrected: 0, errors: 0 });
+  });
+});

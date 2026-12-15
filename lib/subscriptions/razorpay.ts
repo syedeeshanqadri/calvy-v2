@@ -49,6 +49,8 @@ export interface RazorpayClient {
   fetchSubscription(id: string): Promise<RzpSubscription>;
   /** Ids of the payments Razorpay has collected for a subscription (its paid invoices): the reconciliation applies each one idempotently. */
   listPaidPaymentIds?(subscriptionId: string): Promise<string[]>;
+  /** Recent disputes (chargebacks) on Calvy's account, raw entities: the reconciliation records any the webhook missed. */
+  listDisputes?(): Promise<unknown[]>;
   cancelSubscription(id: string, atCycleEnd: boolean): Promise<void>;
   updateSubscriptionPlan(id: string, planId: string): Promise<void>;
   createPaymentLink(i: { currency?: string; amountMinor: number; description: string; referenceId: string; customer: { name: string; email: string }; notes: Record<string, string>; expireBy?: number }): Promise<RzpPaymentLink>;
@@ -80,6 +82,7 @@ export function makeRazorpayClient(cfg: RazorpayConfig, fetchImpl: typeof fetch 
       const items: any[] = Array.isArray(j?.items) ? j.items : [];
       return items.filter((x) => x?.status === "paid" && typeof x.payment_id === "string").map((x) => String(x.payment_id));
     },
+    listDisputes: async () => { const j = await call("GET", "/disputes?count=50"); return Array.isArray(j?.items) ? j.items : []; },
     cancelSubscription: async (id, atCycleEnd) => { await call("POST", `/subscriptions/${encodeURIComponent(id)}/cancel`, { cancel_at_cycle_end: atCycleEnd ? 1 : 0 }); },
     updateSubscriptionPlan: async (id, planId) => { await call("PATCH", `/subscriptions/${encodeURIComponent(id)}`, { plan_id: planId, schedule_change_at: "cycle_end" }); },
     createPaymentLink: async (i) => {

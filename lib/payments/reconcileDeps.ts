@@ -7,6 +7,9 @@ import { syncGatewayRefunds } from "@/lib/payments/refunds";
 import { getSubsClient } from "@/lib/subscriptions/cashfree";
 import { reconcileCharge, reconcileMandate, reconcileSubscription } from "@/lib/subscriptions/service";
 import { reconcileIntlSubscription } from "@/lib/subscriptions/razorpayService";
+import { makeRazorpayClient, razorpayConfig } from "@/lib/subscriptions/razorpay";
+import { parseDisputeEntity, recordDispute } from "@/lib/payments/disputes";
+import { notifyNewDispute } from "@/lib/payments/disputeAlert";
 import type { ReconcileDeps } from "@/lib/payments/reconcile";
 
 export const defaultReconcileDeps: ReconcileDeps = {
@@ -35,4 +38,20 @@ export const defaultReconcileDeps: ReconcileDeps = {
   razorpaySubscription: (id) => reconcileIntlSubscription(id),
   cashfreeCharge: async (id) => (getSubsClient() ? reconcileCharge(id) : "none"),
   cashfreeMandate: async (id) => (getSubsClient() ? reconcileMandate(id) : "none"),
+  async disputes() {
+    const cfg = razorpayConfig();
+    if (!cfg.ok) return null;
+    const list = await makeRazorpayClient(cfg.config).listDisputes?.();
+    if (!list) return null;
+    let checked = 0, corrected = 0;
+    for (const raw of list) {
+      const d = parseDisputeEntity(raw);
+      if (!d) continue;
+      checked++;
+      const r = await recordDispute(prisma, d);
+      if (r !== "unchanged") corrected++;
+      if (r === "created") await notifyNewDispute(d).catch(() => {});
+    }
+    return { checked, corrected };
+  },
 };

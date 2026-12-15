@@ -17,7 +17,7 @@ Currency, prices, coupon rules, tax kind (GST) and Billing text follow the **bus
 `firstOrderId` (the first-period order), `pendingMandateId`, `autoRenewPending`.
 
 ## Config
-`CALVY_INDIA_PLAN_GATEWAY=cashfree` pins India back to Cashfree (unset = Razorpay). Existing Cashfree subscriptions keep running there.
+India plan billing is Razorpay only; `CALVY_INDIA_PLAN_GATEWAY` is ignored since step 34. Existing Cashfree subscriptions keep running there until they end.
 
 ## Tests
 `tests/razorpay-service.test.ts` ("India plans on Razorpay"), `tests/e2e/plan-india-razorpay.spec.ts` (`npm run test:e2e:india-razorpay`, CI step "India Razorpay plan tests").

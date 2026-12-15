@@ -33,7 +33,7 @@ const optionalVars = {
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: optional,
   VAPID_PRIVATE_KEY: optional,
   VAPID_SUBJECT: optional,
-  CALVY_PAYMENT_GATEWAY: optional,
+  CALVY_PAYMENT_GATEWAY: optional, // ignored since step 34 (Razorpay only)
   RAZORPAY_API_URL: optional, // tests only; honoured with rzp_test_ keys
   CASHFREE_APP_ID: optional,
   CASHFREE_SECRET_KEY: optional,

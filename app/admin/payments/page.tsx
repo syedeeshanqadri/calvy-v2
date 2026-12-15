@@ -4,6 +4,8 @@ import { checkoutFallbacks, loadPayments, PAYMENTS_LIMIT, TYPE_LABEL, type Payme
 import { formatMoney, gatewayLink, istStamp, STATUS_LABEL, type AdminPayStatus } from "@/lib/admin/money";
 import { CopyId } from "@/components/admin/CopyId";
 import { PaymentsExport } from "@/components/admin/PaymentsExport";
+import { prisma } from "@/lib/prisma";
+import { loadDisputes, loadReconcileStatus } from "@/lib/admin/reconcileStatus";
 import { ModeBadge } from "@/components/admin/ModeBadge";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +18,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   await requireAdminPage();
   const sp = await searchParams;
   const f: PaymentFilters = { from: sp.from, to: sp.to, type: sp.type, status: sp.status, business: sp.business, mode: sp.mode };
-  const [rows, fallbacks] = await Promise.all([loadPayments(f), checkoutFallbacks()]);
+  const [rows, fallbacks, reconcile, disputes] = await Promise.all([loadPayments(f), checkoutFallbacks(), loadReconcileStatus(prisma), loadDisputes(prisma)]);
   const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
@@ -26,6 +28,49 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
         <p className="text-[#6b6b80] text-sm mt-1">Every payment Calvy itself received: the booking fee and plan payments. Money businesses take on their own gateway is not listed here. Times are India time (IST).</p>
         <p className="text-sm mt-2" data-testid="checkout-fallbacks">Razorpay hosted page used instead of the window, last 30 days: <strong>{fallbacks.total}</strong>{fallbacks.total > 0 ? `, of which paid: ${fallbacks.paid}` : ""}</p>
       </div>
+
+      <section aria-label="Reconciliation" data-testid="reconcile-status" className="bg-white rounded-2xl border border-[#e8e6e0] p-4 text-sm space-y-2">
+        <h2 className="font-syne font-bold text-lg">Reconciliation</h2>
+        <p>
+          Last run: <strong>{reconcile.lastRunAt ? istStamp(reconcile.lastRunAt) : "never"}</strong>
+          {reconcile.stale && <span className="ml-2 inline-block rounded-full text-xs font-bold px-2.5 py-0.5 bg-red-100 text-red-800">not running: check the cron</span>}
+          {reconcile.lastCounts && <span className="text-[#6b6b80]"> · looked at {reconcile.lastCounts.paymentsChecked} orders, {reconcile.lastCounts.subscriptionsChecked} plan sign-ups, {reconcile.lastCounts.disputesChecked} disputes; corrected {reconcile.lastCounts.paymentsCorrected + reconcile.lastCounts.subscriptionsCorrected + reconcile.lastCounts.renewalsCorrected + reconcile.lastCounts.mandatesCorrected + reconcile.lastCounts.refundsCorrected + reconcile.lastCounts.disputesCorrected}, errors {reconcile.lastCounts.errors}</span>}
+        </p>
+        {reconcile.mismatches.length === 0 ? (
+          <p className="text-green-800" data-testid="reconcile-clean">Last 7 days ({reconcile.weekRuns} runs): everything matched the gateway, nothing needed correcting.</p>
+        ) : (
+          <div data-testid="reconcile-mismatches">
+            <p className="text-amber-800">Last 7 days ({reconcile.weekRuns} runs): the gateway and our records differed here, and the reconciliation fixed them (a webhook was missed or not applied):</p>
+            <ul className="list-disc pl-5">{reconcile.mismatches.map((m) => <li key={m.label}>{m.label}: <strong>{m.corrected}</strong>{m.checked ? ` of ${m.checked} checked` : ""}</li>)}</ul>
+          </div>
+        )}
+      </section>
+
+      <section aria-label="Disputes" data-testid="disputes" className="bg-white rounded-2xl border border-[#e8e6e0] p-4 text-sm space-y-2">
+        <h2 className="font-syne font-bold text-lg">Disputes</h2>
+        <p className="text-[#6b6b80]">Chargebacks raised against payments Calvy received (from Razorpay). Answer them in the Razorpay dashboard before the date shown. Calvy issues no refunds, so nothing here changes a booking or a plan.</p>
+        {disputes.length === 0 ? <p data-testid="disputes-empty">No disputes.</p> : (
+          <div className="overflow-x-auto" role="region" aria-label="Dispute list" tabIndex={0}>
+            <table className="w-full min-w-[720px]">
+              <thead><tr className="text-left text-xs text-[#6b6b80]">{["Raised (IST)", "Dispute", "Payment", "Amount", "Reason", "Phase", "Status", "Answer by (IST)"].map((h) => <th key={h} className="px-2 py-2">{h}</th>)}</tr></thead>
+              <tbody className="divide-y divide-[#f5f3ef]">
+                {disputes.map((d) => (
+                  <tr key={d.id}>
+                    <td className="px-2 py-2 whitespace-nowrap text-xs">{istStamp(d.createdAt)}</td>
+                    <td className="px-2 py-2"><CopyId value={d.providerDisputeId} /></td>
+                    <td className="px-2 py-2"><CopyId value={d.providerPaymentId} /></td>
+                    <td className="px-2 py-2 whitespace-nowrap font-bold">{formatMoney(d.amountMinor, d.currency)}</td>
+                    <td className="px-2 py-2">{d.reason ?? "-"}</td>
+                    <td className="px-2 py-2">{d.phase ?? "-"}</td>
+                    <td className="px-2 py-2"><span className={`inline-block rounded-full text-xs font-bold px-2.5 py-0.5 ${d.status === "OPEN" || d.status === "UNDER_REVIEW" ? "bg-amber-100 text-amber-800" : d.status === "WON" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>{d.status.replace("_", " ").toLowerCase()}</span></td>
+                    <td className="px-2 py-2 whitespace-nowrap text-xs">{d.respondBy ? istStamp(d.respondBy) : "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Filters">
         <label className="text-xs text-[#6b6b80]">From<input type="date" name="from" defaultValue={sp.from ?? ""} className={`${field} block`} /></label>

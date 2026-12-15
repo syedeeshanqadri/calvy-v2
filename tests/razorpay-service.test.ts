@@ -367,13 +367,9 @@ describe("startIntlCheckout", () => {
     expect(f.calls).toContainEqual({ fn: "cancelSubscription", args: { id: "sub_new1", atCycleEnd: false } });
     expect(mem.subs).toHaveLength(0);
   });
-  it("REGION GUARD: refused for rupees outside India, for India pinned to Cashfree, and when the international switch is off", async () => {
+  it("REGION GUARD: refused for rupees outside India, and when the international switch is off", async () => {
     mem.business.b1 = business({ country: "US", currency: "INR" });
     expect(await start()).toMatchObject({ ok: false, status: 403 });
-    mem.business.b1 = business({ currency: "INR" });
-    process.env.CALVY_INDIA_PLAN_GATEWAY = "cashfree";
-    expect(await start()).toMatchObject({ ok: false, status: 403 });
-    delete process.env.CALVY_INDIA_PLAN_GATEWAY;
     mem.business.b1 = business();
     mem.flag = false;
     expect(await start()).toMatchObject({ ok: false, status: 503 });
@@ -528,10 +524,8 @@ describe("Update card: cancel and replace without a double charge", () => {
     expect(await startCardUpdate({ businessId: "b1", now: T0, deps: fakeClient().deps })).toMatchObject({ ok: false, status: 409 });
     mem.subs = [];
     expect(await startCardUpdate({ businessId: "b1", now: T0, deps: fakeClient().deps })).toMatchObject({ ok: false, status: 404 });
-    mem.business.b1 = business({ currency: "INR" });
-    process.env.CALVY_INDIA_PLAN_GATEWAY = "cashfree";
+    mem.business.b1 = business({ country: "US", currency: "INR" });
     expect(await startCardUpdate({ businessId: "b1", now: T0, deps: fakeClient().deps })).toMatchObject({ ok: false, status: 403 });
-    delete process.env.CALVY_INDIA_PLAN_GATEWAY;
   });
 });
 
@@ -873,9 +867,8 @@ describe("India plans on Razorpay", () => {
     expect(s).toMatchObject({ pendingMandateId: "sub_new1", rzpSubscriptionId: "sub_old" });
   });
 
-  it("the INR plan is never offered by Razorpay to a dollar business and the Cashfree pin is honoured", async () => {
-    process.env.CALVY_INDIA_PLAN_GATEWAY = "cashfree";
+  it("the INR plan is never offered by Razorpay to a dollar business", async () => {
+    mem.business.b1 = business({ country: "US", currency: "INR" });
     expect(await startIn()).toMatchObject({ ok: false, status: 403 });
-    delete process.env.CALVY_INDIA_PLAN_GATEWAY;
   });
 });

@@ -814,6 +814,32 @@ model Payment {
   @@index([gatewayId])
 }
 
+/// A chargeback or dispute raised against a payment Calvy itself received (Razorpay: payment.dispute.*). A safety net for the team to see and act on;
+/// Calvy issues no refunds. One row per gateway dispute id, updated as the gateway moves it along. No foreign keys on purpose (history must survive).
+model PaymentDispute {
+  id                String    @id @default(cuid())
+  provider          String    @default("RAZORPAY")
+  providerDisputeId String    @unique
+  providerPaymentId String
+  /// Matched when the payment is one Calvy knows (booking fee: Payment.paymentRef; plan payment: SubscriptionInvoice.paymentKey); null otherwise.
+  paymentId         String?
+  businessId        String?
+  amountMinor       Int
+  currency          String
+  reason            String?
+  /// The gateway's phase (chargeback, pre_arbitration, arbitration, fraud).
+  phase             String?
+  /// OPEN, UNDER_REVIEW, WON, LOST or CLOSED.
+  status            String
+  respondBy         DateTime? @db.Timestamptz(3)
+  lastEvent         String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([providerPaymentId])
+}
+
 /// Append-only ledger of Calvy platform fees (never updated or deleted).
 model PlatformFeeEntry {
   id            String       @id @default(cuid())
