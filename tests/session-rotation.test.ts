@@ -85,7 +85,7 @@ describe("POST /api/auth/reset-password: same browser stays signed in, other dev
 
 describe("loop guard shows why, and pre-fills the sign-in link", () => {
   const proxy = readFileSync("proxy.ts", "utf8");
-  const login = readFileSync("app/login/page.tsx", "utf8");
+  const login = readFileSync("app/login/LoginForm.tsx", "utf8");
   it("the third quick bounce redirects to /login?session=ended, clears the dead cookies and leaves the address in a short-lived hint cookie", () => {
     expect(proxy).toContain('publicUrl(req, "/login?session=ended")');
     expect(proxy).toContain("SIGNED_OUT_HINT_COOKIE");

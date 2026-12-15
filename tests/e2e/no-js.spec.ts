@@ -1,7 +1,7 @@
 import { test, expect, type Browser } from "@playwright/test";
 
 // Essential pages without JavaScript. Step 1 (this file's first tests): a form can never put a password, code or email in a URL, and the signed-in
-// app says plainly that it needs scripts instead of showing dead buttons. Later steps add real no-JS sign-in, sign-up, code entry and booking.
+// app says plainly that it needs scripts instead of showing dead buttons. Sign-in, sign-up and code entry work without scripts: tests/e2e/no-js-accounts.spec.ts.
 const OWNER = { email: "e2e-plan-owner@calvy.test", password: process.env.TEST_PASSWORD || "CalvyDev#2026" };
 
 async function noJsPage(browser: Browser, baseURL: string | undefined) {
@@ -10,11 +10,9 @@ async function noJsPage(browser: Browser, baseURL: string | undefined) {
 }
 
 for (const [path, fields] of [
-  ["/login", [["#login-email", "someone@delivered.resend.dev"], ["#login-password", "Sup3r-Secret-Pass"]]],
-  ["/signup", [["#signup-name", "No Script"], ["#signup-email", "someone@delivered.resend.dev"], ["#signup-business", "No Script Studio"]]],
   ["/forgot-password", [["input[type=email]", "someone@delivered.resend.dev"]]],
 ] as const) {
-  test(`JavaScript off: submitting ${path} sends nothing in a URL and says what to do`, async ({ browser, baseURL }) => {
+  test(`JavaScript off: submitting ${path} sends nothing in a URL and says what to do (forms that still need scripts)`, async ({ browser, baseURL }) => {
     const { ctx, page } = await noJsPage(browser, baseURL);
     const urls: string[] = [];
     page.on("request", (r) => urls.push(r.url()));

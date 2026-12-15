@@ -44,6 +44,8 @@ export const signupSchema = z.object({
   }).optional(),
   /** Fallback-path signals: a hidden field (must stay empty) and the time in ms the form was open. */
   hp_company_url: z.string().max(200).optional(),
+  /** Set by the plain-form sign-up (no JavaScript, so no Turnstile): always the fallback path and its gates, never a skipped check. */
+  noJs: z.literal(true).optional(),
   formMs: z.number().int().min(0).max(86_400_000).optional(),
 }).superRefine((v, ctx) => {
   if (detectRegion(v.timezone) === "IN" && !v.phone) {

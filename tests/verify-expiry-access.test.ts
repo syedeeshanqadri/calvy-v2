@@ -41,7 +41,7 @@ describe("a soft-deleted account cannot get back in", () => {
   it("password sign-in says AccountDeleted (the login page explains how to ask for a restore)", async () => {
     db.user.findUnique.mockResolvedValue(disabledUser);
     await expect(provider("credentials")({ email: "asha@shop.in", password: "pw" }, { headers: {} })).rejects.toThrow("AccountDeleted");
-    expect(readFileSync("app/login/page.tsx", "utf8")).toContain('result?.error === "AccountDeleted"');
+    expect(readFileSync("app/login/LoginForm.tsx", "utf8")).toContain('result?.error === "AccountDeleted"');
   });
   it("a sign-in / reminder link is refused: it can neither sign in nor verify the address", async () => {
     db.user.findUnique.mockResolvedValue({ id: "u1", name: "Asha", email: "asha@shop.in", isSuperAdmin: false, disabledAt: DELETED });

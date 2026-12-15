@@ -9,7 +9,7 @@ import { primaryBtn } from "@/components/auth/AuthShell";
  * One button, on purpose. Opening the page does nothing: mail scanners and link previews load URLs, and must not spend the one-time token.
  * The token is spent only when the person presses the button.
  */
-export default function MagicClient({ token }: { token: string }) {
+export default function MagicClient({ token, csrf }: { token: string; csrf: string }) {
   const router = useRouter();
   const [state, setState] = useState<"ask" | "working" | "bad">("ask");
   async function go() {
@@ -32,7 +32,11 @@ export default function MagicClient({ token }: { token: string }) {
     <>
       <h1 className="font-syne font-bold text-2xl text-[#0f0f1a] mb-2">Continue to Calvy</h1>
       <p className="text-sm text-[#6b6b80] mb-6">Press the button to sign in. No password needed.</p>
-      <button type="button" onClick={go} disabled={state === "working"} className={primaryBtn}>{state === "working" ? "Signing you in…" : "Sign in"}</button>
+      <form method="post" action="/api/form/magic-redeem" onSubmit={(e) => { e.preventDefault(); void go(); }}>
+        <input type="hidden" name="csrf" value={csrf} />
+        <input type="hidden" name="token" value={token} />
+        <button type="submit" disabled={state === "working"} className={primaryBtn}>{state === "working" ? "Signing you in…" : "Sign in"}</button>
+      </form>
     </>
   );
 }

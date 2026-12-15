@@ -17,6 +17,7 @@ export const FALLBACK_LIMITS = {
   ip: { limit: 3, windowMs: 10 * 60_000 },
   ipDay: { limit: 8, windowMs: 24 * 3_600_000 },
   domain: { limit: 10, windowMs: 3_600_000 },
+  email: { limit: 3, windowMs: 3_600_000 },
 } as const;
 
 /** Is this a blocked or never-loaded script (eligible for the fallback), as opposed to a challenge that failed or timed out (not eligible)? */
