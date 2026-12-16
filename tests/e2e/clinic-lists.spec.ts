@@ -29,9 +29,9 @@ test("Appointments: filters and search narrow the list; a visit opens full scree
   await expect(root.getByRole("group", { name: "When" }).getByRole("button", { pressed: true })).toHaveCount(1);
   await root.getByRole("group", { name: "When" }).getByRole("button").last().click();
   await expect(root.getByText("Loading…")).toBeHidden();
-  await page.getByLabel("Search name, phone or token number").fill("zzzz-no-such-patient");
+  await root.getByRole("searchbox").fill("zzzz-no-such-patient");
   await expect(root.getByText("No appointments here.")).toBeVisible();
-  await page.getByLabel("Search name, phone or token number").fill("");
+  await root.getByRole("searchbox").fill("");
   const rows = page.getByTestId("appt-row");
   if (await rows.count()) {
     await rows.first().click();
@@ -50,9 +50,9 @@ test("Patients: search, then a patient opens full screen with their visits", asy
   await page.goto("/dashboard/clients");
   const root = page.locator("[data-testid=clinic-patients]:visible");
   await expect(root).toBeVisible();
-  await page.getByLabel("Search name, phone or email").fill("zzzz-no-such-patient");
+  await root.getByRole("searchbox").fill("zzzz-no-such-patient");
   await expect(root.getByText("No patient matches that.")).toBeVisible();
-  await page.getByLabel("Search name, phone or email").fill("");
+  await root.getByRole("searchbox").fill("");
   const rows = page.getByTestId("patient-row");
   await expect(rows.first()).toBeVisible();
   await rows.first().click();
