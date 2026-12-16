@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Waiting-room TV display</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:#fff}
+a{color:#BFD6FF}a:hover{color:#fff}
+.tglass{background:rgba(255,255,255,.1);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border:1px solid rgba(255,255,255,.2)}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 720px; background: #0A2147; overflow: hidden; box-sizing: border-box">
+  <div aria-hidden="true" style="position: absolute; width: 640px; height: 640px; left: -180px; top: -260px; border-radius: 50%; background: #1F5BC4; filter: blur(110px); opacity: .7"></div>
+  <div aria-hidden="true" style="position: absolute; width: 520px; height: 520px; right: -140px; bottom: -220px; border-radius: 50%; background: #0E8A85; filter: blur(110px); opacity: .6"></div>
+
+  <div style="position: relative; height: 100%; box-sizing: border-box; padding: 36px 44px; display: flex; flex-direction: column; gap: 24px">
+    <header style="display: flex; justify-content: space-between; align-items: center">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <div style="width: 52px; height: 52px; border-radius: 16px; background: #fff; display: grid; place-items: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#123C8C" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque'; font-size: 34px; font-weight: 700">Shah Clinic</h1>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F2B33D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <span>11:42 AM · Mon 15 Dec</span>
+      </div>
+    </header>
+
+    <div style="display: flex; gap: 24px; flex-grow: 1; min-height: 0">
+      <div style="flex: 3 1 0; border-radius: 36px; background: #F2B33D; color: #2A1B00; padding: 36px 40px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 30px 80px rgba(0,0,0,.35)">
+        <div style="font-size: 26px; font-weight: 700; letter-spacing: .08em">NOW CALLING</div>
+        <div style="display: flex; align-items: flex-end; gap: 36px">
+          <div style="font-family: 'Bricolage Grotesque'; font-size: 220px; font-weight: 700; line-height: .85">18</div>
+          <div style="padding-bottom: 14px">
+            <div style="font-size: 40px; font-weight: 700; font-family: 'Bricolage Grotesque'">Dr. Ahmed Shah</div>
+            <div style="font-size: 30px; font-weight: 600; margin-top: 6px">Please go to Cabin 1</div>
+          </div>
+        </div>
+        <div class="tglass" style="border-radius: 18px; padding: 14px 20px; background: rgba(42,27,0,.08); border-color: rgba(42,27,0,.15); font-size: 20px; font-weight: 600">“Token number eighteen, Doctor Ahmed Shah, cabin one.”</div>
+      </div>
+
+      <div style="flex: 2 1 0; display: flex; flex-direction: column; gap: 16px">
+        <div class="tglass" style="border-radius: 28px; padding: 20px 24px">
+          <div style="font-size: 18px; color: #BFD6FF; font-weight: 700; letter-spacing: .06em">DR. SANA QURESHI · CABIN 2</div>
+          <div style="display: flex; align-items: baseline; gap: 16px; margin-top: 6px"><span style="font-family: 'Bricolage Grotesque'; font-size: 72px; font-weight: 700; line-height: 1">9</span><span style="font-size: 20px; color: #D6E4FF">Next: 10, 11, 12</span></div>
+        </div>
+        <div class="tglass" style="border-radius: 28px; padding: 20px 24px">
+          <div style="font-size: 18px; color: #BFD6FF; font-weight: 700; letter-spacing: .06em">DR. IMRAN BHAT · CABIN 3</div>
+          <div style="display: flex; align-items: baseline; gap: 16px; margin-top: 6px"><span style="font-family: 'Bricolage Grotesque'; font-size: 72px; font-weight: 700; line-height: 1">22</span><span style="font-size: 20px; color: #D6E4FF">Next: 23, 24, 25</span></div>
+        </div>
+        <div class="tglass" style="border-radius: 28px; padding: 20px 24px; flex-grow: 1">
+          <div style="font-size: 18px; color: #BFD6FF; font-weight: 700; letter-spacing: .06em">NEXT FOR DR. AHMED SHAH</div>
+          <div style="display: flex; gap: 12px; margin-top: 12px">
+            <span style="flex: 1; text-align: center; border-radius: 16px; background: rgba(255,255,255,.14); padding: 10px 0; font-family: 'Bricolage Grotesque'; font-size: 40px; font-weight: 700">19</span>
+            <span style="flex: 1; text-align: center; border-radius: 16px; background: rgba(255,255,255,.14); padding: 10px 0; font-family: 'Bricolage Grotesque'; font-size: 40px; font-weight: 700">20</span>
+            <span style="flex: 1; text-align: center; border-radius: 16px; background: rgba(255,255,255,.14); padding: 10px 0; font-family: 'Bricolage Grotesque'; font-size: 40px; font-weight: 700">21</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer style="display: flex; justify-content: space-between; font-size: 18px; color: #BFD6FF">
+      <span>Book your next visit: shahclinic.calvy.io</span>
+      <span>Queue by Calvy</span>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

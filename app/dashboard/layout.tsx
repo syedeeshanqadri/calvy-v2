@@ -4,6 +4,7 @@ import { appManifestMetadata } from "@/lib/appMetadata";
 import { redirect } from "next/navigation";
 import { hasSuspendedMembership, resolveAccess } from "@/lib/access";
 import { ViewAsBanner } from "@/components/admin/ViewAsBanner";
+import { ClinicChrome } from "@/components/dashboard/ClinicChrome";
 import { ShellProvider } from "@/components/providers/ShellProvider";
 import { isFreeClinicShell } from "@/lib/clinicShell";
 import { AccessProvider } from "@/components/providers/AccessProvider";
@@ -132,7 +133,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
               </div>
             )}
             {/* With the red banner on top, the dashboard shell fills what is left of the screen. */}
-            <div className={viewAs ? "h-[calc(100dvh-2.5rem)] [&>div]:!h-full" : undefined}>{children}</div>
+            <div className={viewAs ? "h-[calc(100dvh-2.5rem)] [&>div]:!h-full" : undefined}>{freeClinic ? <ClinicChrome>{children}</ClinicChrome> : children}</div>
           </ShellProvider>
           </TermsProvider>
         </CurrencyProvider>

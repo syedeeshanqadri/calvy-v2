@@ -48,9 +48,9 @@ export function NotesBox({ appointmentId, light = false }: { appointmentId: stri
   const color = light ? "#fff" : "var(--g-text)";
   return (
     <div style={{ marginTop: 14, display: "grid", gap: 8 }} data-testid="visit-notes">
-      <label className="g-field" style={{ color: light ? "rgba(255,255,255,.85)" : undefined }}>
-        Doctor note {state.write ? "(private to you and the owner)" : "(read only)"}
-        <textarea className="g-textarea" style={{ color: "var(--g-text)" }} value={text} onChange={(e) => setText(e.target.value)} readOnly={!state.write} maxLength={4000} rows={4} placeholder={state.write ? "Symptoms, diagnosis, advice…" : ""} data-testid="note-text" />
+      <label className="g-field" style={{ color: light ? "#BFD6FF" : undefined, fontSize: 13 }}>
+        Doctor&apos;s notes {state.write ? "(private to you and the owner)" : "(read only)"}
+        <textarea className="g-textarea" style={light ? { color: "#fff", background: "rgba(255,255,255,.1)", border: "1px solid rgba(255,255,255,.25)", borderRadius: 16, minHeight: 80, resize: "none" } : { color: "var(--g-text)" }} value={text} onChange={(e) => setText(e.target.value)} readOnly={!state.write} maxLength={4000} rows={3} placeholder={state.write ? "Symptoms, diagnosis, advice…" : ""} data-testid="note-text" />
       </label>
       {state.write && (
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>

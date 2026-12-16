@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function ReceptionPage() {
   const session = await pageAccess("queue.control");
   const [business, services] = await Promise.all([
-    prisma.business.findUnique({ where: { id: session.user.businessId }, select: { bookingMode: true, timezone: true, packId: true } }),
+    prisma.business.findUnique({ where: { id: session.user.businessId }, select: { bookingMode: true, timezone: true, packId: true, name: true, logoUrl: true } }),
     prisma.service.findMany({ where: { businessId: session.user.businessId, isActive: true }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
   ]);
   if (!business) redirect("/login");
@@ -29,7 +29,7 @@ export default async function ReceptionPage() {
   const today = utcToZoned(new Date(), safeTimeZone(business.timezone)).date;
   return (
     <DashboardLayout title="Reception" subtitle="Every doctor's queue at a glance">
-      <ReceptionClient today={today} services={services} />
+      <ReceptionClient today={today} services={services} clinicName={business.name} viewerName={session.user.name ?? ""} viewerPhoto={business.logoUrl ?? null} />
     </DashboardLayout>
   );
 }

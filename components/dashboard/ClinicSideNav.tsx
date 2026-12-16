@@ -36,8 +36,8 @@ export function ClinicSideNav({ collapsed, onToggle }: { collapsed: boolean; onT
       <div className="cs-brand">
         {brand?.logoUrl
           ? <Image src={brand.logoUrl} alt="" width={40} height={40} unoptimized className="cs-logo" />
-          : <span className="cs-logo cs-initials" aria-hidden="true">{(brand?.name ?? "C").slice(0, 1).toUpperCase()}</span>}
-        {!collapsed && <span className="cs-name" title={brand?.name}>{brand?.name ?? "Your clinic"}</span>}
+          : <span className="cs-logo cs-initials" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></span>}
+        {!collapsed && <span style={{ minWidth: 0, flex: 1 }}><span className="cs-name" title={brand?.name}>{brand?.name ?? "Your clinic"}</span><span className="cs-sub">on Calvy · {billing.badge}</span></span>}
         <button type="button" onClick={onToggle} className={cn("cs-toggle", collapsed && "cs-rot")} aria-label={collapsed ? "Expand the side panel" : "Collapse the side panel"}>
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
@@ -53,7 +53,7 @@ export function ClinicSideNav({ collapsed, onToggle }: { collapsed: boolean; onT
             </Link>
           );
         })}
-        <div className="cs-share"><ShareButton variant="side" collapsed={collapsed} /></div>
+        <div className="cs-share"><ShareButton variant="side" collapsed={collapsed} />{!collapsed && <p className="cs-cap">Link · WhatsApp · QR poster</p>}</div>
       </nav>
 
       <div className="cs-user">

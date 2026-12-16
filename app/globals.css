@@ -190,7 +190,7 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
   --g-text: #0b2545; --g-muted: #4a5d75; --g-primary: #123c8c; --g-dark: #0f2f63;
   --g-accent: #f2b33d; --g-accent-text: #3a2600; --g-teal-deep: #0e8a85;
   --g-glass: rgba(255,255,255,.58); --g-border: rgba(255,255,255,.85);
-  --g-shadow: 0 10px 30px rgba(11, 37, 69, .10), 0 1px 2px rgba(11, 37, 69, .06);
+  --g-shadow: 0 10px 40px rgba(11, 37, 69, .08), inset 0 1px 0 rgba(255, 255, 255, .9);
   position: relative; isolation: isolate; min-height: 100dvh; overflow-x: clip;
   background: var(--g-bg); color: var(--g-text); font-family: var(--font-dm), system-ui, sans-serif;
 }
@@ -224,9 +224,9 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
 .glass-app .g-btn-accent { background: var(--g-accent); color: var(--g-accent-text); border-color: transparent; }
 .glass-app .g-btn-dark { background: var(--g-dark); color: #fff; border-color: transparent; }
 
-.glass-app .g-counter { padding: 14px 16px; min-width: 0; }
-.glass-app .g-counter b { display: block; font: 700 28px/1.1 var(--font-display), var(--font-dm), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-.glass-app .g-counter span { font-size: 13px; color: var(--g-muted); }
+.glass-app .g-counter { padding: 18px 20px; min-width: 0; border-radius: 22px; }
+.glass-app .g-counter b { display: block; font: 700 34px/1.15 var(--font-display), var(--font-dm), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.glass-app .g-counter span { display: block; font-size: 13px; font-weight: 600; color: var(--g-muted); }
 
 .glass-app .g-sheet-wrap { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--g-bg); }
 .glass-app .g-sheet { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -266,27 +266,31 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
 /* ───────── Free clinic side panel (components/dashboard/ClinicSideNav.tsx): glass, full height, from 1024px. ───────── */
 .cs-side {
   --cs-text: #0b2545; --cs-muted: #4a5d75; --cs-primary: #123c8c;
-  display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; padding: 14px 12px; gap: 8px;
+  display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; padding: 24px 16px; gap: 6px;
   background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.9); border-radius: 28px; color: var(--cs-text);
   box-shadow: 0 10px 30px rgba(11,37,69,.10), 0 1px 2px rgba(11,37,69,.06);
   -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cs-side { background: #f7fbfc; } }
-.cs-brand { display: flex; align-items: center; gap: 10px; padding: 4px 4px 10px; border-bottom: 1px solid rgba(11,37,69,.08); min-height: 56px; }
+.cs-brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 22px; min-height: 56px; }
 .cs-collapsed .cs-brand { flex-direction: column; gap: 8px; }
-.cs-logo { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; flex: none; }
+.cs-logo { width: 36px; height: 36px; border-radius: 11px; object-fit: cover; flex: none; }
 .cs-initials { display: inline-flex; align-items: center; justify-content: center; background: var(--cs-primary); color: #fff; font-weight: 700; }
-.cs-name { flex: 1; min-width: 0; font: 700 16px/1.2 var(--font-display), var(--font-dm), system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-name { display: block; font: 700 19px/1.2 var(--font-display), var(--font-dm), system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-sub { display: block; font-size: 12px; color: var(--cs-muted); }
 .cs-toggle { width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--cs-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .cs-toggle:hover { background: rgba(255,255,255,.8); }
 .cs-rot svg { transform: rotate(180deg); }
 .cs-nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 6px; }
-.cs-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 16px; border: 0; background: transparent; color: var(--cs-muted); font: 600 15px/1 var(--font-dm), system-ui, sans-serif; text-decoration: none; cursor: pointer; width: 100%; text-align: left; }
+.cs-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 13px 14px; border-radius: 14px; border: 0; background: transparent; color: var(--cs-text); font: 500 16px/1.2 var(--font-dm), system-ui, sans-serif; text-decoration: none; cursor: pointer; width: 100%; text-align: left; }
 .cs-collapsed .cs-item { justify-content: center; padding: 0; }
 .cs-item:hover { background: rgba(255,255,255,.75); color: var(--cs-text); }
 .cs-item:focus-visible, .cs-toggle:focus-visible, .cs-signout:focus-visible, .cs-upgrade:focus-visible { outline: 3px solid var(--cs-primary); outline-offset: 2px; }
-.cs-active, .cs-active:hover { background: var(--cs-primary); color: #fff; }
-.cs-share { margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(11,37,69,.08); }
+.cs-active, .cs-active:hover { background: var(--cs-primary); color: #fff; font-weight: 600; }
+.cs-sharebtn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 14px; border: 0; background: #F2B33D; color: #3A2600; font: 700 15px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.cs-sharebtn:focus-visible { outline: 3px solid var(--cs-primary); outline-offset: 2px; }
+.cs-cap { margin: 0; font-size: 12px; color: var(--cs-muted); text-align: center; padding-top: 6px; }
+.cs-share { margin-top: auto; padding-top: 8px; }
 .cs-user { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(11,37,69,.08); }
 .cs-userrow { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
 .cs-collapsed .cs-userrow { justify-content: center; }
@@ -328,3 +332,111 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
 /* In the Free clinic dashboard the blurred shapes belong to the whole screen (the shell is the glass scope); a page's own glass scope is just a wrapper. */
 .cs-shell .glass-app { background: transparent; min-height: 0; overflow: visible; padding: 0 !important; border-radius: 0 !important; }
 .cs-shell .glass-app::before, .cs-shell .glass-app::after, .cs-shell .glass-app .g-blob { display: none; }
+
+/* ───────── Queue screen, from the approved design (docs/design/clinic-design/01-doctor-queue.html). ───────── */
+.glass-app .q-welcome { border-radius: 28px; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 22px; position: relative; overflow: hidden; }
+.glass-app .q-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; flex-shrink: 0; background: #CFE6EC; }
+.glass-app .q-photo-ph { display: grid; place-items: center; font: 700 32px/1 var(--font-display), system-ui, sans-serif; color: var(--g-text); }
+.glass-app .q-pill { padding: 6px 12px; border-radius: 999px; font-weight: 600; }
+.glass-app .q-controls { border-radius: 22px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+.glass-app .q-ctl { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.glass-app .q-counters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.glass-app .q-main { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.glass-app .q-now { flex: 3 1 440px; min-width: 0; border-radius: 28px; padding: 28px; background: #0F2F63; color: #fff; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 50px rgba(15,47,99,.3); position: relative; overflow: hidden; }
+.glass-app .q-glow { position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: #2B6FD6; filter: blur(60px); opacity: .55; pointer-events: none; }
+.glass-app .q-now > * { position: relative; }
+.glass-app .q-now > .q-glow { position: absolute; }
+.glass-app .q-now-head { display: flex; justify-content: space-between; align-items: center; }
+.glass-app .q-now-src { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.14); font-weight: 600; }
+.glass-app .q-now-body { display: flex; align-items: center; gap: 24px; }
+.glass-app .q-token { width: 120px; height: 120px; border-radius: 30px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.glass-app .q-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.glass-app .q-go { flex: 1 1 220px; min-height: 56px; border-radius: 16px; border: 0; background: #F2B33D; color: #3A2600; font: 700 17px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.glass-app .q-ghost { min-height: 56px; padding: 0 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; font: 600 15px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.glass-app .q-go:focus-visible, .glass-app .q-ghost:focus-visible, .glass-app .q-blue:focus-visible, .glass-app .q-outline:focus-visible, .glass-app .q-seg button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.glass-app .q-go[disabled], .glass-app .q-ghost[disabled], .glass-app .q-blue[disabled], .glass-app .q-outline[disabled], .glass-app .q-seg button[disabled] { opacity: .55; cursor: not-allowed; }
+.glass-app .q-wait { flex: 2 1 340px; min-width: 0; border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.glass-app .q-blue { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #123C8C; color: #fff; font: 600 14px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.glass-app .q-row { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.7); }
+.glass-app .q-row-top { display: flex; align-items: center; gap: 14px; }
+.glass-app .q-tok { width: 48px; height: 48px; border-radius: 14px; background: #E3ECFA; color: #123C8C; display: grid; place-items: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+.glass-app .q-chip { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+.glass-app .q-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.glass-app .q-seg button { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.8); color: var(--g-text); font: 600 13px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.glass-app .q-seg button[aria-pressed="true"] { background: var(--g-primary); color: #fff; border-color: transparent; }
+.glass-app .q-late { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+.glass-app .q-outline { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.7); color: var(--g-text); font: 600 14px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; padding: 0 12px; }
+@media (max-width: 640px) {
+  .glass-app .q-welcome { padding: 18px; gap: 14px; }
+  .glass-app .q-art { display: none; }
+  .glass-app .q-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glass-app .q-now { padding: 20px; }
+  .glass-app .q-now-body { gap: 16px; }
+  .glass-app .q-token { width: 92px; height: 92px; border-radius: 24px; }
+}
+
+/* ───────── Reception screen, from the approved design (02-reception.html). ───────── */
+.glass-app .r-head { border-radius: 28px; padding: 20px 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.glass-app .r-photo { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; flex-shrink: 0; background: #CFE6EC; }
+.glass-app .r-photo-ph { display: grid; place-items: center; font: 700 26px/1 var(--font-display), system-ui, sans-serif; }
+.glass-app .r-find { min-height: 48px; width: 260px; max-width: 100%; box-sizing: border-box; border-radius: 14px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.8); padding: 0 16px; font: 400 15px/1 var(--font-dm), system-ui, sans-serif; color: var(--g-text); }
+.glass-app .r-find:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 1px; }
+.glass-app .r-blue { min-height: 46px; padding: 0 20px; border-radius: 12px; border: 0; background: #123C8C; color: #fff; font: 700 14px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.glass-app .r-head .r-blue { min-height: 48px; border-radius: 14px; font-size: 15px; }
+.glass-app .r-out { min-height: 46px; border-radius: 12px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.8); color: var(--g-text); font: 600 14px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.glass-app .r-blue:focus-visible, .glass-app .r-out:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 2px; }
+.glass-app .r-blue[disabled], .glass-app .r-out[disabled] { opacity: .55; cursor: not-allowed; }
+.glass-app .r-pills { display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; font-weight: 600; }
+.glass-app .r-pill, .glass-app .r-pill-dark { padding: 10px 16px; border-radius: 999px; }
+.glass-app .r-pill-dark { background: #0B2545; color: #fff; }
+.glass-app .r-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; align-items: start; }
+.glass-app .r-card { border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.glass-app .r-avatar { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-weight: 700; color: var(--g-text); flex-shrink: 0; }
+.glass-app .r-cabin { border-radius: 20px; background: #0F2F63; color: #fff; padding: 16px 18px; display: flex; align-items: center; gap: 16px; }
+.glass-app .r-line { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.72); }
+.glass-app .r-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+/* ───────── Patient booking, from the approved design (03-patient-booking.html). ───────── */
+.glass-app .b-label { font-size: 13px; font-weight: 700; color: var(--g-muted); letter-spacing: .05em; }
+.glass-app .b-doc { border-radius: 20px; padding: 14px; display: flex; align-items: center; gap: 12px; width: 100%; border: 2px solid transparent; cursor: pointer; color: var(--g-text); font: inherit; }
+.glass-app .b-on { border-color: #123C8C; }
+.glass-app .b-ph { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-weight: 700; font-size: 20px; flex-shrink: 0; }
+.glass-app .b-days { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 4); gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.glass-app .b-day { scroll-snap-align: start; }
+.glass-app .b-day { min-height: 60px; border-radius: 16px; border: 1px solid var(--g-border); background: var(--g-glass); color: var(--g-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: inherit; backdrop-filter: blur(26px) saturate(170%); -webkit-backdrop-filter: blur(26px) saturate(170%); }
+.glass-app .b-day.b-on { background: #123C8C; color: #fff; border-color: transparent; }
+.glass-app .b-sessions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.glass-app .b-sess { border-radius: 18px; padding: 12px 14px; text-align: left; border: 2px solid transparent; cursor: pointer; color: var(--g-text); font: inherit; }
+.glass-app .b-sess.b-sel { border-color: #0E8A85; }
+.glass-app .b-sess[disabled] { opacity: .7; cursor: not-allowed; }
+.glass-app .b-token { border-radius: 22px; background: #0F2F63; color: #fff; padding: 16px 18px; display: flex; align-items: center; gap: 16px; }
+.glass-app .b-cta { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 18px; border: 0; background: #F2B33D; color: #3A2600; font: 700 17px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.glass-app .b-cta[disabled] { opacity: .55; cursor: not-allowed; }
+.glass-app .b-doc:focus-visible, .glass-app .b-day:focus-visible, .glass-app .b-sess:focus-visible, .glass-app .b-cta:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 2px; }
+
+/* ───────── Patient tracking, from the approved design (04-patient-tracking.html). ───────── */
+.glass-app .t-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #D6F2EE; color: #0A5C58; }
+.glass-app .t-live span { width: 8px; height: 8px; border-radius: 50%; background: #0E8A85; }
+.glass-app .t-card { border-radius: 28px; background: #0F2F63; color: #fff; padding: 22px; position: relative; overflow: hidden; }
+.glass-app .t-glow { position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: #2B6FD6; filter: blur(50px); opacity: .6; }
+.glass-app .t-tiles { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: center; }
+.glass-app .t-tile { border-radius: 20px; background: rgba(255,255,255,.12); padding: 14px 8px; }
+.glass-app .t-mine { background: #F2B33D; color: #3A2600; }
+.glass-app .t-cap { font-size: 12px; font-weight: 700; color: #BFD6FF; }
+.glass-app .t-mine .t-cap { color: #3A2600; }
+.glass-app .t-num { font-size: 52px; font-weight: 700; line-height: 1.05; }
+.glass-app .t-bar { position: relative; margin-top: 12px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.18); }
+.glass-app .t-bar > div { height: 8px; border-radius: 99px; background: #7FE0D6; }
+.glass-app .t-late { border-radius: 20px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+.glass-app .t-info { border-radius: 20px; padding: 16px; display: grid; gap: 10px; font-size: 14px; }
+.glass-app .t-info > div { display: flex; justify-content: space-between; gap: 12px; }
+.glass-app .t-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.glass-app .t-actions:empty { display: none; }
+.glass-app .t-act { min-height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font: 700 15px/1 var(--font-dm), system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.glass-app .t-act:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 2px; }
+
+/* Appointments and Patients: no mock-up, same language (glass header, dark accent card, chips, table rows). */
+.glass-app .l-head { border-radius: 28px; padding: 22px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.glass-app .l-dark { border-radius: 22px; background: #0F2F63; color: #fff; padding: 14px 24px; display: grid; gap: 2px; text-align: center; min-width: 140px; box-shadow: 0 20px 50px rgba(15,47,99,.25); }
+.glass-app .l-cap { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #BFD6FF; }
+.glass-app .l-big { font-size: 40px; font-weight: 700; line-height: 1.05; }

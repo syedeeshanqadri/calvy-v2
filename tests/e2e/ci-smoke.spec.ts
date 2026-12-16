@@ -122,6 +122,7 @@ test("queue booking (clinic gets a token)", async ({ page }) => {
     if (await free.count()) { await free.first().click(); picked = true; }
   }
   expect(picked, "a day with a free session").toBe(true);
+  await page.getByTestId("book-continue").click();
   await expect(flow).toHaveAttribute("data-step", "3");
   const booker = newBooker();
   await page.getByLabel("Patient name").fill(booker.name);

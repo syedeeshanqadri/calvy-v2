@@ -31,6 +31,8 @@ test("a patient books a token, follows it live, gets the running-late notice, an
   const session = page.getByTestId("pick-session").first();
   await expect(session).toContainText("left");
   await session.click();
+  await expect(page.getByTestId("token-preview")).toContainText("YOUR TOKEN");
+  await page.getByTestId("book-continue").click();
   await expect(flow).toHaveAttribute("data-step", "3");
   await page.getByLabel("Patient name").fill("Pflow Patient");
   await page.getByLabel("Mobile number").fill("9876543299");

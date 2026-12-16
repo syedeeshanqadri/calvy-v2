@@ -65,7 +65,7 @@ export interface QueueRow {
 }
 
 export interface QueueSessionInfo {
-  id: string; name: string; staffId: string | null; staffName: string | null;
+  id: string; name: string; staffId: string | null; staffName: string | null; staffSpecialty: string | null; staffPhoto: string | null;
   startTime: string; endTime: string; minutesPerToken: number; capacity: number;
   issued: number; open: number;
 }
@@ -142,11 +142,11 @@ function toRow(a: RowWithRelations, eta: Date | undefined, place: number, tz: st
 const onScreen = (a: { status: string; queueState: string | null }) =>
   ["confirmed", "completed", "no-show"].includes(a.status) || (a.status === "cancelled" && ["MOVED", "NO_SHOW", "DONE", "CANCELLED"].includes(a.queueState ?? ""));
 
-type SessionWithStaff = Prisma.TokenSessionGetPayload<{ include: { staff: { select: { name: true } } } }>;
+type SessionWithStaff = Prisma.TokenSessionGetPayload<{ include: { staff: { select: { name: true, specialisation: true, photoUrl: true } } } }>;
 
 function infoFor(s: SessionWithStaff, rows: { tokenNumber: number | null; queueState: string | null; status: string }[]): QueueSessionInfo {
   return {
-    id: s.id, name: s.name, staffId: s.staffId, staffName: s.staff?.name ?? null,
+    id: s.id, name: s.name, staffId: s.staffId, staffName: s.staff?.name ?? null, staffSpecialty: s.staff?.specialisation ?? null, staffPhoto: s.staff?.photoUrl ?? null,
     startTime: minToHhmm(s.startMin), endTime: minToHhmm(s.endMin), minutesPerToken: s.minutesPerToken, capacity: sessionCapacity(s),
     issued: Math.max(0, ...rows.map((r) => r.tokenNumber ?? 0)),
     open: rows.filter((r) => r.status === "confirmed" && isOpen({ state: r.queueState as QueueState | null })).length,
@@ -162,7 +162,7 @@ export interface QueueScreen { sessions: QueueSessionInfo[]; queue: QueueView | 
 export async function loadQueueScreen(biz: QueueBusiness, date: string, sessionId?: string, scope: QueueScope = { kind: "all" }): Promise<QueueScreen> {
   assertRealDate(date);
   const all = await prisma.tokenSession.findMany({
-    where: { businessId: biz.id, isActive: true, ...sessionWhere(scope) }, include: { staff: { select: { name: true } } }, orderBy: { startMin: "asc" },
+    where: { businessId: biz.id, isActive: true, ...sessionWhere(scope) }, include: { staff: { select: { name: true, specialisation: true, photoUrl: true } } }, orderBy: { startMin: "asc" },
   });
   const today = all.filter((s) => s.weekdays.includes(weekdayOf(date)));
   if (today.length === 0) return { sessions: [], queue: null };
@@ -207,7 +207,7 @@ export interface ReceptionCard {
 export async function loadReceptionScreen(biz: QueueBusiness, date: string, scope: QueueScope = { kind: "all" }): Promise<{ cards: ReceptionCard[] }> {
   assertRealDate(date);
   const all = await prisma.tokenSession.findMany({
-    where: { businessId: biz.id, isActive: true, ...sessionWhere(scope) }, include: { staff: { select: { name: true } } }, orderBy: [{ startMin: "asc" }, { name: "asc" }],
+    where: { businessId: biz.id, isActive: true, ...sessionWhere(scope) }, include: { staff: { select: { name: true, specialisation: true, photoUrl: true } } }, orderBy: [{ startMin: "asc" }, { name: "asc" }],
   });
   const today = all.filter((s) => s.weekdays.includes(weekdayOf(date)));
   if (today.length === 0) return { cards: [] };

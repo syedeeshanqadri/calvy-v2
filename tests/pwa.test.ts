@@ -295,7 +295,7 @@ describe("layout: sidebar from 768px (tablets and phones in landscape), bottom n
   it("the sidebar, bottom nav and header switch at md (768px) for every business, except the Free clinic shell (lg, 1024px)", () => {
     const layout = readFileSync("components/dashboard/DashboardLayout.tsx", "utf8");
     expect(layout).toMatch(/hidden md:flex flex-col/);
-    expect(layout).toMatch(/hidden lg:flex flex-col[^"]*p-3/); // the clinic side panel
+    expect(readFileSync("components/dashboard/ClinicChrome.tsx", "utf8")).toMatch(/hidden lg:flex flex-col/); // the clinic side panel, mounted once above the route
     const bottom = readFileSync("components/dashboard/BottomNav.tsx", "utf8");
     expect(bottom).toMatch(/freeClinic \? "lg:hidden" : "md:hidden"/);
     expect(bottom).not.toMatch(/<nav className="[^"]*\blg:/);

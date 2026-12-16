@@ -36,7 +36,13 @@ export function ClinicAppointmentsClient({ doctors }: { doctors: { id: string; n
   return (
     <GlassApp className="rounded-3xl p-4 sm:p-6">
       <div style={{ display: "grid", gap: 14 }} data-testid="clinic-appointments">
-        <h1 className="g-display" style={{ margin: 0, fontSize: 26 }}>Appointments</h1>
+        <section className="g-panel g-panel-lg l-head">
+          <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+            <div className="g-muted" style={{ fontSize: 14, fontWeight: 500 }}>Everyone booked, in one list</div>
+            <h1 className="g-display" style={{ margin: "2px 0 0", fontSize: 34, letterSpacing: "-0.02em" }}>Appointments</h1>
+          </div>
+          <div className="l-dark" data-testid="appt-summary"><span className="l-cap">{RANGE_LABEL[range].toUpperCase()}</span><span className="g-display l-big">{rows ? rows.length : "–"}</span></div>
+        </section>
         <div className="g-bar">
         <SearchBox value={q} onChange={setQ} placeholder="Search name, phone or token number" />
         <Chips label="When" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }))} />

@@ -31,19 +31,19 @@ test.afterAll(async () => {
 test("Settings shows the tiles; a doctor is added with a fee and sessions; leave stops booking that day; old pages are folded away", async ({ page }) => {
   await signIn(page);
   await page.goto("/dashboard/settings");
-  const home = page.getByTestId("clinic-settings-home");
+  const home = page.locator('[data-testid="clinic-settings-home"]:visible');
   for (const t of ["Clinic", "Doctors", "Booking rules", "Holidays and leave", "Team", "Queue control"]) await expect(home.getByText(t, { exact: true })).toBeVisible();
 
   // Doctors: add one in the full-screen editor.
-  await page.getByTestId("settings-doctors").click();
-  await page.getByTestId("add-doctor").click();
+  await page.locator('[data-testid="settings-doctors"]:visible').click();
+  await page.locator('[data-testid="add-doctor"]:visible').click();
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Name").fill(NAME);
   await sheet.getByLabel("Specialty").fill("Dermatologist");
   await sheet.getByLabel(/Fee shown/).fill("650");
   await sheet.getByLabel("Max tokens per session").fill("4");
   await sheet.getByRole("button", { name: "Save doctor" }).click();
-  await expect(page.getByTestId("doctor-row").filter({ hasText: NAME })).toContainText("₹650");
+  await expect(page.locator('[data-testid="doctor-row"]:visible').filter({ hasText: NAME })).toContainText("₹650");
 
   const list = await (await page.request.get("/api/clinic/doctors")).json();
   const doc = list.doctors.find((d: { name: string }) => d.name === NAME);
@@ -76,10 +76,10 @@ test("Settings shows the tiles; a doctor is added with a fee and sessions; leave
 test("queue control and the notes toggle save, and booking rules take days ahead", async ({ page }) => {
   await signIn(page);
   await page.goto("/dashboard/settings/queue-control");
-  await page.getByLabel(/Doctors only/).check();
-  await page.getByTestId("notes-for-reception").check();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await page.locator('input[name="queue-control"][value="DOCTORS"]:visible').check();
+  await page.locator('[data-testid="notes-for-reception"]:visible').check();
+  await page.getByRole("button", { name: "Save" }).and(page.locator(":visible")).click();
+  await expect(page.getByRole("status").and(page.locator(":visible"))).toHaveText("Saved.");
   let s = await (await page.request.get("/api/clinic/settings")).json();
   expect(s.queueControl).toBe("DOCTORS");
   expect(s.doctorNotesForReception).toBe(true);

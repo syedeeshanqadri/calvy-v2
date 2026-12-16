@@ -63,6 +63,8 @@ Lean mode: one session, sequential work, small outputs.
 - **Never run a build or any command that pushes the schema (`prisma db push`)** against a database that is not confirmed to be the dev database. Database changes use migrations only (`prisma migrate dev`).
 - **Reports: 15 lines maximum:** items done, files changed, test result, click-test steps.
 - **Commit locally with clear messages.** Shipping: the owner click-tests, then says **"ship it"** (or runs `/ship`, see `.claude/commands/ship.md`). **Never ship (push, open or merge a PR) without the owner's "ship it".** Never push to `main` directly and never force-push; merges go through a PR as a merge commit, never squash. Push permissions for this flow live in the gitignored `.claude/settings.local.json`.
+- **Never print, cat, grep-with-output or echo a credential file** (`~/.config/calvy/*`, logins files, `.env*`): read them in-process and print pass/fail or names and lengths only. If a command could echo a line from such a file, do not run it.
+- **Never apply, pop or drop a git stash without the owner's OK.** `git stash list` and `git stash show --stat` are fine; use `git switch -c` or a worktree instead of stashing.
 - **Never read or print `.env*` files or `.claude/settings.json`**, and never put secrets in code, logs, tests or commits.
 - **Do not touch payment gateway code** (`lib/payments/**`, `lib/onlinePayment.ts`, `lib/fees.ts`, `lib/waiver.ts`, `app/api/payments/**`, `app/api/settings/gateways/**`) unless the task says so.
 - **Landing-page marketing claims are out of scope until Step 9** (customer counts, ratings, testimonials, prices shown on the marketing site). Do not add, remove or reword them in earlier steps, and never invent any.
