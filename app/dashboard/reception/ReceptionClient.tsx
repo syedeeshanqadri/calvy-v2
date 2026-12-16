@@ -93,7 +93,7 @@ export function ReceptionClient({ today, services }: { today: string; services: 
           <GlassPanel style={{ padding: 24, textAlign: "center" }}><ClinicIllustration name="empty" /><p style={{ margin: "8px 0 0", fontWeight: 600 }}>No doctor sessions on this day.</p></GlassPanel>
         )}
 
-        <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+        <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))" }}>
           {cards.map((c) => {
             const st = buttonStates({ me, serving: c.serving, waiting: c.waiting.length, sessionClosed: c.sessionClosed, busy, hasToken: true });
             const late = lateLabel(c.lateMinutes);

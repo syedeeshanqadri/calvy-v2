@@ -84,7 +84,7 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
 
   return (
     <GlassApp className="rounded-3xl p-4 sm:p-6" >
-      <div data-testid="clinic-queue" style={{ display: "grid", gap: 16, maxWidth: 720 }}>
+      <div data-testid="clinic-queue" style={{ display: "grid", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "space-between" }}>
           <div style={{ minWidth: 0 }}>
             <p className="g-muted" style={{ margin: 0, fontSize: 14 }}>{clinicName}</p>
@@ -124,10 +124,12 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
 
         {queue && (
           <>
-            <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+            <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))" }}>
               <Counter label="Booked" value={stats.booked} /><Counter label="Waiting" value={stats.waiting} /><Counter label="Seen" value={stats.seen} /><Counter label="Not present" value={stats.notPresent} />
             </div>
 
+            <div className="g-qcols">
+            <div className="g-qleft">
             <GlassPanel dark style={{ padding: 20 }} data-testid="now-seeing">
               <p style={{ margin: 0, opacity: 0.85, fontSize: 14 }}>Now seeing</p>
               {serving ? (
@@ -154,6 +156,8 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
 
             {(message || error) && <p role={error ? "alert" : "status"} style={{ margin: 0, fontWeight: 600, color: error ? "#9b1c1c" : "var(--g-primary)" }}>{error || message}</p>}
 
+            </div>
+            <div className="g-qright">
             <GlassPanel large style={{ padding: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 8 }}>
                 <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Waiting ({waiting.length})</h2>
@@ -165,6 +169,8 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
                 </ul>
               )}
             </GlassPanel>
+            </div>
+            </div>
 
             <GlassPanel style={{ padding: 16, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
               <span style={{ fontWeight: 600 }}>Running late</span>

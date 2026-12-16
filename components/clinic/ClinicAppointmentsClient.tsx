@@ -35,27 +35,33 @@ export function ClinicAppointmentsClient({ doctors }: { doctors: { id: string; n
 
   return (
     <GlassApp className="rounded-3xl p-4 sm:p-6">
-      <div style={{ display: "grid", gap: 14, maxWidth: 760 }} data-testid="clinic-appointments">
+      <div style={{ display: "grid", gap: 14 }} data-testid="clinic-appointments">
         <h1 className="g-display" style={{ margin: 0, fontSize: 26 }}>Appointments</h1>
+        <div className="g-bar">
         <SearchBox value={q} onChange={setQ} placeholder="Search name, phone or token number" />
         <Chips label="When" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }))} />
         {doctors.length > 1 && <Chips label="Doctor" value={doctor} onChange={setDoctor} options={[{ value: "", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]} />}
         <Chips label="Status" value={status} onChange={setStatus} options={[{ value: "", label: "Any status" }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))]} />
+        </div>
         {error && <p role="alert" className="g-error">{error}</p>}
         {rows === null ? <p className="g-muted">Loading…</p> : rows.length === 0 ? (
           <GlassPanel style={{ padding: 24, textAlign: "center" }}><p style={{ margin: 0, fontSize: 18 }}>No appointments here.</p><p className="g-muted" style={{ margin: "4px 0 0" }}>Try another day or clear the search.</p></GlassPanel>
         ) : (
           <>
             <p className="g-muted" style={{ margin: 0 }} data-testid="appt-count">{rows.length} {rows.length === 1 ? "appointment" : "appointments"}{capped ? " (showing the first 300)" : ""}</p>
+            <div className="g-thead g-arow" aria-hidden="true"><span>Token</span><span>Patient</span><span>Doctor</span><span>When</span><span>Age / sex</span><span>Status</span></div>
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
               {rows.map((a) => (
                 <li key={a.id}>
-                  <button type="button" className="g-panel g-row" style={{ border: "none", width: "100%", textAlign: "left", cursor: "pointer" }} onClick={() => setOpen(a)} data-testid="appt-row">
+                  <button type="button" className="g-panel g-row g-arow" style={{ border: "none", width: "100%", textAlign: "left", cursor: "pointer" }} onClick={() => setOpen(a)} data-testid="appt-row">
                     <span style={{ minWidth: 52, textAlign: "center" }}><b className="g-display" style={{ fontSize: 26, display: "block", lineHeight: 1 }}>{a.token ?? "–"}</b><span className="g-muted" style={{ fontSize: 11 }}>token</span></span>
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <b style={{ display: "block", fontSize: 18, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.patient}</b>
-                      <span className="g-muted" style={{ fontSize: 14 }}>{[a.doctor, `${dayText(a.date)} ${a.time}`, a.age != null ? `${a.age} yrs` : null, a.gender].filter(Boolean).join(" · ")}</span>
+                      <span className="g-muted g-sub" style={{ fontSize: 14 }}>{[a.doctor, `${dayText(a.date)} ${a.time}`, a.age != null ? `${a.age} yrs` : null, a.gender].filter(Boolean).join(" · ")}</span>
                     </span>
+                    <span className="g-col g-muted">{a.doctor}</span>
+                    <span className="g-col">{dayText(a.date)} {a.time}</span>
+                    <span className="g-col g-muted">{[a.age != null ? `${a.age} yrs` : null, a.gender].filter(Boolean).join(" · ") || "–"}</span>
                     <StatusBadge group={a.group} />
                   </button>
                 </li>
@@ -67,7 +73,7 @@ export function ClinicAppointmentsClient({ doctors }: { doctors: { id: string; n
 
       <FullScreenSheet open={!!open} title={open ? `Token ${open.token ?? ""} · ${open.patient}` : ""} onClose={() => setOpen(null)}>
         {open && (
-          <div style={{ display: "grid", gap: 14, maxWidth: 640, margin: "0 auto" }} data-testid="appt-detail">
+          <div style={{ display: "grid", gap: 14, maxWidth: 960, margin: "0 auto" }} data-testid="appt-detail">
             <GlassPanel large style={{ padding: 20, display: "flex", gap: 16, alignItems: "center" }}>
               <Avatar name={open.patient} size={64} />
               <div style={{ minWidth: 0, flex: 1 }}>

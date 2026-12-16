@@ -38,33 +38,38 @@ export function ClinicPatientsClient() {
 
   return (
     <GlassApp className="rounded-3xl p-4 sm:p-6">
-      <div style={{ display: "grid", gap: 14, maxWidth: 760 }} data-testid="clinic-patients">
+      <div style={{ display: "grid", gap: 14 }} data-testid="clinic-patients">
         <h1 className="g-display" style={{ margin: 0, fontSize: 26 }}>Patients</h1>
-        <SearchBox value={q} onChange={setQ} placeholder="Search name, phone or email" />
+        <div className="g-bar"><SearchBox value={q} onChange={setQ} placeholder="Search name, phone or email" /></div>
         {error && <p role="alert" className="g-error">{error}</p>}
         {rows === null ? <p className="g-muted">Loading…</p> : rows.length === 0 ? (
           <GlassPanel style={{ padding: 24, textAlign: "center" }}><p style={{ margin: 0, fontSize: 18 }}>{dq.trim() ? "No patient matches that." : "No patients yet."}</p></GlassPanel>
         ) : (
+          <>
+          <div className="g-thead g-prow" aria-hidden="true"><span /><span>Patient</span><span>Phone</span><span>Email</span><span>Visits</span></div>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
             {rows.map((p) => (
               <li key={p.id}>
-                <button type="button" className="g-panel g-row" style={{ border: "none", width: "100%", textAlign: "left", cursor: "pointer" }} onClick={() => void openPatient(p.id)} disabled={loadingId === p.id} data-testid="patient-row">
+                <button type="button" className="g-panel g-row g-prow" style={{ border: "none", width: "100%", textAlign: "left", cursor: "pointer" }} onClick={() => void openPatient(p.id)} disabled={loadingId === p.id} data-testid="patient-row">
                   <Avatar name={p.name} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <b style={{ display: "block", fontSize: 18, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</b>
-                    <span className="g-muted" style={{ fontSize: 14 }}>{p.phone || p.email || "No contact"}</span>
+                    <span className="g-muted g-sub" style={{ fontSize: 14 }}>{p.phone || p.email || "No contact"}</span>
                   </span>
+                  <span className="g-col g-muted">{p.phone || "–"}</span>
+                  <span className="g-col g-muted" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.email || "–"}</span>
                   <span style={{ textAlign: "right" }}><b style={{ display: "block", fontSize: 18 }}>{p.visits}</b><span className="g-muted" style={{ fontSize: 12 }}>{p.visits === 1 ? "visit" : "visits"}</span></span>
                 </button>
               </li>
             ))}
           </ul>
+          </>
         )}
       </div>
 
       <FullScreenSheet open={!!detail} title={detail?.patient.name ?? ""} onClose={() => setDetail(null)}>
         {detail && (
-          <div style={{ display: "grid", gap: 14, maxWidth: 640, margin: "0 auto" }} data-testid="patient-detail">
+          <div style={{ display: "grid", gap: 14, maxWidth: 960, margin: "0 auto" }} data-testid="patient-detail">
             <GlassPanel large style={{ padding: 20, display: "flex", gap: 16, alignItems: "center" }}>
               <Avatar name={detail.patient.name} size={64} />
               <div style={{ minWidth: 0 }}>
