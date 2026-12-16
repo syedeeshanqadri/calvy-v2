@@ -59,6 +59,11 @@ test("the owner lands on the queue, checks a patient in, calls the first token a
   await expect(page.getByTestId("now-seeing")).toContainText("Token 1");
   await expect(page.getByTestId("now-seeing")).toContainText("Screen One");
 
+  // The doctor note box is on the Now-seeing card and the text is kept.
+  await page.getByTestId("note-text").fill("Screen note: rest and fluids.");
+  await page.getByTestId("note-save").click();
+  await expect(page.getByTestId("visit-notes").getByRole("status")).toHaveText("Note saved.");
+
   await page.getByTestId("btn-late-15").click();
   await expect(page.getByTestId("late-chip")).toContainText("15 min late");
 

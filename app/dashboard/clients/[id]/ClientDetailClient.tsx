@@ -32,6 +32,7 @@ interface ClientData {
   lastVisit: string | null;
   createdAt: string;
   appointments: Appointment[];
+  visitNotes?: { id: string; date: string; staffName: string | null; body: string }[];
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -177,6 +178,19 @@ export function ClientDetailClient({ client }: { client: ClientData }) {
               )}
             </CardContent>
           </Card>
+          {client.visitNotes && client.visitNotes.length > 0 && (
+            <Card data-testid="visit-notes-history">
+              <CardContent className="p-5 space-y-3">
+                <h2 className="font-syne font-bold text-base">Doctor notes</h2>
+                {client.visitNotes.map((n) => (
+                  <div key={n.id} className="rounded-xl bg-[#f6f5f1] p-3">
+                    <div className="text-xs text-[#6b6b80] mb-1">{fmt(n.date)}{n.staffName ? ` · ${n.staffName}` : ""}</div>
+                    <p className="text-sm whitespace-pre-wrap">{n.body}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </DashboardLayout>
