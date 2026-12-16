@@ -14,7 +14,7 @@ export default async function QueuePage() {
   const session = await pageAccess("queue.control");
 
   const [business, services] = await Promise.all([
-    prisma.business.findUnique({ where: { id: session.user.businessId }, select: { bookingMode: true, timezone: true, packId: true, name: true } }),
+    prisma.business.findUnique({ where: { id: session.user.businessId }, select: { bookingMode: true, timezone: true, packId: true, name: true, logoUrl: true } }),
     prisma.service.findMany({ where: { businessId: session.user.businessId, isActive: true }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
   ]);
   if (!business) redirect("/login");
@@ -34,9 +34,11 @@ export default async function QueuePage() {
   const today = utcToZoned(new Date(), safeTimeZone(business.timezone)).date;
   // Clinics get the glass queue screen; every other token business keeps the original screen.
   if (business.packId === "CLINIC") {
+    // The welcome photo: a doctor's own, otherwise the clinic's logo.
+    const own = session.access.staffId ? await prisma.staff.findFirst({ where: { id: session.access.staffId, businessId: session.user.businessId }, select: { photoUrl: true } }) : null;
     return (
       <DashboardLayout title="Queue" subtitle="Today's patients">
-        <ClinicQueueClient today={today} viewerName={session.user.name ?? ""} services={services} clinicName={business.name} />
+        <ClinicQueueClient today={today} viewerName={session.user.name ?? ""} viewerPhoto={own?.photoUrl ?? business.logoUrl ?? null} services={services} clinicName={business.name} />
       </DashboardLayout>
     );
   }

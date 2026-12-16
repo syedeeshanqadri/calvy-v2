@@ -15,7 +15,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       secondary: "bg-brand-800 text-white hover:bg-brand-900 focus:ring-brand-800",
       outline: "bg-transparent border border-brand-800/20 text-brand-800 hover:bg-brand-800/5 focus:ring-brand-800",
       ghost: "bg-transparent text-brand-800 hover:bg-brand-800/8 focus:ring-brand-800",
-      danger: "bg-red-500 text-white hover:bg-red-600 focus:ring-red-500",
+      danger: "bg-red-600 text-white hover:bg-red-700 focus:ring-red-600",
     };
     const sizes = {
       sm: "text-sm px-4 py-2 gap-1.5",

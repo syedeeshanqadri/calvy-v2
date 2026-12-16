@@ -72,6 +72,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         {collapsed && <Image src="/icon.svg" alt="Calvy" width={30} height={32} className="h-8 w-[30px] shrink-0" priority />}
         <button
           onClick={onToggle}
+          aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}
           className={cn("p-1.5 rounded-lg text-[#6b6b80] hover:text-[#0f0f1a] hover:bg-[#f8f7f4] transition-colors", collapsed && "rotate-180")}
         >
           <ChevronLeft size={16} />
@@ -80,7 +81,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
       {/* Nav */}
       <nav className="flex-1 min-h-0 py-4 px-2 space-y-0.5 overflow-y-auto">
-        {!collapsed && <p className="text-[10px] font-bold tracking-[2px] text-[#b0b0c0] uppercase px-3 pb-2">Main</p>}
+        {!collapsed && <p className="text-[10px] font-bold tracking-[2px] text-[#6b6b80] uppercase px-3 pb-2">Main</p>}
         {items.slice(0, mainCount).map((item) => {
           const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
           return (
@@ -99,7 +100,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           );
         })}
 
-        {!collapsed && <p className="text-[10px] font-bold tracking-[2px] text-[#b0b0c0] uppercase px-3 pb-2 pt-4">Business</p>}
+        {!collapsed && <p className="text-[10px] font-bold tracking-[2px] text-[#6b6b80] uppercase px-3 pb-2 pt-4">Business</p>}
         {items.slice(mainCount).map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href);
           if (item.billing && !billing.available) {

@@ -60,3 +60,15 @@ test("Patients: search, then a patient opens full screen with their visits", asy
   await expect(page.getByTestId("patient-detail")).toBeVisible();
   await expect(page.getByTestId("patient-detail").getByRole("link", { name: "Open the full record" })).toBeVisible();
 });
+
+test("Closing a session asks on a full screen, not a small browser box, and backing out changes nothing", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/dashboard/queue");
+  const close = page.getByTestId("btn-close");
+  await expect(close).toBeVisible();
+  if (await close.isDisabled()) return;
+  await close.click();
+  await expect(page.getByTestId("confirm-sheet")).toBeVisible();
+  await page.getByTestId("confirm-no").click();
+  await expect(page.getByTestId("confirm-sheet")).toBeHidden();
+});

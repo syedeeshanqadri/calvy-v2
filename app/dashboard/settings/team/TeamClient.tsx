@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import { ConfirmSheet, FullScreenSheet } from "@/components/glass";
 import { PERMISSION_GROUPS, PRESETS, type Permission } from "@/lib/permissions";
 
 interface Member { id: string; email: string; name: string; roleName: string; permissions: Permission[]; staffId: string | null; kind?: "OTHER" | "DOCTOR" | "RECEPTION"; status: "invited" | "active" }
@@ -82,6 +82,7 @@ function MemberForm({ staff, initial, onDone, onClose }: { staff: StaffOpt[]; in
 export function TeamClient({ initial, staff, limit }: { initial: Member[]; staff: StaffOpt[]; limit: number }) {
   const router = useRouter();
   const [modal, setModal] = useState<"add" | Member | null>(null);
+  const [remove, setRemove] = useState<Member | null>(null);
   const [msg, setMsg] = useState("");
   const members = initial;
   const refresh = () => { setModal(null); router.refresh(); };
@@ -114,16 +115,23 @@ export function TeamClient({ initial, staff, limit }: { initial: Member[]; staff
                   <Button variant="outline" size="sm" onClick={() => call(`/api/team/${m.id}/invite`, "POST", "Invite sent again.")}>Resend</Button>
                   <Button variant="outline" size="sm" onClick={() => call(`/api/team/${m.id}/invite`, "DELETE", "Invite revoked.")}>Revoke</Button>
                 </>}
-                <Button variant="danger" size="sm" onClick={() => { if (confirm(`Remove ${m.name}? They will be signed out immediately.`)) call(`/api/team/${m.id}`, "DELETE", "Member removed."); }}>Remove</Button>
+                <Button variant="danger" size="sm" onClick={() => setRemove(m)}>Remove</Button>
               </div>
             </li>
           ))}
           {members.length === 0 && <li className="text-sm text-[#6b6b80]">No team members yet.</li>}
         </ul>
       </div>
-      <Modal isOpen={modal !== null} onClose={() => setModal(null)} title={modal === "add" ? "Add member" : "Edit access"} size="lg">
-        {modal !== null && <MemberForm key={modal === "add" ? "add" : modal.id} staff={staff} initial={modal === "add" ? undefined : modal} onDone={refresh} onClose={() => setModal(null)} />}
-      </Modal>
+      <div className="glass-app" style={{ minHeight: 0, background: "transparent" }}>
+        <FullScreenSheet open={modal !== null} onClose={() => setModal(null)} title={modal === "add" ? "Add member" : "Edit access"}>
+          <div style={{ maxWidth: 640, margin: "0 auto" }}>
+            {modal !== null && <MemberForm key={modal === "add" ? "add" : modal.id} staff={staff} initial={modal === "add" ? undefined : modal} onDone={refresh} onClose={() => setModal(null)} />}
+          </div>
+        </FullScreenSheet>
+        <ConfirmSheet open={!!remove} title={remove ? `Remove ${remove.name}?` : ""} confirmLabel="Remove the member" danger onCancel={() => setRemove(null)} onConfirm={() => { const m = remove; setRemove(null); if (m) void call(`/api/team/${m.id}`, "DELETE", "Member removed."); }}>
+          They will be signed out immediately.
+        </ConfirmSheet>
+      </div>
     </DashboardLayout>
   );
 }
