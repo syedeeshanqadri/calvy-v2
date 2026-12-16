@@ -15,6 +15,7 @@ async function signIn(page: Page) {
   await page.locator('input[type="password"]').first().fill(OWNER.password);
   await page.getByRole("button", { name: /sign in|log in/i }).first().click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
+  await page.waitForLoadState("networkidle");
 }
 
 test.afterAll(async () => {
