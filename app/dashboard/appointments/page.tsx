@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { getFlags } from "@/lib/flags";
 import { AppointmentsClient } from "./AppointmentsClient";
 import { getBusinessFeatures } from "@/lib/getFeatures";
+import { isFreeClinicShell } from "@/lib/clinicShell";
+import { ClinicAppointmentsClient } from "@/components/clinic/ClinicAppointmentsClient";
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +16,12 @@ export default async function AppointmentsPage() {
   const session = await pageAccess(["appointments.view_all", "appointments.view_own"]);
   const biz = await getBusinessCore(session.user.businessId);
   const tz = safeTimeZone(biz?.timezone);
+
+  if (biz && isFreeClinicShell(biz)) {
+    const own = appointmentWhere(session.access).staffId;
+    const doctors = await prisma.staff.findMany({ where: { businessId: session.user.businessId, isActive: true, ...(own ? { id: own } : {}) }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+    return <ClinicAppointmentsClient doctors={doctors} />;
+  }
 
   const features = await getBusinessFeatures(session.user.businessId);
 

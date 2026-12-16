@@ -14,6 +14,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.locator('input[type="password"]').first().fill(password);
   await page.getByRole("button", { name: /sign in|log in/i }).first().click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 });
+  await page.waitForLoadState("networkidle");
 }
 
 test.beforeAll(async () => {
@@ -48,7 +49,7 @@ test("the owner lands on the queue, checks a patient in, calls the first token a
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/dashboard\/queue/);
   await expect(page.getByTestId("clinic-queue")).toBeVisible();
-  await page.locator('input[type="date"]').fill(DATE);
+  await page.locator('input[type="date"]:visible').fill(DATE);
   await page.getByTestId("session-picker").selectOption({ index: 0 });
   await expect(page.getByTestId("waiting-1")).toContainText("Screen One");
 
@@ -74,7 +75,7 @@ test("the owner lands on the queue, checks a patient in, calls the first token a
 test("reception home shows a card per doctor, finds a patient by name and sends the next one in", async ({ page }) => {
   await signIn(page, OWNER.email, OWNER.password);
   await page.goto("/dashboard/reception");
-  await page.locator('input[type="date"]').fill(DATE);
+  await page.locator('input[type="date"]:visible').fill(DATE);
   const cards = page.locator('[data-testid^="card-"]');
   await expect(cards).toHaveCount(2);
 
