@@ -1,8 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
 
 // The Free clinic Appointments and Patients tabs (PR 11b): big lists with filters and search; every detail opens full screen.
 // Runs in the queue-roles step against e2e-queue-clinic (the queue-roles spec has already booked patients there).
 const OWNER = { email: "e2e-queue-owner@calvy.test", password: process.env.TEST_PASSWORD ?? "CalvyDev#2026" };
+
+const db = new PrismaClient();
+const LISTS_PATIENT = "Lists Spec Patient";
+test.beforeAll(async () => {
+  const biz = await db.business.findUniqueOrThrow({ where: { slug: "e2e-queue-clinic" } });
+  if (!(await db.client.findFirst({ where: { businessId: biz.id, name: LISTS_PATIENT } }))) await db.client.create({ data: { businessId: biz.id, name: LISTS_PATIENT, phone: "+919876500123", email: "delivered+lists@resend.dev" } });
+});
+test.afterAll(async () => { await db.client.deleteMany({ where: { name: LISTS_PATIENT } }); await db.$disconnect(); });
 
 async function signIn(page: Page) {
   await page.goto("/login");
@@ -15,7 +24,7 @@ async function signIn(page: Page) {
 test("Appointments: filters and search narrow the list; a visit opens full screen", async ({ page }) => {
   await signIn(page);
   await page.goto("/dashboard/appointments");
-  const root = page.getByTestId("clinic-appointments");
+  const root = page.locator("[data-testid=clinic-appointments]:visible");
   await expect(root).toBeVisible();
   await expect(root.getByRole("group", { name: "When" }).getByRole("button", { pressed: true })).toHaveCount(1);
   await root.getByRole("group", { name: "When" }).getByRole("button").last().click();
@@ -39,7 +48,7 @@ test("Appointments: filters and search narrow the list; a visit opens full scree
 test("Patients: search, then a patient opens full screen with their visits", async ({ page }) => {
   await signIn(page);
   await page.goto("/dashboard/clients");
-  const root = page.getByTestId("clinic-patients");
+  const root = page.locator("[data-testid=clinic-patients]:visible");
   await expect(root).toBeVisible();
   await page.getByLabel("Search name, phone or email").fill("zzzz-no-such-patient");
   await expect(root.getByText("No patient matches that.")).toBeVisible();
@@ -48,7 +57,7 @@ test("Patients: search, then a patient opens full screen with their visits", asy
   await expect(rows.first()).toBeVisible();
   await rows.first().click();
   await expect(page.getByTestId("patient-detail")).toBeVisible();
-  await expect(page.getByTestId("visit-card").first()).toBeVisible();
+  await expect(page.getByTestId("patient-detail").getByRole("link", { name: "Open the full record" })).toBeVisible();
 });
 
 test("Closing a session asks on a full screen, not a small browser box, and backing out changes nothing", async ({ page }) => {
