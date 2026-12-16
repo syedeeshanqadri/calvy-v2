@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { PULL_THRESHOLD, usePullToRefresh } from "@/lib/usePullToRefresh";
@@ -12,10 +12,8 @@ import { AlertCenter } from "./AlertCenter";
 import { PushBanner } from "./PushBanner";
 import { InstallPrompt } from "./InstallPrompt";
 import { cn } from "@/lib/utils";
-import { useFreeClinicShell } from "@/components/providers/ShellProvider";
-import { ClinicSideNav } from "./ClinicSideNav";
+import { useInClinicChrome } from "./ClinicChrome";
 
-const SIDE_KEY = "calvy.clinicSide";
 const NARROW = "(max-width: 1023px)";
 function subscribeNarrow(cb: () => void) {
   const m = window.matchMedia(NARROW);
@@ -40,41 +38,37 @@ export function DashboardLayout({ children, title, subtitle }: DashboardLayoutPr
   const { pull, refreshing } = usePullToRefresh(mainRef, onRefresh);
   const collapsed = chosen ?? narrow;
   const setCollapsed = (v: boolean) => setChosen(v);
-  // Free clinic: a glass side panel from 1024px (collapse to icons, remembered), content across the rest of the width, bottom bar below.
-  const clinic = useFreeClinicShell();
-  const [iconsOnly, setIconsOnly] = useState(false);
-  useEffect(() => { try { if (localStorage.getItem(SIDE_KEY) === "1") setIconsOnly(true); } catch { /* storage blocked: the panel just starts open */ } }, []);
-  const toggleSide = () => setIconsOnly((v) => { try { localStorage.setItem(SIDE_KEY, v ? "0" : "1"); } catch { /* ignore */ } return !v; });
+  // Free clinic: the shell (side panel, bottom bar) is mounted once above the route (ClinicChrome); a page only adds its header and content.
+  const inChrome = useInClinicChrome();
+
+  const page = (
+    <>
+      <Header title={title} subtitle={subtitle} />
+      <InstallPrompt />
+      <PushBanner />
+      <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain">
+        {(pull > 0 || refreshing) && (
+          <div className="flex items-end justify-center overflow-hidden text-sky-600" style={{ height: refreshing ? 40 : pull }} role="status" aria-label={refreshing ? "Refreshing" : "Pull to refresh"}>
+            <RefreshCw size={18} className={refreshing ? "animate-spin mb-2" : "mb-2"} style={refreshing ? undefined : { transform: `rotate(${(pull / PULL_THRESHOLD) * 270}deg)`, opacity: Math.min(1, pull / 40) }} />
+          </div>
+        )}
+        <div className={inChrome ? "p-4 sm:p-6 lg:p-8 pb-mobile-nav sm:pb-mobile-nav lg:pb-8 w-full" : "p-4 sm:p-6 pb-mobile-nav sm:pb-mobile-nav md:pb-6 max-w-[1600px] mx-auto"}>
+          {children}
+        </div>
+      </main>
+    </>
+  );
+  if (inChrome) return page;
 
   return (
-    <div className={cn("flex h-dvh overflow-clip", clinic ? "glass-app cs-shell" : "bg-[#f5f5f7]")}>
+    <div className="flex h-dvh overflow-clip bg-[#f5f5f7]">
       {/* Sidebar: 768px and up. Below that, the bottom nav. */}
-      {clinic ? (
-        <div className={cn("hidden lg:flex flex-col flex-shrink-0 transition-all duration-300 p-3 pr-0", iconsOnly ? "w-[88px]" : "w-72")}>
-          <ClinicSideNav collapsed={iconsOnly} onToggle={toggleSide} />
-        </div>
-      ) : (
-        <div className={cn("hidden md:flex flex-col flex-shrink-0 transition-all duration-300", collapsed ? "w-16" : "w-64")}>
-          <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-        </div>
-      )}
+      <div className={cn("hidden md:flex flex-col flex-shrink-0 transition-all duration-300", collapsed ? "w-16" : "w-64")}>
+        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+      </div>
 
       {/* Main */}
-      <div className="flex flex-col flex-1 min-w-0 overflow-clip">
-        <Header title={title} subtitle={subtitle} />
-        <InstallPrompt />
-        <PushBanner />
-        <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain">
-          {(pull > 0 || refreshing) && (
-            <div className="flex items-end justify-center overflow-hidden text-sky-600" style={{ height: refreshing ? 40 : pull }} role="status" aria-label={refreshing ? "Refreshing" : "Pull to refresh"}>
-              <RefreshCw size={18} className={refreshing ? "animate-spin mb-2" : "mb-2"} style={refreshing ? undefined : { transform: `rotate(${(pull / PULL_THRESHOLD) * 270}deg)`, opacity: Math.min(1, pull / 40) }} />
-            </div>
-          )}
-          <div className={clinic ? "p-4 sm:p-6 lg:p-8 pb-mobile-nav sm:pb-mobile-nav lg:pb-8 w-full" : "p-4 sm:p-6 pb-mobile-nav sm:pb-mobile-nav md:pb-6 max-w-[1600px] mx-auto"}>
-            {children}
-          </div>
-        </main>
-      </div>
+      <div className="flex flex-col flex-1 min-w-0 overflow-clip">{page}</div>
 
       {/* Mobile bottom nav */}
       <BottomNav />

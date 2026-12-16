@@ -39,7 +39,13 @@ export function ClinicPatientsClient() {
   return (
     <GlassApp className="rounded-3xl p-4 sm:p-6">
       <div style={{ display: "grid", gap: 14 }} data-testid="clinic-patients">
-        <h1 className="g-display" style={{ margin: 0, fontSize: 26 }}>Patients</h1>
+        <section className="g-panel g-panel-lg l-head">
+          <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+            <div className="g-muted" style={{ fontSize: 14, fontWeight: 500 }}>Everyone who has booked with you</div>
+            <h1 className="g-display" style={{ margin: "2px 0 0", fontSize: 34, letterSpacing: "-0.02em" }}>Patients</h1>
+          </div>
+          <div className="l-dark"><span className="l-cap">{dq.trim() ? "MATCHING" : "PATIENTS"}</span><span className="g-display l-big">{rows ? rows.length : "–"}</span></div>
+        </section>
         <div className="g-bar"><SearchBox value={q} onChange={setQ} placeholder="Search name, phone or email" /></div>
         {error && <p role="alert" className="g-error">{error}</p>}
         {rows === null ? <p className="g-muted">Loading…</p> : rows.length === 0 ? (

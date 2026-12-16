@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doctor panel — Queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:#0B2545}
+a{color:#123C8C}a:hover{color:#0B2545}
+.glass{background:rgba(255,255,255,.58);backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 40px rgba(11,37,69,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; min-height: 960px; background: #E9F2F5; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; width: 620px; height: 620px; left: -160px; top: -200px; border-radius: 50%; background: #9FDCD6; filter: blur(90px); opacity: .7"></div>
+  <div aria-hidden="true" style="position: absolute; width: 560px; height: 560px; right: -120px; top: 120px; border-radius: 50%; background: #B9CFF5; filter: blur(100px); opacity: .75"></div>
+  <div aria-hidden="true" style="position: absolute; width: 380px; height: 380px; left: 42%; bottom: -160px; border-radius: 50%; background: #FCE3A6; filter: blur(100px); opacity: .55"></div>
+
+  <div style="position: relative; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; box-sizing: border-box">
+    <nav class="glass" aria-label="Main" style="flex: 0 1 232px; min-width: 200px; border-radius: 28px; padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 22px">
+        <div style="width: 36px; height: 36px; border-radius: 11px; background: #123C8C; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
+        <div><div style="font-family: 'Bricolage Grotesque'; font-weight: 700; font-size: 19px">Shah Clinic</div><div style="font-size: 12px; color: #4A5D75">on Calvy · Free</div></div>
+      </div>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px; background: #123C8C; color: #fff; text-decoration: none; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Queue</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px; color: #0B2545; text-decoration: none; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Appointments</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px; color: #0B2545; text-decoration: none; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5"/></svg>Patients</a>
+      <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px; color: #0B2545; text-decoration: none; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.6 14H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 7a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 2.6V2a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 17 4.6a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/></svg>Settings</a>
+      <div style="flex-grow: 1; min-height: 40px"></div>
+      <button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border-radius: 14px; border: 0; background: #F2B33D; color: #3A2600; font-weight: 700; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share booking link</button>
+      <div style="font-size: 12px; color: #4A5D75; text-align: center; padding-top: 6px">Link · WhatsApp · QR poster</div>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <section class="glass" style="border-radius: 28px; padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 22px; position: relative; overflow: hidden">
+        <div data-picture-slot style="width: 84px; height: 84px; border-radius: 50%; background: #CFE6EC; border: 3px solid #fff; display: grid; place-items: center; font-size: 12px; color: #2C4560; flex-shrink: 0">Doctor photo</div>
+        <div style="flex: 1 1 320px; min-width: 0">
+          <div style="font-size: 14px; color: #4A5D75; font-weight: 500">Good morning</div>
+          <h1 style="margin: 2px 0 6px; font-family: 'Bricolage Grotesque'; font-weight: 700; font-size: 34px; letter-spacing: -0.02em">Dr. Ahmed Shah</h1>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px">
+            <span style="padding: 6px 12px; border-radius: 999px; background: rgba(18,60,140,.1); color: #123C8C; font-weight: 600">General Physician</span>
+            <span style="padding: 6px 12px; border-radius: 999px; background: rgba(14,138,133,.12); color: #0A6B67; font-weight: 600">Morning OPD · 9:00 – 1:00</span>
+            <span style="padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.8); color: #0B2545; font-weight: 600">Mon, 15 Dec</span>
+          </div>
+        </div>
+        <svg width="300" height="120" viewBox="0 0 300 120" fill="none" stroke="#123C8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; opacity: .85">
+          <path d="M10 70h40l12-30 16 56 14-40 10 14h40" stroke="#0E8A85" stroke-width="2.4"/>
+          <rect x="170" y="30" width="110" height="80" rx="8"/>
+          <path d="M170 52h110M200 30V18h50v12"/>
+          <path d="M225 60v28M211 74h28" stroke="#F2B33D" stroke-width="5"/>
+          <rect x="182" y="92" width="16" height="18"/><rect x="252" y="92" width="16" height="18"/>
+          <circle cx="60" cy="100" r="9"/><path d="M60 91V78c0-10 12-10 12-20V40M48 40v18c0 10 12 10 12 20"/>
+        </svg>
+      </section>
+
+      <section style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <div class="glass" style="border-radius: 22px; padding: 18px 20px"><div style="font-size: 13px; color: #4A5D75; font-weight: 600">Booked</div><div style="font-family: 'Bricolage Grotesque'; font-size: 34px; font-weight: 700">24</div></div>
+        <div class="glass" style="border-radius: 22px; padding: 18px 20px"><div style="font-size: 13px; color: #4A5D75; font-weight: 600">Waiting</div><div style="font-family: 'Bricolage Grotesque'; font-size: 34px; font-weight: 700; color: #0A6B67">{{waitingCount}}</div></div>
+        <div class="glass" style="border-radius: 22px; padding: 18px 20px"><div style="font-size: 13px; color: #4A5D75; font-weight: 600">Seen</div><div style="font-family: 'Bricolage Grotesque'; font-size: 34px; font-weight: 700; color: #123C8C">{{seen}}</div></div>
+        <div class="glass" style="border-radius: 22px; padding: 18px 20px"><div style="font-size: 13px; color: #4A5D75; font-weight: 600">Not present</div><div style="font-family: 'Bricolage Grotesque'; font-size: 34px; font-weight: 700; color: #9A3412">{{missed}}</div></div>
+      </section>
+
+      <section style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+        <div style="flex: 3 1 440px; min-width: 0; border-radius: 28px; padding: 28px; background: #0F2F63; color: #fff; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 20px 50px rgba(15,47,99,.3); position: relative; overflow: hidden">
+          <div aria-hidden="true" style="position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: #2B6FD6; filter: blur(60px); opacity: .55"></div>
+          <div style="display: flex; justify-content: space-between; align-items: center; position: relative">
+            <span style="font-size: 13px; font-weight: 700; letter-spacing: .08em; color: #BFD6FF">NOW SEEING</span>
+            <span style="font-size: 13px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.14); font-weight: 600">{{current.source}}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 24px; position: relative">
+            <div style="width: 120px; height: 120px; border-radius: 30px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0">
+              <span style="font-size: 12px; color: #BFD6FF; font-weight: 600">TOKEN</span>
+              <span style="font-family: 'Bricolage Grotesque'; font-size: 56px; font-weight: 700; line-height: 1">{{current.token}}</span>
+            </div>
+            <div style="min-width: 0">
+              <div style="font-family: 'Bricolage Grotesque'; font-size: 30px; font-weight: 700">{{current.name}}</div>
+              <div style="font-size: 15px; color: #D6E4FF; margin-top: 4px">{{current.meta}}</div>
+              <div style="font-size: 14px; color: #F7CF7A; margin-top: 8px; font-weight: 600">{{current.tag}}</div>
+            </div>
+          </div>
+          <div style="position: relative">
+            <label for="notes" style="font-size: 13px; color: #BFD6FF; font-weight: 600">Doctor's notes</label>
+            <textarea id="notes" rows="3" placeholder="Symptoms, advice, follow-up…" style="margin-top: 6px; width: 100%; box-sizing: border-box; border-radius: 16px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; padding: 12px 14px; font: inherit; font-size: 15px; resize: none"></textarea>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; position: relative">
+            <button type="button" onClick="{{next}}" style="flex: 1 1 220px; min-height: 56px; border-radius: 16px; border: 0; background: #F2B33D; color: #3A2600; font-size: 17px; font-weight: 700">Attended · Call next</button>
+            <button type="button" onClick="{{notPresent}}" style="min-height: 56px; padding: 0 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; font-size: 15px; font-weight: 600">Not present</button>
+            <button type="button" style="min-height: 56px; padding: 0 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; font-size: 15px; font-weight: 600">Book follow-up</button>
+          </div>
+        </div>
+
+        <div class="glass" style="flex: 2 1 340px; min-width: 0; border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <h2 style="margin: 0; font-family: 'Bricolage Grotesque'; font-size: 22px">Waiting</h2>
+            <button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #123C8C; color: #fff; font-weight: 600; font-size: 14px">+ Walk-in</button>
+          </div>
+          <sc-for list="{{waiting}}" as="p" hint-placeholder-count="5">
+            <div style="display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.7)">
+              <div style="width: 48px; height: 48px; border-radius: 14px; background: #E3ECFA; color: #123C8C; display: grid; place-items: center; font-family: 'Bricolage Grotesque'; font-size: 20px; font-weight: 700; flex-shrink: 0">{{p.token}}</div>
+              <div style="flex-grow: 1; min-width: 0"><div style="font-weight: 600; font-size: 15px">{{p.name}}</div><div style="font-size: 13px; color: #4A5D75">{{p.meta}}</div></div>
+              <span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: {{p.chipBg}}; color: {{p.chipFg}}">{{p.status}}</span>
+            </div>
+          </sc-for>
+          <div style="display: flex; gap: 8px; margin-top: auto; padding-top: 6px">
+            <button type="button" style="flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.7); color: #0B2545; font-weight: 600">Running late +15</button>
+            <button type="button" style="flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.7); color: #0B2545; font-weight: 600">+30</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 0, seen: 12, missed: 1 }; }
+  renderVals() {
+    const q = [
+      { token: 13, name: 'Mohd Irfan', meta: '42 · Male · Fever, 3 days', tag: 'Follow-up · free (visit on 4 Dec)', source: 'Booked online' },
+      { token: 14, name: 'Shazia Bano', meta: '35 · Female · BP check', tag: 'First visit', source: 'Booked online' },
+      { token: 15, name: 'Ghulam Nabi', meta: '61 · Male · Diabetes review', tag: 'Regular patient', source: 'Walk-in' },
+      { token: 16, name: 'Aisha Mir', meta: '8 · Female · Cough', tag: 'First visit', source: 'Booked online' },
+      { token: 17, name: 'Tariq Lone', meta: '29 · Male · Back pain', tag: 'First visit', source: 'Booked online' },
+      { token: 18, name: 'Rubina Akhtar', meta: '47 · Female · Thyroid', tag: 'Follow-up · free', source: 'Booked online' },
+      { token: 19, name: 'Bilal Ahmad', meta: '22 · Male · Skin rash', tag: 'First visit', source: 'Walk-in' }
+    ];
+    const chips = [
+      { status: 'Arrived', chipBg: '#D6F2EE', chipFg: '#0A5C58' },
+      { status: 'Arrived', chipBg: '#D6F2EE', chipFg: '#0A5C58' },
+      { status: 'On the way', chipBg: '#FDEFC8', chipFg: '#6B4A00' },
+      { status: 'Not arrived', chipBg: '#E8ECF2', chipFg: '#33465E' },
+      { status: 'Not arrived', chipBg: '#E8ECF2', chipFg: '#33465E' }
+    ];
+    const i = this.state.i % q.length;
+    const waiting = [];
+    for (let k = 1; k <= 5; k++) {
+      const p = q[(i + k) % q.length];
+      const eta = 10 + (k - 1) * 8;
+      waiting.push({ ...p, meta: p.meta.split(' · ').slice(0, 2).join(' · ') + ' · ~' + eta + ' min', ...chips[k - 1] });
+    }
+    return {
+      current: q[i], waiting,
+      waitingCount: Math.max(0, 9 - (this.state.seen - 12) - (this.state.missed - 1)),
+      seen: this.state.seen, missed: this.state.missed,
+      next: () => this.setState({ i: this.state.i + 1, seen: this.state.seen + 1 }),
+      notPresent: () => this.setState({ i: this.state.i + 1, missed: this.state.missed + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

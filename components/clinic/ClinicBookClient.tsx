@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GlassApp, GlassButton, GlassPanel, ClinicIllustration } from "@/components/glass";
-import { bookingDays, dayLabel, directionsHref, rupees, tokenMessage, tokensLabel, whatsAppLink } from "@/lib/clinicBook";
+import { bookingDays, dayLabel, directionsHref, previewToken, rupees, tokenMessage, tokensLabel, whatsAppLink } from "@/lib/clinicBook";
 import { launchCheckout } from "@/lib/payments/launchCheckout";
 import type { FollowUpOffer } from "@/lib/followUp";
 
 export interface BookDoctor { id: string; name: string; specialty: string; photoUrl: string; fee: number; serviceId: string; chargeMinor: number }
 export interface BookClinic { slug: string; name: string; logoUrl: string | null; phone: string; address: string; mapsUrl: string | null; maxAdvanceDays: number; timezone: string; today: string; emailRequired: boolean }
-type Option = { id: string; name: string; staffId: string | null; startTime: string; endTime: string; left: number; onLeave?: boolean };
+type Option = { id: string; name: string; staffId: string | null; startTime: string; endTime: string; left: number; capacity?: number; minutesPerToken?: number; onLeave?: boolean };
 type Token = { number: number; estimatedTime: string | null; dateLabel: string; staffName: string | null; trackUrl: string | null };
 
 const GENDERS = [{ v: "female", l: "Female" }, { v: "male", l: "Male" }, { v: "other", l: "Other" }] as const;
@@ -29,10 +29,11 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
   const [done, setDone] = useState<Token | null>(null);
 
   const days = useMemo(() => bookingDays(clinic.today, 14, clinic.maxAdvanceDays).filter((d) => !followUp || d <= followUp.until), [clinic.today, clinic.maxAdvanceDays, followUp]);
-  const step = done ? 4 : session ? 3 : doctor ? 2 : 1;
+  const [go, setGo] = useState(false);
+  const step = done ? 4 : session && go ? 3 : doctor ? 2 : 1;
 
   const load = useCallback(async (d: BookDoctor, day: string) => {
-    setOptions(null); setNext(null); setSession(null);
+    setOptions(null); setNext(null); setSession(null); setGo(false);
     try {
       const r = await fetch(`/api/token-availability?slug=${encodeURIComponent(clinic.slug)}&date=${day}&serviceIds=${d.serviceId}`, { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
@@ -74,47 +75,51 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
     } catch { setError("No connection. Please try again."); } finally { setBusy(false); }
   }
 
-  const back = () => { setError(""); if (session) setSession(null); else if (doctor && !followDoctor) setDoctor(null); };
+  const back = () => { setError(""); setGo(false); };
   const directions = directionsHref({ mapsUrl: clinic.mapsUrl, address: clinic.address, name: clinic.name });
 
   return (
     <GlassApp className="p-4 sm:p-8" >
-      <div style={{ maxWidth: 560, margin: "0 auto", display: "grid", gap: 16, position: "relative" }} data-testid="clinic-book" data-step={step}>
+      <div style={{ maxWidth: 520, margin: "0 auto", display: "grid", gap: 14, position: "relative" }} data-testid="clinic-book" data-step={step}>
         <header style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {clinic.logoUrl /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={clinic.logoUrl} alt="" width={48} height={48} style={{ borderRadius: 14, objectFit: "cover" }} /> : <ClinicIllustration name="clinic" size={48} />}
+          {clinic.logoUrl /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={clinic.logoUrl} alt="" width={44} height={44} style={{ borderRadius: 14, objectFit: "cover" }} /> : <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, background: "#123C8C", display: "grid", placeItems: "center" }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></span>}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 className="g-display" style={{ margin: 0, fontSize: 22 }}>{clinic.name}</h1>
-            <p className="g-muted" style={{ margin: 0, fontSize: 14 }}>{done ? "Your token" : `Book a token · step ${step} of 3`}</p>
+            <h1 className="g-display" style={{ margin: 0, fontSize: 21 }}>{clinic.name}</h1>
+            <p className="g-muted" style={{ margin: 0, fontSize: 13 }}>{done ? "Your token" : clinic.address || "Book a token"}</p>
           </div>
         </header>
 
         {followUp && !done && <p role="status" className="g-panel" style={{ padding: 14, margin: 0 }}>Your free follow-up is open until <b>{followUp.untilLabel}</b>. It costs nothing.</p>}
 
-        {step === 1 && (
-          <section aria-label="Choose a doctor" style={{ display: "grid", gap: 12 }}>
-            <h2 className="g-display" style={{ margin: 0, fontSize: 20 }}>Who would you like to see?</h2>
+        {step <= 2 && (
+          <>
+            <div className="b-label">1 · CHOOSE DOCTOR</div>
             {doctors.length === 0 && <GlassPanel style={{ padding: 20 }}><p className="g-muted" style={{ margin: 0 }}>This clinic has not opened bookings yet.</p></GlassPanel>}
-            {doctors.map((d) => (
-              <button key={d.id} type="button" className="g-panel g-row" style={{ border: "none", textAlign: "left", cursor: "pointer", width: "100%" }} onClick={() => setDoctor(d)} data-testid="pick-doctor">
-                {d.photoUrl /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={d.photoUrl} alt="" width={64} height={64} style={{ borderRadius: 999, objectFit: "cover" }} /> : <span aria-hidden="true" style={{ width: 64, height: 64, borderRadius: 999, background: "var(--g-teal)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 26 }}>{d.name.replace(/^Dr\.?\s*/i, "").charAt(0).toUpperCase()}</span>}
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <b style={{ display: "block", fontSize: 19 }}>{d.name}</b>
-                  <span className="g-muted" style={{ fontSize: 15 }}>{d.specialty} · Fee ₹{d.fee}</span>
-                </span>
-                <span aria-hidden="true" style={{ fontSize: 22 }}>›</span>
-              </button>
-            ))}
-          </section>
+            <section aria-label="Choose a doctor" style={{ display: "grid", gap: 12 }}>
+              {doctors.filter((d) => !followDoctor || d.id === followDoctor.id).map((d, i) => {
+                const on = doctor?.id === d.id;
+                return (
+                  <button key={d.id} type="button" className={`g-panel b-doc${on ? " b-on" : ""}`} aria-pressed={on} onClick={() => { setDoctor(d); setError(""); }} data-testid="pick-doctor">
+                    {d.photoUrl /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={d.photoUrl} alt="" width={52} height={52} className="b-ph" /> : <span aria-hidden="true" className="b-ph" style={{ background: ["#CFE6EC", "#FCE3A6", "#DCE5FA"][i % 3] }}>{d.name.replace(/^Dr\.?\s*/i, "").charAt(0).toUpperCase()}</span>}
+                    <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+                      <b style={{ display: "block", fontSize: 16 }}>{d.name}</b>
+                      <span className="g-muted" style={{ fontSize: 13 }}>{d.specialty} · Fee ₹{d.fee} at clinic</span>
+                    </span>
+                    {on && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#123C8C" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Selected"><path d="M5 12l5 5 9-10" /></svg>}
+                  </button>
+                );
+              })}
+            </section>
+          </>
         )}
 
         {step === 2 && doctor && (
           <section aria-label="Choose a day and session" style={{ display: "grid", gap: 14 }}>
-            {!followDoctor && <GlassButton onClick={back} style={{ justifySelf: "start" }}>← Doctors</GlassButton>}
-            <h2 className="g-display" style={{ margin: 0, fontSize: 20 }}>{doctor.name}</h2>
-            <div role="group" aria-label="Day" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+            <div className="b-label" style={{ marginTop: 4 }}>2 · DAY AND SESSION</div>
+            <div role="group" aria-label="Day" className="b-days">
               {days.map((d) => { const l = dayLabel(d, clinic.today); return (
-                <button key={d} type="button" className="g-chip" aria-pressed={d === date} onClick={() => setDate(d)} style={{ flexDirection: "column", minWidth: 76, minHeight: 64, gap: 2, flexShrink: 0 }}>
-                  <span style={{ fontSize: 14 }}>{l.top}</span><span style={{ fontSize: 12, fontWeight: 500 }}>{l.bottom}</span>
+                <button key={d} type="button" className={`b-day${d === date ? " b-on" : ""}`} aria-pressed={d === date} onClick={() => setDate(d)}>
+                  <span style={{ fontSize: 14, fontWeight: 700 }}>{l.top}</span><span style={{ fontSize: 12, fontWeight: 500 }}>{l.bottom}</span>
                 </button>
               ); })}
             </div>
@@ -123,19 +128,30 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
                 <p style={{ margin: 0 }}>No sessions on this day.</p>
                 {next && <p className="g-muted" style={{ margin: "6px 0 0" }}>Next opening: {next.date} ({next.sessionName}).</p>}
               </GlassPanel>
-            ) : options.map((s) => {
-              const full = s.left <= 0;
-              return (
-                <button key={s.id} type="button" disabled={full} className="g-panel g-row" style={{ border: "none", textAlign: "left", width: "100%", cursor: full ? "not-allowed" : "pointer", opacity: full ? 0.6 : 1 }} onClick={() => { setError(""); setSession(s); }} data-testid="pick-session">
-                  <span style={{ flex: 1 }}>
-                    <b style={{ display: "block", fontSize: 18 }}>{s.name}</b>
-                    <span className="g-muted">{s.startTime} to {s.endTime}</span>
-                  </span>
-                  <span style={{ fontWeight: 700, color: full ? "var(--g-muted)" : "var(--g-teal-deep)" }}>{tokensLabel(s)}</span>
-                </button>
-              );
-            })}
+            ) : (
+              <div className="b-sessions">
+                {options.map((s) => {
+                  const full = s.left <= 0;
+                  const on = session?.id === s.id;
+                  return (
+                    <button key={s.id} type="button" disabled={full} aria-pressed={on} className={`g-panel b-sess${on ? " b-sel" : ""}`} onClick={() => { setError(""); setSession(s); }} data-testid="pick-session">
+                      <b style={{ display: "block" }}>{s.name}</b>
+                      <span className="g-muted" style={{ display: "block", fontSize: 13 }}>{s.startTime} – {s.endTime}</span>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 700, marginTop: 4, color: full ? "#8A2C0D" : "#0A5C58" }}>{tokensLabel(s)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {session && (() => { const t = previewToken(session); return t ? (
+              <div className="b-token" data-testid="token-preview">
+                <div style={{ textAlign: "center" }}><div style={{ fontSize: 11, color: "#BFD6FF", fontWeight: 700 }}>YOUR TOKEN</div><div className="g-display" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1 }}>{t.number}</div></div>
+                <div style={{ fontSize: 14, lineHeight: 1.4 }}>Estimated time<br /><span style={{ fontSize: 20, fontWeight: 700 }}>around {t.time}</span></div>
+              </div>
+            ) : null; })()}
             {error && <p role="alert" className="g-error">{error}</p>}
+            <button type="button" className="b-cta" disabled={!session} onClick={() => { setError(""); setGo(true); }} data-testid="book-continue">Continue · your details</button>
+            <p className="g-muted" style={{ fontSize: 12, textAlign: "center", margin: 0 }}>Next: name, phone, age · {fee > 0 ? `confirm with a small UPI fee` : "no fee to confirm"}</p>
           </section>
         )}
 

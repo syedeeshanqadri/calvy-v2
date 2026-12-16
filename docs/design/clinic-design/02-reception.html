@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reception — all doctors</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:#0B2545}
+a{color:#123C8C}a:hover{color:#0B2545}
+.glass{background:rgba(255,255,255,.58);backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 40px rgba(11,37,69,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; min-height: 960px; background: #E9F2F5; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; width: 600px; height: 600px; right: -140px; top: -220px; border-radius: 50%; background: #9FDCD6; filter: blur(90px); opacity: .7"></div>
+  <div aria-hidden="true" style="position: absolute; width: 560px; height: 560px; left: -160px; bottom: -200px; border-radius: 50%; background: #B9CFF5; filter: blur(100px); opacity: .75"></div>
+
+  <div style="position: relative; max-width: 1400px; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <header class="glass" style="border-radius: 28px; padding: 20px 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px">
+      <div data-picture-slot style="width: 64px; height: 64px; border-radius: 50%; background: #CFE6EC; border: 3px solid #fff; display: grid; place-items: center; font-size: 11px; color: #2C4560; flex-shrink: 0">Photo</div>
+      <div style="flex: 1 1 260px; min-width: 0">
+        <div style="font-size: 14px; color: #4A5D75; font-weight: 500">Welcome back, Reception</div>
+        <h1 style="margin: 2px 0 0; font-family: 'Bricolage Grotesque'; font-weight: 700; font-size: 30px; letter-spacing: -0.02em">Shah Clinic · Morning OPD</h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <label for="find" style="position: absolute; left: -9999px">Find patient or token</label>
+        <input id="find" type="search" placeholder="Find name, phone or token" style="min-height: 48px; width: 260px; max-width: 100%; box-sizing: border-box; border-radius: 14px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.8); padding: 0 16px; font: inherit; font-size: 15px; color: #0B2545">
+        <button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #123C8C; color: #fff; font-weight: 700; font-size: 15px">+ Walk-in token</button>
+        <button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 0; background: #F2B33D; color: #3A2600; font-weight: 700; font-size: 15px">Share</button>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; font-weight: 600">
+      <span style="padding: 10px 16px; border-radius: 999px; background: #0B2545; color: #fff">All doctors · 3</span>
+      <span class="glass" style="padding: 10px 16px; border-radius: 999px">Waiting 21</span>
+      <span class="glass" style="padding: 10px 16px; border-radius: 999px">Seen 30</span>
+      <span class="glass" style="padding: 10px 16px; border-radius: 999px">Not present 2</span>
+      <span class="glass" style="padding: 10px 16px; border-radius: 999px; color: #0A5C58">Queue control: Reception + Doctors</span>
+    </div>
+
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px">
+      <sc-for list="{{doctors}}" as="d" hint-placeholder-count="3">
+        <div class="glass" style="border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div style="width: 46px; height: 46px; border-radius: 50%; background: {{d.tint}}; display: grid; place-items: center; font-weight: 700; color: #0B2545">{{d.initials}}</div>
+            <div style="flex-grow: 1; min-width: 0"><div style="font-family: 'Bricolage Grotesque'; font-size: 19px; font-weight: 700">{{d.name}}</div><div style="font-size: 13px; color: #4A5D75">{{d.room}}</div></div>
+            <span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: {{d.stateBg}}; color: {{d.stateFg}}">{{d.state}}</span>
+          </div>
+          <div style="border-radius: 20px; background: #0F2F63; color: #fff; padding: 16px 18px; display: flex; align-items: center; gap: 16px">
+            <div style="font-size: 12px; color: #BFD6FF; font-weight: 700; letter-spacing: .06em">IN CABIN</div>
+            <div style="font-family: 'Bricolage Grotesque'; font-size: 40px; font-weight: 700; line-height: 1">{{d.now}}</div>
+            <div style="min-width: 0; font-size: 15px; font-weight: 600">{{d.nowName}}</div>
+          </div>
+          <sc-for list="{{d.next}}" as="p" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.72)">
+              <div style="width: 40px; font-family: 'Bricolage Grotesque'; font-size: 20px; font-weight: 700; color: #123C8C">{{p.t}}</div>
+              <div style="flex-grow: 1; min-width: 0; font-size: 14px; font-weight: 600">{{p.n}}</div>
+              <span style="font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 999px; background: {{p.bg}}; color: {{p.fg}}">{{p.s}}</span>
+            </div>
+          </sc-for>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <button type="button" style="min-height: 46px; border-radius: 12px; border: 0; background: #123C8C; color: #fff; font-weight: 700; font-size: 14px">Send in next</button>
+            <button type="button" style="min-height: 46px; border-radius: 12px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.8); color: #0B2545; font-weight: 600; font-size: 14px">Check in</button>
+            <button type="button" style="min-height: 46px; border-radius: 12px; border: 1px solid rgba(11,37,69,.15); background: rgba(255,255,255,.8); color: #0B2545; font-weight: 600; font-size: 14px">Not present</button>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = { s: 'Arrived', bg: '#D6F2EE', fg: '#0A5C58' };
+    const W = { s: 'Walk-in', bg: '#E3ECFA', fg: '#123C8C' };
+    const N = { s: 'Not arrived', bg: '#E8ECF2', fg: '#33465E' };
+    return {
+      doctors: [
+        { name: 'Dr. Ahmed Shah', room: 'General Physician · Cabin 1', initials: 'AS', tint: '#CFE6EC', state: 'Seeing patients', stateBg: '#D6F2EE', stateFg: '#0A5C58', now: 13, nowName: 'Mohd Irfan',
+          next: [{ t: 14, n: 'Shazia Bano', ...A }, { t: 15, n: 'Ghulam Nabi', ...W }, { t: 16, n: 'Aisha Mir', ...N }] },
+        { name: 'Dr. Sana Qureshi', room: 'Paediatrician · Cabin 2', initials: 'SQ', tint: '#FCE3A6', state: 'Running 15 min late', stateBg: '#FDEFC8', stateFg: '#6B4A00', now: 7, nowName: 'Baby Zoya (2)',
+          next: [{ t: 8, n: 'Arham Wani (5)', ...A }, { t: 9, n: 'Inaya Dar (3)', ...N }, { t: 10, n: 'Hamza Rather (7)', ...W }] },
+        { name: 'Dr. Imran Bhat', room: 'Orthopaedic · Cabin 3', initials: 'IB', tint: '#DCE5FA', state: 'Seeing patients', stateBg: '#D6F2EE', stateFg: '#0A5C58', now: 21, nowName: 'Abdul Rashid',
+          next: [{ t: 22, n: 'Nusrat Jan', ...A }, { t: 23, n: 'Fayaz Ahmad', ...A }, { t: 24, n: 'Mehak Shafi', ...N }] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

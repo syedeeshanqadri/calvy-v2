@@ -156,6 +156,7 @@ for (const size of SIZES) {
       if (await free.count()) { await free.first().click(); picked = true; }
     }
     expect(picked).toBe(true);
+    await page.getByTestId("book-continue").click();
     await page.getByLabel("Patient name").fill("Meera Iyer");
     await page.getByLabel("Mobile number").fill("9876543210");
     await page.getByLabel(/^Email/).fill(`delivered+qa${size.w}-${Date.now()}@resend.dev`);

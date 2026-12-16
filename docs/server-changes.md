@@ -172,3 +172,14 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 **How to find it all for the pre-launch cleanup:** the business `test-clinic-calvy` (everything under it cascades), the five users `+owner`, `+dra`, `+drb`, `+reception` (Users are not deleted by the cascade, delete them by email), the clients `+p1..+p5`, and Coupon `CLINICTEST`.
 
 **How to undo:** restore from the dump, or after the owner's written OK delete the business, those users, the clients and the coupon.
+
+## 2026-12-16: the four Calvy Test Clinic passwords rotated (owner-requested)
+
+**Why:** the old passwords were printed into a working session by mistake. Test data only, nothing left the machine.
+
+**Backup first:** `/root/backups/calvy-prod-pre-test-pw-rotate-20261216.dump` on the VPS (pg_dump -Fc, 553,495 bytes, 437 entries listed by pg_restore -l).
+
+**What:** `User.password` (bcrypt, cost 12) for the owner, Doctor A, Doctor B and Reception of `test-clinic-calvy`, in one transaction through the SSH tunnel. New passwords are random and were written only to `~/.config/calvy/test-clinic-logins.txt` (mode 600). Verified by a headless login on calvy.io: all four pass.
+
+**How to undo:** restore the four `User.password` values from the dump (or just rotate again).
+

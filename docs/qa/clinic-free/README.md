@@ -1,5 +1,16 @@
-Free clinic QA (PR 11c)
+Free clinic QA (PR 11c, updated in step 52)
 
-Screens: owner, doctor and reception (Queue, Appointments, Patients, Settings and its sub-screens, Share, walk-in, details) and the patient pages (book, confirmation, tracking), at 390, 1440 and 1920 px (1280 px was checked too, not kept). From 1024 px a glass side panel is fixed on the left and the content fills the rest; below 1024 px the bottom bar stays.
-Axe (WCAG 2 A and AA): no serious or critical issues at either width, after fixing the unnamed sidebar toggle, the low-contrast sidebar labels and the red danger button.
-Regenerate: QA_SHOTS=1 npx playwright test tests/e2e/qa-clinic-free.spec.ts --project=desktop-1440 --workers=1 (QA_SIZES=390,1280 to choose widths; after queue-roles, against a test database).
+Screens: owner, doctor and reception (Queue, Reception, Appointments, Patients, Settings and its sub-screens, Share, walk-in, details) and the patient pages (book, confirmation, tracking), at 390, 1440 and 1920 px: `390/`, `1440/`, `1920/`.
+Approved designs, rendered for comparison: `designs/` (01 doctor queue and 02 reception at 1440 px, 03 booking and 04 tracking at 390 px; the template placeholders such as `{{current.name}}` show because the mock-ups need their own runtime). The source of truth is `docs/design/clinic-design/`.
+Axe (WCAG 2 A and AA): no serious or critical issues at any width (`axe-report.txt`).
+Regenerate: `QA_SHOTS=1 npx playwright test tests/e2e/qa-clinic-free.spec.ts --project=desktop-1440 --workers=1` (`QA_SIZES=390,1280` picks widths; run after queue-roles so the clinic has patients, against a test database).
+
+Where the build deviates from the designs, and why
+- Queue: a date and doctor/session bar sits between the welcome card and the counters (the design has no way to change day or session). A Skip button sits beside Not present and Book follow-up (the queue rules have a skip action). The tag under the patient shows "Follow-up · free" or missed calls only: "First visit" or "Regular patient" needs visit history that the queue does not carry yet. The meta line shows the service instead of the complaint (no complaint field exists). The doctor's notes box only shows to people allowed to read notes (doctor, owner, reception when the owner allows it), the design shows it always.
+- Queue, waiting list: each row has the status chip from the design plus three small buttons (Arrived, On the way, Not arrived), because reception sets arrival there; the design only shows the chip. "Close today's session" is a button under Running late.
+- Welcome card: the greeting reads "Good morning · clinic name" (the design shows only "Good morning"); an owner or reception login shows their own name and the clinic logo or initial, since the photo and specialty belong to a doctor. A doctor's login shows the doctor's photo, name and specialty.
+- Reception: no Share button in the header (Share is in the side panel on every page). The pill row shows Waiting, In cabin and Queue control; the design's Seen and Not present totals are not in the reception data. The room line shows specialty and session (the clinic has no cabin numbers). The Check in button checks in the first patient of the next three who has not arrived.
+- Side panel: also holds the user (photo or initials, name, plan, Upgrade, Sign out) and the Reception link, which the design does not show. It collapses to icons.
+- Booking: sessions and days are as designed; the day row scrolls sideways with four days in view. "Your token" is an estimate from the session's pace (the next number and its time), not a reservation. The sessions list shows "Full" or the tokens left.
+- Tracking: the design's "Patient" and "Doctor's fee" rows are left out on purpose: the tracking page carries no personal or price data, the signed link is the only credential. The progress bar is now serving divided by your token.
+- Appointments, Patients, Settings have no mock-up: same side panel, glass header, dark accent card, chips and table rows, full width.

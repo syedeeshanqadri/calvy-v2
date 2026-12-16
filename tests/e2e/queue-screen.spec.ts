@@ -50,26 +50,26 @@ test("the owner lands on the queue, checks a patient in, calls the first token a
   await expect(page).toHaveURL(/\/dashboard\/queue/);
   await expect(page.locator("[data-testid=clinic-queue]:visible")).toBeVisible();
   await page.locator('input[type="date"]:visible').fill(DATE);
-  await page.getByTestId("session-picker").selectOption({ index: 0 });
-  await expect(page.getByTestId("waiting-1")).toContainText("Screen One");
+  await page.locator('[data-testid="session-picker"]:visible').selectOption({ index: 0 });
+  await expect(page.locator('[data-testid="waiting-1"]:visible')).toContainText("Screen One");
 
-  await page.getByTestId("checkin-1-ARRIVED").click();
-  await expect(page.getByTestId("checkin-1-ARRIVED")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-testid="checkin-1-ARRIVED"]:visible').click();
+  await expect(page.locator('[data-testid="checkin-1-ARRIVED"]:visible')).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByTestId("btn-call-next").click();
-  await expect(page.getByTestId("now-seeing")).toContainText("Token 1");
-  await expect(page.getByTestId("now-seeing")).toContainText("Screen One");
+  await page.locator('[data-testid="btn-call-next"]:visible').click();
+  await expect(page.locator('[data-testid="now-seeing"]:visible')).toContainText("TOKEN1");
+  await expect(page.locator('[data-testid="now-seeing"]:visible')).toContainText("Screen One");
 
   // The doctor note box is on the Now-seeing card and the text is kept.
-  await page.getByTestId("note-text").fill("Screen note: rest and fluids.");
-  await page.getByTestId("note-save").click();
-  await expect(page.getByTestId("visit-notes").getByRole("status")).toHaveText("Note saved.");
+  await page.locator('[data-testid="note-text"]:visible').fill("Screen note: rest and fluids.");
+  await page.locator('[data-testid="note-save"]:visible').click();
+  await expect(page.locator('[data-testid="visit-notes"]:visible').getByRole("status")).toHaveText("Note saved.");
 
-  await page.getByTestId("btn-late-15").click();
-  await expect(page.getByTestId("late-chip")).toContainText("15 min late");
+  await page.locator('[data-testid="btn-late-15"]:visible').click();
+  await expect(page.locator('[data-testid="late-chip"]:visible')).toContainText("15 min late");
 
-  await page.getByTestId("btn-attended").click();
-  await expect(page.getByTestId("now-seeing")).toContainText("Token 2");
+  await page.locator('[data-testid="btn-attended"]:visible').click();
+  await expect(page.locator('[data-testid="now-seeing"]:visible')).toContainText("TOKEN2");
 });
 
 test("reception home shows a card per doctor, finds a patient by name and sends the next one in", async ({ page }) => {
@@ -79,23 +79,23 @@ test("reception home shows a card per doctor, finds a patient by name and sends 
   const cards = page.locator('[data-testid^="card-"]');
   await expect(cards).toHaveCount(2);
 
-  await page.getByTestId("reception-search").fill("other doc");
-  await expect(page.getByTestId("search-results")).toContainText("Other Doctor Patient");
-  await page.getByTestId("search-results").getByRole("button", { name: "Check in" }).click();
-  await page.getByTestId("reception-search").fill("");
-  await expect(page.getByRole("button", { name: "Here" })).toHaveCount(1);
+  await page.locator('[data-testid="reception-search"]:visible').fill("other doc");
+  await expect(page.locator('[data-testid="search-results"]:visible')).toContainText("Other Doctor Patient");
+  await page.locator('[data-testid="search-results"]:visible').getByRole("button", { name: "Check in" }).click();
+  await page.locator('[data-testid="reception-search"]:visible').fill("");
 
   const cardB = cards.filter({ hasText: "Other Doctor Patient" });
+  await expect(cardB.getByText("Arrived", { exact: true })).toHaveCount(1);
   await expect(cardB.locator('[data-testid^="cabin-"]')).toHaveText("Free");
   await cardB.locator('[data-testid^="send-in-"]').click();
   await expect(cardB.locator('[data-testid^="cabin-"]')).toContainText("Other Doctor Patient");
 
-  await page.getByTestId("reception-walk-in").click();
-  await page.getByTestId("walk-in-doctor").selectOption({ index: 0 });
+  await page.locator('[data-testid="reception-walk-in"]:visible').click();
+  await page.locator('[data-testid="walk-in-doctor"]:visible').selectOption({ index: 0 });
   await page.getByRole("dialog").getByLabel("Name").fill("Walk In Wendy");
   await page.getByRole("dialog").getByLabel("Phone").fill("9876511111");
-  await page.getByTestId("reception-walk-in-submit").click();
-  await expect(page.getByTestId("reception")).toContainText("Walk In Wendy");
+  await page.locator('[data-testid="reception-walk-in-submit"]:visible').click();
+  await expect(page.locator('[data-testid="reception"]:visible')).toContainText("Walk In Wendy");
 });
 
 test("a Free clinic gets four tabs, hidden pages go back to the queue, and Share offers the link, WhatsApp and a PDF poster", async ({ page }) => {
@@ -110,9 +110,9 @@ test("a Free clinic gets four tabs, hidden pages go back to the queue, and Share
     await expect(page, hidden).toHaveURL(/\/dashboard\/queue/);
   }
 
-  await page.getByTestId("share-button").click();
-  await expect(page.getByTestId("share-url")).toContainText("/book");
-  await expect(page.getByTestId("share-whatsapp")).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+  await page.locator('[data-testid="share-button"]:visible').click();
+  await expect(page.locator('[data-testid="share-url"]:visible')).toContainText("/book");
+  await expect(page.locator('[data-testid="share-whatsapp"]:visible')).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
   const poster = await page.request.get("/api/clinic/poster");
   expect(poster.status()).toBe(200);
   expect(poster.headers()["content-type"]).toContain("application/pdf");

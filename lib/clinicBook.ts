@@ -48,3 +48,13 @@ export function directionsHref(b: { mapsUrl?: string | null; address?: string | 
 
 /** "₹10" from paise. */
 export const rupees = (minor: number): string => `₹${(minor / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+/** The token a patient would get now and about when: the next number after the ones issued, at the session's pace. Null when the session carries no pace. */
+export function previewToken(s: { startTime: string; left: number; capacity?: number; minutesPerToken?: number }): { number: number; time: string } | null {
+  if (!s.capacity || !s.minutesPerToken || s.left <= 0) return null;
+  const number = s.capacity - s.left + 1;
+  const [h, m] = s.startTime.split(":").map(Number);
+  const total = h * 60 + m + (number - 1) * s.minutesPerToken;
+  const hh = Math.floor(total / 60) % 24, mm = total % 60;
+  return { number, time: `${hh % 12 === 0 ? 12 : hh % 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}` };
+}

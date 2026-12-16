@@ -31,8 +31,8 @@ export function ShareButton({ variant = "header", collapsed = false }: { variant
   return (
     <>
       {variant === "side" ? (
-        <button type="button" onClick={() => void show()} data-testid="share-button" title="Share" className="cs-item cs-sharebtn">
-          <Share2 size={20} aria-hidden="true" />{collapsed ? <span className="sr-only">Share</span> : <span>Share booking link</span>}
+        <button type="button" onClick={() => void show()} data-testid="share-button" title="Share" className="cs-sharebtn">
+          <Share2 size={18} aria-hidden="true" />{collapsed ? <span className="sr-only">Share</span> : <span>Share booking link</span>}
         </button>
       ) : (
         <button type="button" onClick={() => void show()} data-testid="share-button" className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-xl border border-[#e8e6e0] text-sm font-semibold text-[#0f0f1a] hover:bg-[#f8f7f4]">
