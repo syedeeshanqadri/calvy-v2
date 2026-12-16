@@ -262,3 +262,69 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
   .glass-app::before, .glass-app::after, .glass-app .g-blob { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .glass-app .g-btn { transition: none; } .glass-app .g-btn:active { transform: none; } }
+
+/* ───────── Free clinic side panel (components/dashboard/ClinicSideNav.tsx): glass, full height, from 1024px. ───────── */
+.cs-side {
+  --cs-text: #0b2545; --cs-muted: #4a5d75; --cs-primary: #123c8c;
+  display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; padding: 14px 12px; gap: 8px;
+  background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.9); border-radius: 28px; color: var(--cs-text);
+  box-shadow: 0 10px 30px rgba(11,37,69,.10), 0 1px 2px rgba(11,37,69,.06);
+  -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cs-side { background: #f7fbfc; } }
+.cs-brand { display: flex; align-items: center; gap: 10px; padding: 4px 4px 10px; border-bottom: 1px solid rgba(11,37,69,.08); min-height: 56px; }
+.cs-collapsed .cs-brand { flex-direction: column; gap: 8px; }
+.cs-logo { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; flex: none; }
+.cs-initials { display: inline-flex; align-items: center; justify-content: center; background: var(--cs-primary); color: #fff; font-weight: 700; }
+.cs-name { flex: 1; min-width: 0; font: 700 16px/1.2 var(--font-display), var(--font-dm), system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-toggle { width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--cs-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.cs-toggle:hover { background: rgba(255,255,255,.8); }
+.cs-rot svg { transform: rotate(180deg); }
+.cs-nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 6px; }
+.cs-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 16px; border: 0; background: transparent; color: var(--cs-muted); font: 600 15px/1 var(--font-dm), system-ui, sans-serif; text-decoration: none; cursor: pointer; width: 100%; text-align: left; }
+.cs-collapsed .cs-item { justify-content: center; padding: 0; }
+.cs-item:hover { background: rgba(255,255,255,.75); color: var(--cs-text); }
+.cs-item:focus-visible, .cs-toggle:focus-visible, .cs-signout:focus-visible, .cs-upgrade:focus-visible { outline: 3px solid var(--cs-primary); outline-offset: 2px; }
+.cs-active, .cs-active:hover { background: var(--cs-primary); color: #fff; }
+.cs-share { margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(11,37,69,.08); }
+.cs-user { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(11,37,69,.08); }
+.cs-userrow { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.cs-collapsed .cs-userrow { justify-content: center; }
+.cs-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; font-size: 13px; }
+.cs-who { display: grid; min-width: 0; line-height: 1.25; }
+.cs-who b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-who span { font-size: 12px; color: var(--cs-muted); }
+.cs-upgrade { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 999px; background: #f2b33d; color: #3a2600; font: 700 14px/1 var(--font-dm), system-ui, sans-serif; text-decoration: none; }
+.cs-signout { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 0; background: transparent; color: #b42318; font: 600 14px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
+.cs-collapsed .cs-signout { justify-content: center; padding: 0; }
+.cs-signout:hover { background: rgba(180,35,24,.08); }
+
+/* ───────── Free clinic: pages use the full width of the area right of the side panel. ───────── */
+.glass-app .g-cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.glass-app .g-qcols, .glass-app .g-qleft, .glass-app .g-qright { display: grid; gap: 16px; align-items: start; min-width: 0; }
+.glass-app .g-bar { display: grid; gap: 12px; }
+.glass-app .g-bar > input { min-width: 0; }
+.glass-app .g-settings { display: grid; gap: 16px; }
+.glass-app .g-setmain { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.glass-app .g-setnav, .glass-app .g-thead, .glass-app .g-col { display: none; }
+.glass-app .g-setlink { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; color: var(--g-muted); font-weight: 600; text-decoration: none; }
+.glass-app .g-setlink:hover { background: rgba(255,255,255,.75); color: var(--g-text); }
+.glass-app .g-setlink[aria-current="page"] { background: var(--g-primary); color: #fff; }
+.glass-app .g-setlink:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 2px; }
+@media (min-width: 1024px) {
+  .glass-app .g-qcols { grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); }
+  .glass-app .g-qleft { position: sticky; top: 0; }
+  .glass-app .g-settings { grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .glass-app .g-setnav { display: grid; gap: 4px; padding: 10px; position: sticky; top: 0; }
+  .glass-app .g-setback { display: none; }
+  .glass-app .g-bar { grid-template-columns: minmax(260px, 1fr) auto; align-items: center; column-gap: 20px; }
+  .glass-app .g-bar > [role="group"] { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
+  .glass-app .g-thead, .glass-app .g-col { display: block; }
+  .glass-app .g-sub { display: none; }
+  .glass-app .g-arow { display: grid; grid-template-columns: 72px minmax(200px, 2fr) minmax(120px, 1.2fr) minmax(140px, 1.2fr) minmax(100px, 1fr) 130px; gap: 16px; align-items: center; }
+  .glass-app .g-prow { display: grid; grid-template-columns: 56px minmax(200px, 2fr) minmax(140px, 1.2fr) minmax(180px, 1.6fr) 90px; gap: 16px; align-items: center; }
+  .glass-app .g-thead { padding: 0 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g-muted); }
+}
+/* In the Free clinic dashboard the blurred shapes belong to the whole screen (the shell is the glass scope); a page's own glass scope is just a wrapper. */
+.cs-shell .glass-app { background: transparent; min-height: 0; overflow: visible; padding: 0 !important; border-radius: 0 !important; }
+.cs-shell .glass-app::before, .cs-shell .glass-app::after, .cs-shell .glass-app .g-blob { display: none; }

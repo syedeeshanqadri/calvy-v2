@@ -9,6 +9,7 @@ import { Logo } from "@/components/ui/Logo";
 import { emitAlert } from "@/lib/alertEvents";
 import { useFreeClinicShell } from "@/components/providers/ShellProvider";
 import { ShareButton } from "@/components/clinic/ShareButton";
+import { useNarrow } from "@/lib/useNarrow";
 import { useBilling } from "@/components/providers/BillingProvider";
 
 interface Notification {
@@ -35,6 +36,9 @@ function timeAgo(dateStr: string) {
 
 export function Header({ title, subtitle }: HeaderProps) {
   const freeClinic = useFreeClinicShell();
+  // The clinic side panel (1024px and up) carries Share, the profile and Sign out; the header keeps them only on narrower screens.
+  const narrowScreen = useNarrow();
+  const sidePanel = freeClinic && !narrowScreen;
   const [showNotifications, setShowNotifications] = useState(false);
   const [toast, setToast] = useState("");
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -100,9 +104,9 @@ export function Header({ title, subtitle }: HeaderProps) {
 
   return (
     <>
-      <header className="bg-white border-b border-[#e8e6e0] flex items-center px-3 min-[420px]:px-4 sm:px-6 gap-2 min-[420px]:gap-3 sticky top-0 z-30 safe-header-14">
+      <header className={`${sidePanel ? "bg-transparent" : "bg-white border-b border-[#e8e6e0]"} flex items-center px-3 min-[420px]:px-4 sm:px-6 gap-2 min-[420px]:gap-3 sticky top-0 z-30 safe-header-14`}>
         {/* Mobile: logo */}
-        <Link href="/dashboard" className="md:hidden flex-shrink-0 inline-flex items-center min-h-11" aria-label="Calvy home">
+        <Link href="/dashboard" className={sidePanel ? "lg:hidden flex-shrink-0 inline-flex items-center min-h-11" : "md:hidden flex-shrink-0 inline-flex items-center min-h-11"} aria-label="Calvy home">
           <Logo width={64} priority />
         </Link>
 
@@ -122,7 +126,7 @@ export function Header({ title, subtitle }: HeaderProps) {
               <Link href="/dashboard/billing" data-testid="header-upgrade" className="hidden min-[420px]:inline-flex items-center min-h-9 rounded-xl bg-[#0f0f1a] px-3 text-sm font-semibold text-white mr-1">Upgrade</Link>
             </>
           )}
-          {freeClinic && <ShareButton />}
+          {freeClinic && !sidePanel && <ShareButton />}
           {/* Help — desktop only */}
           <button
             onClick={() => { setToast("Help center coming soon!"); setTimeout(() => setToast(""), 3000); }}
@@ -150,16 +154,16 @@ export function Header({ title, subtitle }: HeaderProps) {
           </button>
 
           {/* Sign out — desktop only */}
-          <button
+          {!sidePanel && <button
             onClick={async () => { await releaseThisDevice(); await signOut({ callbackUrl: "/login" }); }}
             className="hidden md:flex p-2 rounded-xl text-[#6b6b80] hover:bg-[#f8f7f4] hover:text-red-500 transition-colors"
             title="Sign out"
           >
             <LogOut size={18} />
-          </button>
+          </button>}
 
           {/* Profile chip */}
-          <div className="flex items-center gap-2.5 pl-2 min-[420px]:pl-3 ml-0 min-[420px]:ml-1 border-l border-[#e8e6e0]">
+          {!sidePanel && <div className="flex items-center gap-2.5 pl-2 min-[420px]:pl-3 ml-0 min-[420px]:ml-1 border-l border-[#e8e6e0]">
             <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
               {initials}
             </div>
@@ -167,7 +171,7 @@ export function Header({ title, subtitle }: HeaderProps) {
               <p className="text-xs font-semibold text-[#0f0f1a] truncate max-w-[120px]">{userName}</p>
               <p className="text-[10px] text-[#6b6b80] truncate max-w-[120px]">{userEmail}</p>
             </div>
-          </div>
+          </div>}
         </div>
       </header>
 

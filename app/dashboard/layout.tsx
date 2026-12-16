@@ -36,6 +36,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   let completedAt: Date | null = null;
   let bizLoaded = false;
   let plan: string | null = null;
+  let brand: { name: string; logoUrl: string | null } | null = null;
 
   const access = await resolveAccess(session);
   if (session?.user?.businessId || (access && !access.isOwner)) {
@@ -50,6 +51,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       completedAt = biz?.onboardingCompletedAt ?? null;
       bizLoaded = !!biz;
       plan = biz?.plan ?? null;
+      brand = biz ? { name: biz.name, logoUrl: biz.logoUrl ?? null } : null;
     } catch {
       // DB cold-start — fall back to USD, page will still render
     }
@@ -113,7 +115,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
         <BillingProvider value={billing}>
         <CurrencyProvider currency={currency}>
           <TermsProvider packId={packId} termsOverride={termsOverride} bookingMode={bookingMode}>
-          <ShellProvider freeClinic={freeClinic}>
+          <ShellProvider freeClinic={freeClinic} brand={brand}>
             <NeedsJavaScript what="dashboard" />
             {viewAs && <ViewAsBanner mode={viewAs.mode} businessName={viewAs.businessName} expiresAt={viewAs.expiresAt} businessId={session?.user?.businessId ?? ""} />}
             {verifyBanner && <VerifyCodeStep email={verifyBanner.email} line={verifyBanner.line} />}

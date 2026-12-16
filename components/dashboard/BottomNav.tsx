@@ -55,6 +55,8 @@ export function BottomNav() {
   const { t, tokenMode } = useTerms();
   const labelOf = (i: { label: string; term?: TermKey }) => (i.term ? t(i.term, { plural: true, cap: true }) : i.label);
   const freeClinic = useFreeClinicShell();
+  // The Free clinic shell has a side panel from 1024px; every other business from 768px.
+  const hideAt = freeClinic ? "lg:hidden" : "md:hidden";
   const bar = freeClinic
     ? SHELL_TABS.map((t) => ({ label: t.label, href: t.href, icon: SHELL_ICONS[t.href] })).filter((i) => allows(i.href))
     : (tokenMode ? PRIMARY.map((i) => (i === CALENDAR_ITEM ? QUEUE_ITEM : i)) : PRIMARY).filter((i) => allows(i.href));
@@ -77,7 +79,7 @@ export function BottomNav() {
       {/* More sheet backdrop */}
       {showMore && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          className={cn("fixed inset-0 z-40 bg-black/40", hideAt)}
           onClick={() => setShowMore(false)}
         />
       )}
@@ -85,7 +87,7 @@ export function BottomNav() {
       {/* More sheet */}
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-[#e8e6e0] md:hidden transition-transform duration-300 ease-out",
+          hideAt, "fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-[#e8e6e0] transition-transform duration-300 ease-out",
           showMore ? "translate-y-0" : "translate-y-full"
         )}
       >
@@ -152,7 +154,7 @@ export function BottomNav() {
 
       {/* Bottom tab bar */}
       {/* The home-indicator inset is added ONCE, as padding on the nav itself; the bar's own height is fixed at 3.5rem. */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[#e8e6e0] md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <nav className={cn("fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[#e8e6e0]", hideAt)} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="flex items-stretch h-14">
           {bar.map(item => {
             const isActive = "exact" in item && item.exact ? pathname === item.href : pathname.startsWith(item.href);

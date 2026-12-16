@@ -14,7 +14,7 @@ export const getBusinessCore = cache(async (businessId: string) =>
   prisma.business.findUnique({
     where: { id: businessId },
     select: {
-      currency: true, packId: true, termsOverride: true, bookingMode: true, onboardingCompletedAt: true, suspendedAt: true, timezone: true,
+      name: true, logoUrl: true, currency: true, packId: true, termsOverride: true, bookingMode: true, onboardingCompletedAt: true, suspendedAt: true, timezone: true,
       plan: true, planStatus: true, trialEndsAt: true, planOverridePlan: true, planOverrideUntil: true, intendedPlan: true, upgradeBannerDismissedAt: true,
     },
   }),
