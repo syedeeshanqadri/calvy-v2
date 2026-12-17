@@ -12,14 +12,14 @@ const POLL_MS = 10_000;
 const TINTS = ["#CFE6EC", "#FCE3A6", "#DCE5FA"];
 const initials = (n: string) => n.replace(/^Dr\.?\s*/i, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 const STATE = {
-  seeing: { label: "Seeing patients", bg: "#D6F2EE", fg: "#0A5C58" },
-  late: { label: "Running late", bg: "#FDEFC8", fg: "#6B4A00" },
-  idle: { label: "Not started", bg: "#E8ECF2", fg: "#33465E" },
-  closed: { label: "Closed", bg: "#E8ECF2", fg: "#33465E" },
+  seeing: { label: "Seeing patients", bg: "#C4ECE6", fg: "#08524E" },
+  late: { label: "Running late", bg: "#FBE3A8", fg: "#5F4100" },
+  idle: { label: "Not started", bg: "#DDE3EC", fg: "#2E4057" },
+  closed: { label: "Closed", bg: "#DDE3EC", fg: "#2E4057" },
 };
 const CHIPS = {
-  arrived: { label: "Arrived", bg: "#D6F2EE", fg: "#0A5C58" }, walk: { label: "Walk-in", bg: "#E3ECFA", fg: "#123C8C" },
-  way: { label: "On the way", bg: "#FDEFC8", fg: "#6B4A00" }, not: { label: "Not arrived", bg: "#E8ECF2", fg: "#33465E" },
+  arrived: { label: "Arrived", bg: "#C4ECE6", fg: "#08524E" }, walk: { label: "Walk-in", bg: "#D4E3FA", fg: "#123C8C" },
+  way: { label: "On the way", bg: "#FBE3A8", fg: "#5F4100" }, not: { label: "Not arrived", bg: "#DDE3EC", fg: "#2E4057" },
 };
 const NO_ONE: QueueMe = { role: "reception", control: "BOTH", canControl: false };
 
