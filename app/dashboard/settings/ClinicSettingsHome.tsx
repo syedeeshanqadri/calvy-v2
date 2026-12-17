@@ -2,13 +2,14 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { SETTINGS_SECTIONS as SECTIONS } from "@/components/clinic/settingsSections";
 import { GlassApp, GlassPanel } from "@/components/glass";
+import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 
 /** The Free clinic's Settings home: a plain list, one row per section. Owner only. */
 export function ClinicSettingsHome({ clinicName }: { clinicName: string }) {
   return (
+    <DashboardLayout title="Settings" subtitle={clinicName}>
     <GlassApp>
       <div className="l-stack" data-testid="clinic-settings-home">
-        <p className="s-help" style={{ margin: 0 }}>{clinicName}</p>
         <GlassPanel className="s-list">
           {SECTIONS.map((s) => (
             <Link key={s.href} href={s.href} data-testid={`settings-${s.href.split("/").pop()}`}>
@@ -19,5 +20,6 @@ export function ClinicSettingsHome({ clinicName }: { clinicName: string }) {
         </GlassPanel>
       </div>
     </GlassApp>
+    </DashboardLayout>
   );
 }

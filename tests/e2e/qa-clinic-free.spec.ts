@@ -9,13 +9,13 @@ import { PRESETS } from "../../lib/permissions";
 // QA pass over every Free clinic screen (not part of CI): screenshots at 390, 1440 and 1920 px (QA_SIZES overrides, e.g. 1280) for owner, doctor and reception plus the patient pages,
 // and an axe check that must find no serious or critical issue. Run after queue-roles so the clinic has patients:
 //   QA_SHOTS=1 npx playwright test tests/e2e/qa-clinic-free.spec.ts --project=desktop-1440 --workers=1
-// Screenshots go to docs/qa/clinic-free/<width>/. Uses the e2e-queue-clinic fixture; logins are made here with a throwaway password.
+// Screenshots go to docs/qa/clinic-free/v2/<width>/. Uses the e2e-queue-clinic fixture; logins are made here with a throwaway password.
 const SLUG = "e2e-queue-clinic";
 const PW = process.env.TEST_PASSWORD ?? "CalvyDev#2026";
 const OWNER = "e2e-queue-owner@calvy.test";
 const DOCTOR = "qa-doctor@calvy.test";
 const RECEPTION = "qa-reception@calvy.test";
-const OUT = path.resolve(__dirname, "../../docs/qa/clinic-free");
+const OUT = path.resolve(__dirname, "../../docs/qa/clinic-free/v2");
 const HEIGHT: Record<number, number> = { 390: 844, 1280: 800, 1440: 900, 1920: 1080 };
 const SIZES = (process.env.QA_SIZES ?? "390,1440,1920").split(",").map((w) => ({ w: Number(w), h: HEIGHT[Number(w)] ?? 900 }));
 const db = new PrismaClient();
@@ -58,6 +58,7 @@ async function signIn(page: Page, email: string) {
 
 async function shot(page: Page, size: { w: number }, name: string) {
   await page.waitForLoadState("networkidle").catch(() => {});
+  await page.evaluate(() => { document.querySelectorAll("*").forEach((el) => { if ((el as HTMLElement).scrollTop > 0) (el as HTMLElement).scrollTop = 0; }); });
   await page.waitForTimeout(350);
   const dir = path.join(OUT, String(size.w));
   fs.mkdirSync(dir, { recursive: true });

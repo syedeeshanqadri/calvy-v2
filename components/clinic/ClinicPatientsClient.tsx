@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { FullScreenSheet, GlassApp, GlassPanel } from "@/components/glass";
-import { HeaderSlot } from "@/components/dashboard/DashboardLayout";
+import { DashboardLayout, HeaderSlot } from "@/components/dashboard/DashboardLayout";
 import { ShareButton } from "@/components/clinic/ShareButton";
 import { Avatar, RowMenu, SearchBox, StatusBadge, telHref, useDebounced, waHref } from "@/components/clinic/listParts";
 import type { ClinicPatientRow, StatusGroup } from "@/lib/clinicLists";
@@ -40,6 +40,7 @@ export function ClinicPatientsClient() {
   }
 
   return (
+    <DashboardLayout title="Patients" subtitle="Everyone who has booked with you">
     <GlassApp>
       <div className="l-stack" data-testid="clinic-patients">
         <HeaderSlot><span className="ph-stat"><b>{rows ? rows.length : "–"}</b> {dq.trim() ? "matching" : "patients"}</span></HeaderSlot>
@@ -104,5 +105,6 @@ export function ClinicPatientsClient() {
         )}
       </FullScreenSheet>
     </GlassApp>
+    </DashboardLayout>
   );
 }

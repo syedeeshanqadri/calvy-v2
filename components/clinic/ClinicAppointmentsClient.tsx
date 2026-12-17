@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarX } from "lucide-react";
 import { FullScreenSheet, GlassApp, GlassPanel } from "@/components/glass";
-import { HeaderSlot } from "@/components/dashboard/DashboardLayout";
+import { DashboardLayout, HeaderSlot } from "@/components/dashboard/DashboardLayout";
 import { ShareButton } from "@/components/clinic/ShareButton";
 import { NotesBox } from "@/components/clinic/NotesBox";
 import { Avatar, RowMenu, SearchBox, SelectFilter, Segmented, StatusBadge, telHref, useDebounced, waHref } from "@/components/clinic/listParts";
@@ -37,6 +37,7 @@ export function ClinicAppointmentsClient({ doctors }: { doctors: { id: string; n
   useEffect(() => { const t = setInterval(() => void load(), 20_000); return () => clearInterval(t); }, [load]);
 
   return (
+    <DashboardLayout title="Appointments" subtitle="Everyone booked, in one list">
     <GlassApp>
       <div className="l-stack" data-testid="clinic-appointments">
         <HeaderSlot><span className="ph-stat" data-testid="appt-summary"><b>{rows ? rows.length : "–"}</b> {RANGE_LABEL[range].toLowerCase()}</span></HeaderSlot>
@@ -107,6 +108,7 @@ export function ClinicAppointmentsClient({ doctors }: { doctors: { id: string; n
         )}
       </FullScreenSheet>
     </GlassApp>
+    </DashboardLayout>
   );
 }
 

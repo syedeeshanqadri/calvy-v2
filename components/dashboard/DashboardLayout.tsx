@@ -61,7 +61,7 @@ export function DashboardLayout({ children, title, subtitle }: DashboardLayoutPr
             <RefreshCw size={18} className={refreshing ? "animate-spin mb-2" : "mb-2"} style={refreshing ? undefined : { transform: `rotate(${(pull / PULL_THRESHOLD) * 270}deg)`, opacity: Math.min(1, pull / 40) }} />
           </div>
         )}
-        <div className={inChrome ? "cs-page p-4 sm:p-6 lg:p-8 pb-mobile-nav sm:pb-mobile-nav lg:pb-8 w-full" : "p-4 sm:p-6 pb-mobile-nav sm:pb-mobile-nav md:pb-6 max-w-[1600px] mx-auto"}>
+        <div className={inChrome ? "cs-page p-4 sm:p-6 lg:p-8 lg:pt-2 pb-mobile-nav sm:pb-mobile-nav lg:pb-8 w-full" : "p-4 sm:p-6 pb-mobile-nav sm:pb-mobile-nav md:pb-6 max-w-[1600px] mx-auto"}>
           {inChrome && (
             <div className="ph">
               <div style={{ minWidth: 0 }}><h1 className="ph-title">{title}</h1>{subtitle && <p className="ph-sub">{subtitle}</p>}</div>
