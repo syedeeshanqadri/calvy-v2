@@ -79,7 +79,7 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
   const directions = directionsHref({ mapsUrl: clinic.mapsUrl, address: clinic.address, name: clinic.name });
 
   return (
-    <GlassApp className="p-4 sm:p-8" >
+    <GlassApp className="pt p-4 sm:p-8">
       <div style={{ maxWidth: 520, margin: "0 auto", display: "grid", gap: 14, position: "relative" }} data-testid="clinic-book" data-step={step}>
         <header style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {clinic.logoUrl /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={clinic.logoUrl} alt="" width={44} height={44} style={{ borderRadius: 14, objectFit: "cover" }} /> : <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, background: "#123C8C", display: "grid", placeItems: "center" }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></span>}
@@ -96,7 +96,7 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
             <div className="b-label">1 · CHOOSE DOCTOR</div>
             {doctors.length === 0 && <GlassPanel style={{ padding: 20 }}><p className="g-muted" style={{ margin: 0 }}>This clinic has not opened bookings yet.</p></GlassPanel>}
             <section aria-label="Choose a doctor" style={{ display: "grid", gap: 12 }}>
-              {doctors.filter((d) => !followDoctor || d.id === followDoctor.id).map((d, i) => {
+              {doctors.filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i).filter((d) => !followDoctor || d.id === followDoctor.id).map((d, i) => {
                 const on = doctor?.id === d.id;
                 return (
                   <button key={d.id} type="button" className={`g-panel b-doc${on ? " b-on" : ""}`} aria-pressed={on} onClick={() => { setDoctor(d); setError(""); }} data-testid="pick-doctor">
@@ -145,7 +145,7 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
             )}
             {session && (() => { const t = previewToken(session); return t ? (
               <div className="b-token" data-testid="token-preview">
-                <div style={{ textAlign: "center" }}><div style={{ fontSize: 11, color: "#BFD6FF", fontWeight: 700 }}>YOUR TOKEN</div><div className="g-display" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1 }}>{t.number}</div></div>
+                <div style={{ textAlign: "center" }}><div style={{ fontSize: 11, color: "#BFD6FF", fontWeight: 700 }}>YOUR TOKEN</div><div className="g-display" style={{ fontSize: 40, fontWeight: 600, lineHeight: 1 }}>{t.number}</div></div>
                 <div style={{ fontSize: 14, lineHeight: 1.4 }}>Estimated time<br /><span style={{ fontSize: 20, fontWeight: 700 }}>around {t.time}</span></div>
               </div>
             ) : null; })()}
@@ -178,7 +178,7 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
                 : <p style={{ margin: 0 }}>No confirmation fee. You pay the doctor&apos;s fee at the clinic{followUp ? " unless this is your free follow-up" : ""}.</p>}
             </GlassPanel>
             {error && <p role="alert" className="g-error">{error}</p>}
-            <GlassButton type="submit" tone="primary" disabled={busy} data-testid="book-submit">{busy ? "Please wait…" : fee > 0 ? `Pay ${rupees(fee)} and get my token` : "Get my token"}</GlassButton>
+            <button type="submit" className="b-cta" disabled={busy} data-testid="book-submit">{busy ? "Please wait…" : fee > 0 ? `Confirm & pay ${rupees(fee)}` : "Confirm · get my token"}</button>
           </form>
         )}
 
@@ -186,7 +186,7 @@ export function ClinicBookClient({ clinic, doctors, followUp }: { clinic: BookCl
           <section aria-label="Your token" style={{ display: "grid", gap: 14 }} data-testid="book-done">
             <GlassPanel dark style={{ padding: 28, textAlign: "center" }}>
               <p style={{ margin: 0, opacity: 0.85 }}>You are booked</p>
-              <p className="g-display" style={{ margin: "6px 0", fontSize: 72, fontWeight: 800, lineHeight: 1 }} data-testid="token-number">#{done.number}</p>
+              <p className="g-display" style={{ margin: "6px 0", fontSize: 64, fontWeight: 600, lineHeight: 1 }} data-testid="token-number">#{done.number}</p>
               <p style={{ margin: 0 }}>{done.staffName ?? doctor?.name} · {done.dateLabel}</p>
               {done.estimatedTime && <p style={{ margin: "4px 0 0" }}>Around <b>{done.estimatedTime}</b></p>}
             </GlassPanel>
