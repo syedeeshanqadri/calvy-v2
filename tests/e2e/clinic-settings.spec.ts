@@ -78,7 +78,7 @@ test("queue control and the notes toggle save, and booking rules take days ahead
   await page.goto("/dashboard/settings/queue-control");
   await page.locator('input[name="queue-control"][value="DOCTORS"]:visible').check();
   await page.locator('[data-testid="notes-for-reception"]:visible').check();
-  await page.getByRole("button", { name: "Save" }).and(page.locator(":visible")).click();
+  await page.getByRole("button", { name: "Save changes" }).and(page.locator(":visible")).click();
   await expect(page.getByRole("status").and(page.locator(":visible"))).toHaveText("Saved.");
   let s = await (await page.request.get("/api/clinic/settings")).json();
   expect(s.queueControl).toBe("DOCTORS");

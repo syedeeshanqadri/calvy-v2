@@ -7,7 +7,7 @@ import { SETTINGS_SECTIONS } from "./settingsSections";
 export function SettingsNav() {
   const pathname = usePathname();
   return (
-    <nav className="g-setnav g-panel" aria-label="Settings sections">
+    <nav className="g-setnav" aria-label="Settings sections">
       <Link href="/dashboard/settings" className="g-setlink" aria-current={pathname === "/dashboard/settings" ? "page" : undefined}>All settings</Link>
       {SETTINGS_SECTIONS.map((s) => {
         const active = pathname === s.href || pathname.startsWith(s.href + "/");

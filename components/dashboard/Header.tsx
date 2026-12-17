@@ -11,6 +11,7 @@ import { useFreeClinicShell } from "@/components/providers/ShellProvider";
 import { ShareButton } from "@/components/clinic/ShareButton";
 import { useNarrow } from "@/lib/useNarrow";
 import { useBilling } from "@/components/providers/BillingProvider";
+import { AccountMenu } from "./AccountMenu";
 
 interface Notification {
   id: string;
@@ -111,15 +112,15 @@ export function Header({ title, subtitle }: HeaderProps) {
         </Link>
 
         {/* Title */}
-        <div className="flex-1 min-w-0">
+        {freeClinic ? <div className="flex-1" /> : <div className="flex-1 min-w-0">
           <h1 className="font-syne font-bold text-[14px] min-[420px]:text-[15px] md:text-lg leading-tight line-clamp-2 md:truncate">{title}</h1>
           {subtitle && <p className="text-xs text-[#6b6b80] hidden md:block">{subtitle}</p>}
-        </div>
+        </div>}
 
         {/* Right actions */}
         <div className="flex items-center gap-1 flex-shrink-0">
           {/* Free plan: a clear way to the upgrade page, for the owner. */}
-          {billing.isFree && billing.available && (
+          {!freeClinic && billing.isFree && billing.available && (
             <>
               {/* Under ~420px a round icon button, so the greeting keeps its room; wider screens get the labelled button. */}
               <Link href="/dashboard/billing" data-testid="header-upgrade-compact" aria-label="Upgrade your plan" title="Upgrade" className="min-[420px]:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#0f0f1a] text-white mr-1"><Sparkles size={16} /></Link>
@@ -130,7 +131,7 @@ export function Header({ title, subtitle }: HeaderProps) {
           {/* Help — desktop only */}
           <button
             onClick={() => { setToast("Help center coming soon!"); setTimeout(() => setToast(""), 3000); }}
-            className="hidden md:flex p-2 rounded-xl text-[#6b6b80] hover:bg-[#f8f7f4] hover:text-[#0f0f1a] transition-colors"
+            className={freeClinic ? "hidden" : "hidden md:flex p-2 rounded-xl text-[#6b6b80] hover:bg-[#f8f7f4] hover:text-[#0f0f1a] transition-colors"}
             title="Help"
           >
             <HelpCircle size={18} />
@@ -154,7 +155,7 @@ export function Header({ title, subtitle }: HeaderProps) {
           </button>
 
           {/* Sign out — desktop only */}
-          {!sidePanel && <button
+          {!freeClinic && <button
             onClick={async () => { await releaseThisDevice(); await signOut({ callbackUrl: "/login" }); }}
             className="hidden md:flex p-2 rounded-xl text-[#6b6b80] hover:bg-[#f8f7f4] hover:text-red-500 transition-colors"
             title="Sign out"
@@ -163,7 +164,8 @@ export function Header({ title, subtitle }: HeaderProps) {
           </button>}
 
           {/* Profile chip */}
-          {!sidePanel && <div className="flex items-center gap-2.5 pl-2 min-[420px]:pl-3 ml-0 min-[420px]:ml-1 border-l border-[#e8e6e0]">
+          {freeClinic && !sidePanel && <AccountMenu variant="top" />}
+          {!freeClinic && <div className="flex items-center gap-2.5 pl-2 min-[420px]:pl-3 ml-0 min-[420px]:ml-1 border-l border-[#e8e6e0]">
             <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
               {initials}
             </div>

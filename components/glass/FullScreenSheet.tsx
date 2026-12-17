@@ -27,7 +27,7 @@ export function FullScreenSheet({ open, title, onClose, children }: { open: bool
     <div className="g-sheet-wrap" ref={ref} role="dialog" aria-modal="true" aria-label={title}>
       <div className="g-sheet">
         <div className="g-sheet-head">
-          <h2 className="g-display" style={{ fontSize: 20, fontWeight: 700, flex: 1, margin: 0 }}>{title}</h2>
+          <h2 className="g-display g-sheet-title">{title}</h2>
           <button type="button" className="g-btn" onClick={onClose}>Close</button>
         </div>
         <div className="g-sheet-body">{children}</div>

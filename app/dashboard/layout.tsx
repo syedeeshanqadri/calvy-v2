@@ -37,7 +37,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   let completedAt: Date | null = null;
   let bizLoaded = false;
   let plan: string | null = null;
-  let brand: { name: string; logoUrl: string | null } | null = null;
+  let brand: { name: string; logoUrl: string | null; role: string } | null = null;
 
   const access = await resolveAccess(session);
   if (session?.user?.businessId || (access && !access.isOwner)) {
@@ -52,7 +52,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       completedAt = biz?.onboardingCompletedAt ?? null;
       bizLoaded = !!biz;
       plan = biz?.plan ?? null;
-      brand = biz ? { name: biz.name, logoUrl: biz.logoUrl ?? null } : null;
+      brand = biz ? { name: biz.name, logoUrl: biz.logoUrl ?? null, role: access?.roleName ?? "Owner" } : null;
     } catch {
       // DB cold-start — fall back to USD, page will still render
     }

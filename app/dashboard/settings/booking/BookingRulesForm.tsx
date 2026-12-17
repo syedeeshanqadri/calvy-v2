@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { GlassButton, GlassPanel } from "@/components/glass";
+import { GlassPanel } from "@/components/glass";
+import { SaveBar } from "@/components/clinic/SaveBar";
 import { useSave } from "@/components/clinic/useSave";
 
 const CLOSES = [
@@ -11,10 +12,12 @@ const CLOSES = [
 export function BookingRulesForm({ initial }: { initial: { maxAdvanceDays: number; bookingClosesMin: number | null } }) {
   const [days, setDays] = useState(String(initial.maxAdvanceDays));
   const [closes, setCloses] = useState<number | null>(initial.bookingClosesMin);
+  const [base, setBase] = useState({ days: String(initial.maxAdvanceDays), closes: initial.bookingClosesMin as number | null });
+  const dirty = days !== base.days || closes !== base.closes;
   const save = useSave();
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void save.run("/api/clinic/settings", "PATCH", { maxAdvanceDays: Number(days), bookingClosesMin: closes }); }} style={{ display: "grid", gap: 14 }}>
-      <GlassPanel large style={{ padding: 20, display: "grid", gap: 14 }}>
+    <form onSubmit={(e) => { e.preventDefault(); void save.run("/api/clinic/settings", "PATCH", { maxAdvanceDays: Number(days), bookingClosesMin: closes }).then((r) => { if (r.ok) setBase({ days, closes }); }); }} style={{ display: "grid", gap: 16 }}>
+      <GlassPanel className="s-card">
         <label className="g-field">How many days ahead can patients book?
           <input className="g-input" type="number" inputMode="numeric" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} required />
         </label>
@@ -25,12 +28,10 @@ export function BookingRulesForm({ initial }: { initial: { maxAdvanceDays: numbe
               <button key={String(c.value)} type="button" className="g-chip" aria-pressed={closes === c.value} onClick={() => setCloses(c.value)}>{c.label}</button>
             ))}
           </div>
-          <span className="g-muted" style={{ fontSize: 13 }}>Applies to every doctor. Reception can still add walk-ins after it closes.</span>
+          <span className="s-help">Applies to every doctor. Reception can still add walk-ins after it closes.</span>
         </fieldset>
       </GlassPanel>
-      {save.error && <p role="alert" className="g-error">{save.error}</p>}
-      {save.ok && <p role="status" className="g-ok">{save.ok}</p>}
-      <GlassButton type="submit" tone="primary" disabled={save.busy}>{save.busy ? "Saving…" : "Save"}</GlassButton>
+      <SaveBar dirty={dirty} busy={save.busy} error={save.error} ok={save.ok} onDiscard={() => { setDays(base.days); setCloses(base.closes); }} />
     </form>
   );
 }

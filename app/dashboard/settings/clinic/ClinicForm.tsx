@@ -1,12 +1,15 @@
 "use client";
 import { useState } from "react";
-import { GlassButton, GlassPanel } from "@/components/glass";
+import { GlassPanel } from "@/components/glass";
+import { SaveBar } from "@/components/clinic/SaveBar";
 import { uploadPhoto, useSave } from "@/components/clinic/useSave";
 
 type Form = { name: string; address: string; phone: string; mapsUrl: string; logoUrl: string };
 
 export function ClinicForm({ initial }: { initial: Form }) {
   const [f, setF] = useState(initial);
+  const [base, setBase] = useState(initial);
+  const dirty = JSON.stringify(f) !== JSON.stringify(base);
   const [uploading, setUploading] = useState(false);
   const save = useSave();
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -20,8 +23,8 @@ export function ClinicForm({ initial }: { initial: Form }) {
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void save.run("/api/clinic/settings", "PATCH", f); }} style={{ display: "grid", gap: 14 }}>
-      <GlassPanel large style={{ padding: 20, display: "grid", gap: 14 }}>
+    <form onSubmit={(e) => { e.preventDefault(); void save.run("/api/clinic/settings", "PATCH", f).then((r) => { if (r.ok) setBase(f); }); }} style={{ display: "grid", gap: 16 }}>
+      <GlassPanel className="s-card">
         <label className="g-field">Clinic name<input className="g-input" value={f.name} onChange={set("name")} required maxLength={120} /></label>
         <label className="g-field">Address<input className="g-input" value={f.address} onChange={set("address")} maxLength={300} autoComplete="street-address" /></label>
         <label className="g-field">Phone<input className="g-input" value={f.phone} onChange={set("phone")} inputMode="tel" maxLength={40} autoComplete="tel" /></label>
@@ -29,15 +32,13 @@ export function ClinicForm({ initial }: { initial: Form }) {
         <div className="g-field">
           Logo
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-            {f.logoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={f.logoUrl} alt="Clinic logo" width={72} height={72} style={{ borderRadius: 16, objectFit: "cover" }} /> : <span className="g-muted">No logo yet</span>}
-            <label className="g-btn" style={{ cursor: "pointer" }}>{uploading ? "Uploading…" : f.logoUrl ? "Change logo" : "Upload logo"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} aria-label="Upload logo" /></label>
-            {f.logoUrl && <GlassButton onClick={() => setF({ ...f, logoUrl: "" })}>Remove</GlassButton>}
+            {f.logoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={f.logoUrl} alt="Clinic logo" width={56} height={56} style={{ borderRadius: 12, objectFit: "cover" }} /> : <span className="g-muted">No logo yet</span>}
+            <label className="btn" style={{ cursor: "pointer" }}>{uploading ? "Uploading…" : f.logoUrl ? "Change logo" : "Upload logo"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} aria-label="Upload logo" /></label>
+            {f.logoUrl && <button type="button" className="btn" onClick={() => setF({ ...f, logoUrl: "" })}>Remove</button>}
           </div>
         </div>
       </GlassPanel>
-      {save.error && <p role="alert" className="g-error">{save.error}</p>}
-      {save.ok && <p role="status" className="g-ok">{save.ok}</p>}
-      <GlassButton type="submit" tone="primary" disabled={save.busy || uploading}>{save.busy ? "Saving…" : "Save"}</GlassButton>
+      <SaveBar dirty={dirty || uploading} busy={save.busy || uploading} error={save.error} ok={save.ok} onDiscard={() => setF(base)} />
     </form>
   );
 }
