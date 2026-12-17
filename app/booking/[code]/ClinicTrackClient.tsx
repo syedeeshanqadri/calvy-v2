@@ -44,7 +44,7 @@ export function ClinicTrackClient({ code, initial, back }: { code: string; initi
   const late = view.lateMinutes > 0 && view.state === "waiting";
 
   return (
-    <GlassApp className="p-4 sm:p-8">
+    <GlassApp className="pt p-4 sm:p-8">
       <main style={{ maxWidth: 520, margin: "0 auto", display: "grid", gap: 14, position: "relative" }} data-testid="clinic-track" data-state={view.state}>
         <a href={back.href} className="g-btn" style={{ justifySelf: "start", textDecoration: "none" }}>← {back.label}</a>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -94,7 +94,7 @@ export function ClinicTrackClient({ code, initial, back }: { code: string; initi
         {view.state === "serving" && (
           <GlassPanel dark style={{ padding: 28, textAlign: "center" }}>
             <p style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>It is your turn</p>
-            <p className="g-display" style={{ margin: "6px 0", fontSize: 76, fontWeight: 800, lineHeight: 1 }}>#{view.yourToken}</p>
+            <p className="g-display" style={{ margin: "6px 0", fontSize: 64, fontWeight: 600, lineHeight: 1 }}>#{view.yourToken}</p>
             <p style={{ margin: 0 }}>Please go to {staffName ?? "the doctor"} now.</p>
           </GlassPanel>
         )}

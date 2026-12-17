@@ -60,7 +60,7 @@ async function shot(page: Page, size: { w: number }, name: string) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.evaluate(() => { document.querySelectorAll("*").forEach((el) => { if ((el as HTMLElement).scrollTop > 0) (el as HTMLElement).scrollTop = 0; }); });
   await page.waitForTimeout(350);
-  const dir = path.join(OUT, String(size.w));
+  const dir = name.startsWith("patient-") ? path.join(OUT, "patient", String(size.w)) : path.join(OUT, String(size.w));
   fs.mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: !(await page.locator("[role=dialog]").count()) });
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

@@ -25,6 +25,9 @@ test("a patient books a token, follows it live, gets the running-late notice, an
   await page.goto(`/${SLUG}/book`);
   const flow = page.getByTestId("clinic-book");
   await expect(flow).toHaveAttribute("data-step", "1");
+  // Every doctor is offered once (a patient must never see the same doctor twice).
+  const names = await page.getByTestId("pick-doctor").locator("b").allTextContents();
+  expect(new Set(names).size).toBe(names.length);
   await page.getByTestId("pick-doctor").filter({ hasText: "Dr B" }).click();
   await expect(flow).toHaveAttribute("data-step", "2");
   await page.getByRole("group", { name: "Day" }).getByRole("button").nth(3).click();
