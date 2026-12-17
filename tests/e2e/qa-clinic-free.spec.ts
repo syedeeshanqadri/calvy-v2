@@ -15,7 +15,7 @@ const PW = process.env.TEST_PASSWORD ?? "CalvyDev#2026";
 const OWNER = "e2e-queue-owner@calvy.test";
 const DOCTOR = "qa-doctor@calvy.test";
 const RECEPTION = "qa-reception@calvy.test";
-const OUT = path.resolve(__dirname, "../../docs/qa/clinic-free/v2");
+const OUT = path.resolve(__dirname, "../../docs/qa/clinic-free/" + (process.env.QA_OUT ?? "v2"));
 const HEIGHT: Record<number, number> = { 390: 844, 1280: 800, 1440: 900, 1920: 1080 };
 const SIZES = (process.env.QA_SIZES ?? "390,1440,1920").split(",").map((w) => ({ w: Number(w), h: HEIGHT[Number(w)] ?? 900 }));
 const db = new PrismaClient();

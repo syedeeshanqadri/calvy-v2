@@ -104,10 +104,10 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
             <div className="g-muted" style={{ fontSize: 13, lineHeight: "18px" }}><span suppressHydrationWarning>{greeting()}</span> · {clinicName}</div>
             <h2 className="g-display" style={{ margin: "2px 0 6px", fontSize: 20, lineHeight: "28px", fontWeight: 600 }}>{heading}</h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 13 }}>
-              {session?.staffSpecialty && <span className="q-pill" style={{ background: "#E3ECFA", color: "#123C8C" }}>{session.staffSpecialty}</span>}
-              {session && <span className="q-pill" style={{ background: "#D6F2EE", color: "#0A5C58" }}>{session.name} · {session.startTime} – {session.endTime}</span>}
-              <span className="q-pill" style={{ background: "#E8ECF2", color: "#33465E" }}>{dateLabel(date)}</span>
-              {late && <span data-testid="late-chip" className="q-pill" style={{ background: "#FDEFC8", color: "#6B4A00" }}>{late}</span>}
+              {session?.staffSpecialty && <span className="q-pill" style={{ background: "#D4E3FA", color: "#123C8C" }}>{session.staffSpecialty}</span>}
+              {session && <span className="q-pill" style={{ background: "#C4ECE6", color: "#08524E" }}>{session.name} · {session.startTime} – {session.endTime}</span>}
+              <span className="q-pill" style={{ background: "#DDE3EC", color: "#2E4057" }}>{dateLabel(date)}</span>
+              {late && <span data-testid="late-chip" className="q-pill" style={{ background: "#FBE3A8", color: "#5F4100" }}>{late}</span>}
             </div>
           </div>
           <WelcomeArt />
@@ -221,9 +221,9 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
 const field = { minHeight: 48, borderRadius: 14, border: "1px solid var(--g-border)", background: "rgba(255,255,255,.8)", padding: "0 12px", fontSize: 16 } as const;
 
 const CHIP: Record<CheckIn, { bg: string; fg: string; label: string }> = {
-  ARRIVED: { bg: "#D6F2EE", fg: "#0A5C58", label: "Arrived" },
-  ON_THE_WAY: { bg: "#FDEFC8", fg: "#6B4A00", label: "On the way" },
-  NOT_ARRIVED: { bg: "#E8ECF2", fg: "#33465E", label: "Not arrived" },
+  ARRIVED: { bg: "#C4ECE6", fg: "#08524E", label: "Arrived" },
+  ON_THE_WAY: { bg: "#FBE3A8", fg: "#5F4100", label: "On the way" },
+  NOT_ARRIVED: { bg: "#DDE3EC", fg: "#2E4057", label: "Not arrived" },
 };
 
 function WaitingRow({ r, disabled, onCheckIn }: { r: QueueRow; disabled: boolean; onCheckIn: (v: CheckIn) => void }) {

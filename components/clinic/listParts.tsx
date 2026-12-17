@@ -57,8 +57,8 @@ export function RowMenu({ label, onOpen }: { label: string; onOpen: () => void }
 }
 
 const TONE: Record<StatusGroup, { bg: string; fg: string }> = {
-  waiting: { bg: "#FDEFC8", fg: "#6B4A00" }, upcoming: { bg: "#E3ECFA", fg: "#123C8C" }, seen: { bg: "#D6F2EE", fg: "#0A5C58" },
-  missed: { bg: "#FBE1E1", fg: "#8A1C1C" }, cancelled: { bg: "#E8ECF2", fg: "#33465E" }, pending: { bg: "#FDEFC8", fg: "#6B4A00" },
+  waiting: { bg: "#FBE3A8", fg: "#5F4100" }, upcoming: { bg: "#D4E3FA", fg: "#123C8C" }, seen: { bg: "#C4ECE6", fg: "#08524E" },
+  missed: { bg: "#F8D4D4", fg: "#7F1717" }, cancelled: { bg: "#DDE3EC", fg: "#2E4057" }, pending: { bg: "#FBE3A8", fg: "#5F4100" },
 };
 export function StatusBadge({ group }: { group: StatusGroup }) {
   const t = TONE[group];
