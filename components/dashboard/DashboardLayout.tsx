@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { PULL_THRESHOLD, usePullToRefresh } from "@/lib/usePullToRefresh";
@@ -19,6 +20,14 @@ function subscribeNarrow(cb: () => void) {
   const m = window.matchMedia(NARROW);
   m.addEventListener("change", cb);
   return () => m.removeEventListener("change", cb);
+}
+
+/** A list page puts a compact stat ("0 today") on the right of the page header. */
+export function HeaderSlot({ children }: { children: React.ReactNode }) {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  const anchor = useRef<HTMLSpanElement>(null);
+  useEffect(() => { setEl(anchor.current?.closest(".cs-page")?.querySelector<HTMLElement>('[data-slot="page-header-right"]') ?? null); }, []);
+  return <><span ref={anchor} hidden />{el ? createPortal(children, el) : null}</>;
 }
 
 interface DashboardLayoutProps {
@@ -52,7 +61,13 @@ export function DashboardLayout({ children, title, subtitle }: DashboardLayoutPr
             <RefreshCw size={18} className={refreshing ? "animate-spin mb-2" : "mb-2"} style={refreshing ? undefined : { transform: `rotate(${(pull / PULL_THRESHOLD) * 270}deg)`, opacity: Math.min(1, pull / 40) }} />
           </div>
         )}
-        <div className={inChrome ? "p-4 sm:p-6 lg:p-8 pb-mobile-nav sm:pb-mobile-nav lg:pb-8 w-full" : "p-4 sm:p-6 pb-mobile-nav sm:pb-mobile-nav md:pb-6 max-w-[1600px] mx-auto"}>
+        <div className={inChrome ? "cs-page p-4 sm:p-6 lg:p-8 lg:pt-2 pb-mobile-nav sm:pb-mobile-nav lg:pb-8 w-full" : "p-4 sm:p-6 pb-mobile-nav sm:pb-mobile-nav md:pb-6 max-w-[1600px] mx-auto"}>
+          {inChrome && (
+            <div className="ph">
+              <div style={{ minWidth: 0 }}><h1 className="ph-title">{title}</h1>{subtitle && <p className="ph-sub">{subtitle}</p>}</div>
+              <div className="ph-right" data-slot="page-header-right" />
+            </div>
+          )}
           {children}
         </div>
       </main>

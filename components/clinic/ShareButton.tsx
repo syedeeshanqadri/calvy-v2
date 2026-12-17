@@ -6,7 +6,7 @@ import { FullScreenSheet, GlassApp, GlassButton, GlassPanel } from "@/components
 import { shareText, whatsappShareUrl } from "@/lib/clinicShare";
 
 /** "Share" in the header of a Free clinic: copy the booking link, send it on WhatsApp, or download the QR poster (owner). */
-export function ShareButton({ variant = "header", collapsed = false }: { variant?: "header" | "side"; collapsed?: boolean } = {}) {
+export function ShareButton({ variant = "header", collapsed = false }: { variant?: "header" | "side" | "inline"; collapsed?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState<{ name: string; bookingUrl: string; canPrint: boolean } | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
@@ -31,9 +31,11 @@ export function ShareButton({ variant = "header", collapsed = false }: { variant
   return (
     <>
       {variant === "side" ? (
-        <button type="button" onClick={() => void show()} data-testid="share-button" title="Share" className="cs-sharebtn">
-          <Share2 size={18} aria-hidden="true" />{collapsed ? <span className="sr-only">Share</span> : <span>Share booking link</span>}
+        <button type="button" onClick={() => void show()} data-testid="share-button" title="Share booking link" className="cs-sharebtn">
+          <Share2 size={16} aria-hidden="true" />{collapsed ? <span className="sr-only">Share</span> : <span>Share booking link</span>}
         </button>
+      ) : variant === "inline" ? (
+        <button type="button" onClick={() => void show()} className="btn" data-testid="share-inline"><Share2 size={16} aria-hidden="true" />Share booking link</button>
       ) : (
         <button type="button" onClick={() => void show()} data-testid="share-button" className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-xl border border-[#e8e6e0] text-sm font-semibold text-[#0f0f1a] hover:bg-[#f8f7f4]">
           <Share2 size={16} aria-hidden="true" /><span className="hidden min-[420px]:inline">Share</span><span className="min-[420px]:hidden sr-only">Share</span>

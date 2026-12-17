@@ -95,3 +95,31 @@ test("phones get the bottom bar and no side panel", async ({ browser }) => {
   await expect(page.getByRole("link", { name: "Queue" }).last()).toBeVisible();
   await ctx.close();
 });
+
+test("v2: no Upgrade button, a quiet Share, and the account menu holds Account and Sign out", async ({ browser }) => {
+  test.skip(test.info().project.name !== "desktop-1440", "desktop only");
+  const { ctx, page } = await open(browser, 1440, 900);
+  await page.goto("/dashboard/queue");
+  await page.waitForLoadState("networkidle");
+  const side = page.getByTestId("clinic-side");
+  await expect(side.getByText("Free plan")).toBeVisible();
+  await expect(page.getByRole("link", { name: /upgrade/i })).toHaveCount(0);
+  await expect(side.getByTestId("share-button")).toBeVisible();
+  await expect(side.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await side.getByTestId("account-menu").click();
+  await expect(side.getByRole("menuitem", { name: "Account" })).toBeVisible();
+  await expect(side.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+  await ctx.close();
+});
+
+test("v2: the phone bottom bar is 64px high with four items and no More", async ({ browser }) => {
+  const { ctx, page } = await open(browser, 390, 844);
+  await page.goto("/dashboard/queue");
+  await page.waitForLoadState("networkidle");
+  const bar = page.locator("nav.fixed.bottom-0:visible");
+  await expect(bar.getByRole("link")).toHaveCount(4);
+  await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0);
+  const b = await bar.locator("> div").boundingBox();
+  expect(Math.round(b!.height)).toBe(64);
+  await ctx.close();
+});

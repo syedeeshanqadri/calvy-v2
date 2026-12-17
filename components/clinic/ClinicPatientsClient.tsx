@@ -1,8 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { UserRound } from "lucide-react";
 import { FullScreenSheet, GlassApp, GlassPanel } from "@/components/glass";
-import { Avatar, SearchBox, StatusBadge, telHref, useDebounced, waHref } from "@/components/clinic/listParts";
+import { DashboardLayout, HeaderSlot } from "@/components/dashboard/DashboardLayout";
+import { ShareButton } from "@/components/clinic/ShareButton";
+import { Avatar, RowMenu, SearchBox, StatusBadge, telHref, useDebounced, waHref } from "@/components/clinic/listParts";
 import type { ClinicPatientRow, StatusGroup } from "@/lib/clinicLists";
 
 type Visit = { id: string; date: string; time: string; token: number | null; doctor: string | null; service: string; group: StatusGroup; fee: number; forName: string | null; age: number | null; gender: string | null; note: string | null };
@@ -37,46 +40,45 @@ export function ClinicPatientsClient() {
   }
 
   return (
-    <GlassApp className="rounded-3xl p-4 sm:p-6">
-      <div style={{ display: "grid", gap: 14 }} data-testid="clinic-patients">
-        <section className="g-panel g-panel-lg l-head">
-          <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-            <div className="g-muted" style={{ fontSize: 14, fontWeight: 500 }}>Everyone who has booked with you</div>
-            <h1 className="g-display" style={{ margin: "2px 0 0", fontSize: 34, letterSpacing: "-0.02em" }}>Patients</h1>
-          </div>
-          <div className="l-dark"><span className="l-cap">{dq.trim() ? "MATCHING" : "PATIENTS"}</span><span className="g-display l-big">{rows ? rows.length : "–"}</span></div>
-        </section>
-        <div className="g-bar"><SearchBox value={q} onChange={setQ} placeholder="Search name, phone or email" /></div>
+    <DashboardLayout title="Patients" subtitle="Everyone who has booked with you">
+    <GlassApp>
+      <div className="l-stack" data-testid="clinic-patients">
+        <HeaderSlot><span className="ph-stat"><b>{rows ? rows.length : "–"}</b> {dq.trim() ? "matching" : "patients"}</span></HeaderSlot>
+        <div className="l-toolbar"><SearchBox value={q} onChange={setQ} placeholder="Search name, phone or email" /></div>
         {error && <p role="alert" className="g-error">{error}</p>}
-        {rows === null ? <p className="g-muted">Loading…</p> : rows.length === 0 ? (
-          <GlassPanel style={{ padding: 24, textAlign: "center" }}><p style={{ margin: 0, fontSize: 18 }}>{dq.trim() ? "No patient matches that." : "No patients yet."}</p></GlassPanel>
-        ) : (
-          <>
-          <div className="g-thead g-prow" aria-hidden="true"><span /><span>Patient</span><span>Phone</span><span>Email</span><span>Visits</span></div>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
-            {rows.map((p) => (
-              <li key={p.id}>
-                <button type="button" className="g-panel g-row g-prow" style={{ border: "none", width: "100%", textAlign: "left", cursor: "pointer" }} onClick={() => void openPatient(p.id)} disabled={loadingId === p.id} data-testid="patient-row">
-                  <Avatar name={p.name} />
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <b style={{ display: "block", fontSize: 18, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</b>
-                    <span className="g-muted g-sub" style={{ fontSize: 14 }}>{p.phone || p.email || "No contact"}</span>
-                  </span>
-                  <span className="g-col g-muted">{p.phone || "–"}</span>
-                  <span className="g-col g-muted" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.email || "–"}</span>
-                  <span style={{ textAlign: "right" }}><b style={{ display: "block", fontSize: 18 }}>{p.visits}</b><span className="g-muted" style={{ fontSize: 12 }}>{p.visits === 1 ? "visit" : "visits"}</span></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          </>
-        )}
+        <div className="l-table">
+          {rows === null ? <p className="g-muted" style={{ margin: 0, padding: 24 }}>Loading…</p> : rows.length === 0 ? (
+            <div className="l-empty">
+              <UserRound size={28} strokeWidth={1.5} aria-hidden="true" />
+              <h3>{dq.trim() ? "No patient matches that" : "No patients yet"}</h3>
+              <p>{dq.trim() ? "Check the spelling or search by phone." : "Patients appear here after their first booking."}</p>
+              {!dq.trim() && <ShareButton variant="inline" />}
+            </div>
+          ) : (
+            <>
+              <div className="l-head l-colP" aria-hidden="true"><span>Patient</span><span>Phone</span><span>Email</span><span>Visits</span></div>
+              <ul className="l-body">
+                {rows.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" className="l-main l-row l-colP" onClick={() => void openPatient(p.id)} disabled={loadingId === p.id} data-testid="patient-row">
+                      <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}><Avatar name={p.name} size={32} /><span className="l-primary">{p.name}</span></span>
+                      <span className="l-secondary">{p.phone || "–"}</span>
+                      <span className="l-secondary l-hide">{p.email || "–"}</span>
+                      <span style={{ fontVariantNumeric: "tabular-nums" }}>{p.visits} {p.visits === 1 ? "visit" : "visits"}</span>
+                    </button>
+                    <RowMenu label={`Actions for ${p.name}`} onOpen={() => void openPatient(p.id)} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       </div>
 
       <FullScreenSheet open={!!detail} title={detail?.patient.name ?? ""} onClose={() => setDetail(null)}>
         {detail && (
           <div style={{ display: "grid", gap: 14, maxWidth: 960, margin: "0 auto" }} data-testid="patient-detail">
-            <GlassPanel large style={{ padding: 20, display: "flex", gap: 16, alignItems: "center" }}>
+            <GlassPanel style={{ padding: 20, display: "flex", gap: 16, alignItems: "center" }}>
               <Avatar name={detail.patient.name} size={64} />
               <div style={{ minWidth: 0 }}>
                 <h3 className="g-display" style={{ margin: 0, fontSize: 22 }}>{detail.patient.name}</h3>
@@ -103,5 +105,6 @@ export function ClinicPatientsClient() {
         )}
       </FullScreenSheet>
     </GlassApp>
+    </DashboardLayout>
   );
 }

@@ -1,9 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { CalendarX } from "lucide-react";
 import { FullScreenSheet, GlassApp, GlassPanel } from "@/components/glass";
+import { DashboardLayout, HeaderSlot } from "@/components/dashboard/DashboardLayout";
+import { ShareButton } from "@/components/clinic/ShareButton";
 import { NotesBox } from "@/components/clinic/NotesBox";
-import { Avatar, Chips, SearchBox, StatusBadge, telHref, useDebounced, waHref } from "@/components/clinic/listParts";
+import { Avatar, RowMenu, SearchBox, SelectFilter, Segmented, StatusBadge, telHref, useDebounced, waHref } from "@/components/clinic/listParts";
 import { RANGES, RANGE_LABEL, STATUS_LABEL, type ClinicAppointmentRow, type Range, type StatusGroup } from "@/lib/clinicLists";
 
 const STATUSES: StatusGroup[] = ["waiting", "upcoming", "seen", "missed", "cancelled"];
@@ -34,53 +37,53 @@ export function ClinicAppointmentsClient({ doctors }: { doctors: { id: string; n
   useEffect(() => { const t = setInterval(() => void load(), 20_000); return () => clearInterval(t); }, [load]);
 
   return (
-    <GlassApp className="rounded-3xl p-4 sm:p-6">
-      <div style={{ display: "grid", gap: 14 }} data-testid="clinic-appointments">
-        <section className="g-panel g-panel-lg l-head">
-          <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-            <div className="g-muted" style={{ fontSize: 14, fontWeight: 500 }}>Everyone booked, in one list</div>
-            <h1 className="g-display" style={{ margin: "2px 0 0", fontSize: 34, letterSpacing: "-0.02em" }}>Appointments</h1>
-          </div>
-          <div className="l-dark" data-testid="appt-summary"><span className="l-cap">{RANGE_LABEL[range].toUpperCase()}</span><span className="g-display l-big">{rows ? rows.length : "–"}</span></div>
-        </section>
-        <div className="g-bar">
-        <SearchBox value={q} onChange={setQ} placeholder="Search name, phone or token number" />
-        <Chips label="When" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }))} />
-        {doctors.length > 1 && <Chips label="Doctor" value={doctor} onChange={setDoctor} options={[{ value: "", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]} />}
-        <Chips label="Status" value={status} onChange={setStatus} options={[{ value: "", label: "Any status" }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))]} />
+    <DashboardLayout title="Appointments" subtitle="Everyone booked, in one list">
+    <GlassApp>
+      <div className="l-stack" data-testid="clinic-appointments">
+        <HeaderSlot><span className="ph-stat" data-testid="appt-summary"><b>{rows ? rows.length : "–"}</b> {RANGE_LABEL[range].toLowerCase()}</span></HeaderSlot>
+        <div className="l-toolbar">
+          <SearchBox value={q} onChange={setQ} placeholder="Search name, phone or token number" />
+          <Segmented label="When" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }))} />
+          {doctors.length > 1 && <SelectFilter label="Doctor" value={doctor} onChange={setDoctor} options={[{ value: "", label: "All doctors" }, ...doctors.map((d) => ({ value: d.id, label: d.name }))]} />}
+          <SelectFilter label="Status" value={status} onChange={setStatus} options={[{ value: "", label: "Any status" }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))]} />
         </div>
         {error && <p role="alert" className="g-error">{error}</p>}
-        {rows === null ? <p className="g-muted">Loading…</p> : rows.length === 0 ? (
-          <GlassPanel style={{ padding: 24, textAlign: "center" }}><p style={{ margin: 0, fontSize: 18 }}>No appointments here.</p><p className="g-muted" style={{ margin: "4px 0 0" }}>Try another day or clear the search.</p></GlassPanel>
-        ) : (
-          <>
-            <p className="g-muted" style={{ margin: 0 }} data-testid="appt-count">{rows.length} {rows.length === 1 ? "appointment" : "appointments"}{capped ? " (showing the first 300)" : ""}</p>
-            <div className="g-thead g-arow" aria-hidden="true"><span>Token</span><span>Patient</span><span>Doctor</span><span>When</span><span>Age / sex</span><span>Status</span></div>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
-              {rows.map((a) => (
-                <li key={a.id}>
-                  <button type="button" className="g-panel g-row g-arow" style={{ border: "none", width: "100%", textAlign: "left", cursor: "pointer" }} onClick={() => setOpen(a)} data-testid="appt-row">
-                    <span style={{ minWidth: 52, textAlign: "center" }}><b className="g-display" style={{ fontSize: 26, display: "block", lineHeight: 1 }}>{a.token ?? "–"}</b><span className="g-muted" style={{ fontSize: 11 }}>token</span></span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <b style={{ display: "block", fontSize: 18, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.patient}</b>
-                      <span className="g-muted g-sub" style={{ fontSize: 14 }}>{[a.doctor, `${dayText(a.date)} ${a.time}`, a.age != null ? `${a.age} yrs` : null, a.gender].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    <span className="g-col g-muted">{a.doctor}</span>
-                    <span className="g-col">{dayText(a.date)} {a.time}</span>
-                    <span className="g-col g-muted">{[a.age != null ? `${a.age} yrs` : null, a.gender].filter(Boolean).join(" · ") || "–"}</span>
-                    <StatusBadge group={a.group} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <div className="l-table">
+          {rows === null ? <p className="g-muted" style={{ margin: 0, padding: 24 }}>Loading…</p> : rows.length === 0 ? (
+            <div className="l-empty">
+              <CalendarX size={28} strokeWidth={1.5} aria-hidden="true" />
+              <h3>No appointments here</h3>
+              <p>Try another day, or share your booking link so patients can book.</p>
+              <ShareButton variant="inline" />
+            </div>
+          ) : (
+            <>
+              <div className="l-head l-colA" aria-hidden="true"><span>Token</span><span>Patient</span><span>Doctor</span><span>When</span><span>Age / sex</span><span>Status</span></div>
+              <ul className="l-body">
+                {rows.map((a) => (
+                  <li key={a.id}>
+                    <button type="button" className="l-main l-row l-colA" onClick={() => setOpen(a)} data-testid="appt-row">
+                      <span><span className="l-badge">{a.token ?? "–"}</span></span>
+                      <span><span className="l-primary" style={{ display: "block" }}>{a.patient}</span><span className="l-secondary l-cell-sm">{[a.doctor, `${dayText(a.date)} ${a.time}`].filter(Boolean).join(" · ")}</span></span>
+                      <span className="l-secondary l-hide">{a.doctor}</span>
+                      <span className="l-hide">{dayText(a.date)} {a.time}</span>
+                      <span className="l-secondary l-hide">{[a.age != null ? `${a.age} yrs` : null, a.gender].filter(Boolean).join(" · ") || "–"}</span>
+                      <span><StatusBadge group={a.group} /></span>
+                    </button>
+                    <RowMenu label={`Actions for ${a.patient}`} onOpen={() => setOpen(a)} />
+                  </li>
+                ))}
+              </ul>
+              <p className="g-muted" style={{ margin: 0, padding: "10px 16px", fontSize: 13, borderTop: "1px solid #E6EAF0" }} data-testid="appt-count">{rows.length} {rows.length === 1 ? "appointment" : "appointments"}{capped ? " (showing the first 300)" : ""}</p>
+            </>
+          )}
+        </div>
       </div>
 
       <FullScreenSheet open={!!open} title={open ? `Token ${open.token ?? ""} · ${open.patient}` : ""} onClose={() => setOpen(null)}>
         {open && (
           <div style={{ display: "grid", gap: 14, maxWidth: 960, margin: "0 auto" }} data-testid="appt-detail">
-            <GlassPanel large style={{ padding: 20, display: "flex", gap: 16, alignItems: "center" }}>
+            <GlassPanel style={{ padding: 20, display: "flex", gap: 16, alignItems: "center" }}>
               <Avatar name={open.patient} size={64} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <h3 className="g-display" style={{ margin: 0, fontSize: 22 }}>{open.patient}</h3>
@@ -105,6 +108,7 @@ export function ClinicAppointmentsClient({ doctors }: { doctors: { id: string; n
         )}
       </FullScreenSheet>
     </GlassApp>
+    </DashboardLayout>
   );
 }
 

@@ -17,7 +17,6 @@ import { useTerms } from "@/components/providers/TermsProvider";
 import type { TermKey } from "@/lib/packs/types";
 import { useBilling } from "@/components/providers/BillingProvider";
 import { useFreeClinicShell } from "@/components/providers/ShellProvider";
-import { SHELL_TABS } from "@/lib/clinicShell";
 import { PlanBadge } from "@/components/dashboard/PlanBadge";
 
 const PRIMARY: { label: string; href: string; icon: typeof LayoutDashboard; exact?: boolean; term?: TermKey }[] = [
@@ -46,19 +45,25 @@ const ALL_MORE_ITEMS: { label: string; href: string; icon: typeof UserCog; flag?
   { label: "Settings", href: "/dashboard/settings", icon: SlidersHorizontal },
 ];
 
-const SHELL_ICONS: Record<string, typeof LayoutDashboard> = { "/dashboard/queue": ListOrdered, "/dashboard/appointments": Calendar, "/dashboard/clients": Users, "/dashboard/settings": SlidersHorizontal };
+const CLINIC_BAR = [
+  { label: "Queue", href: "/dashboard/queue", icon: ListOrdered },
+  { label: "Reception", href: "/dashboard/reception", icon: Users },
+  { label: "Appointments", href: "/dashboard/appointments", icon: Calendar },
+  { label: "Patients", href: "/dashboard/clients", icon: Users },
+  { label: "Settings", href: "/dashboard/settings", icon: SlidersHorizontal },
+];
 
 export function BottomNav() {
   const pathname = usePathname();
   const flags = useFlags();
-  const { allows } = useAccess();
+  const { allows, isOwner } = useAccess();
   const { t, tokenMode } = useTerms();
   const labelOf = (i: { label: string; term?: TermKey }) => (i.term ? t(i.term, { plural: true, cap: true }) : i.label);
   const freeClinic = useFreeClinicShell();
   // The Free clinic shell has a side panel from 1024px; every other business from 768px.
   const hideAt = freeClinic ? "lg:hidden" : "md:hidden";
   const bar = freeClinic
-    ? SHELL_TABS.map((t) => ({ label: t.label, href: t.href, icon: SHELL_ICONS[t.href] })).filter((i) => allows(i.href))
+    ? CLINIC_BAR.filter((i) => allows(i.href) && (i.href !== "/dashboard/settings" || isOwner)).filter((i) => i.href !== "/dashboard/reception" || !isOwner).slice(0, 4)
     : (tokenMode ? PRIMARY.map((i) => (i === CALENDAR_ITEM ? QUEUE_ITEM : i)) : PRIMARY).filter((i) => allows(i.href));
   const billing = useBilling();
   // Plan & billing is always listed: a team member sees it greyed out with the reason instead of not finding it.
@@ -155,7 +160,7 @@ export function BottomNav() {
       {/* Bottom tab bar */}
       {/* The home-indicator inset is added ONCE, as padding on the nav itself; the bar's own height is fixed at 3.5rem. */}
       <nav className={cn("fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[#e8e6e0]", hideAt)} style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div className="flex items-stretch h-14">
+        <div className={cn("flex items-stretch", freeClinic ? "h-16" : "h-14")}>
           {bar.map(item => {
             const isActive = "exact" in item && item.exact ? pathname === item.href : pathname.startsWith(item.href);
             return (
@@ -175,7 +180,7 @@ export function BottomNav() {
             );
           })}
 
-          <button
+          {!freeClinic && <button
             onClick={() => setShowMore(true)}
             className={cn(
               "flex flex-col items-center justify-center gap-0.5 flex-1 basis-0 min-w-0 transition-colors active:scale-95",
@@ -186,7 +191,7 @@ export function BottomNav() {
             <span className={cn("text-[10px] font-medium", isMoreActive ? "text-sky-600" : "text-[#6b6b80]")}>
               More
             </span>
-          </button>
+          </button>}
         </div>
       </nav>
     </>

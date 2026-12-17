@@ -1,1 +1,1 @@
-No serious or critical accessibility issues found on any screen.
+UI v2 (step 53, 2026-12-17): axe WCAG 2 A and AA over every owner, doctor, reception and patient screen at 390, 1440 and 1920 px: no serious or critical issues (qa-clinic-free.spec.ts fails the run on any).

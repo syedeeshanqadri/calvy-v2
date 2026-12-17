@@ -94,19 +94,19 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
 
   return (
     <GlassApp>
-      <div data-testid="clinic-queue" style={{ display: "grid", gap: 20 }}>
-        <section className="g-panel g-panel-lg q-welcome">
+      <div data-testid="clinic-queue" className="q-stack">
+        <section className="g-panel q-welcome">
           {photo
             /* eslint-disable-next-line @next/next/no-img-element */
-            ? <img src={photo} alt="" width={84} height={84} className="q-photo" />
+            ? <img src={photo} alt="" width={48} height={48} className="q-photo" />
             : <span className="q-photo q-photo-ph" aria-hidden="true">{heading.replace(/^Dr\.?\s*/i, "").charAt(0).toUpperCase() || "C"}</span>}
           <div style={{ flex: "1 1 320px", minWidth: 0 }}>
-            <div className="g-muted" style={{ fontSize: 14, fontWeight: 500 }}><span suppressHydrationWarning>{greeting()}</span> · {clinicName}</div>
-            <h1 className="g-display" style={{ margin: "2px 0 6px", fontSize: 34, letterSpacing: "-0.02em" }}>{heading}</h1>
+            <div className="g-muted" style={{ fontSize: 13, lineHeight: "18px" }}><span suppressHydrationWarning>{greeting()}</span> · {clinicName}</div>
+            <h2 className="g-display" style={{ margin: "2px 0 6px", fontSize: 20, lineHeight: "28px", fontWeight: 600 }}>{heading}</h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 13 }}>
-              {session?.staffSpecialty && <span className="q-pill" style={{ background: "rgba(18,60,140,.1)", color: "#123C8C" }}>{session.staffSpecialty}</span>}
-              {session && <span className="q-pill" style={{ background: "rgba(14,138,133,.12)", color: "#0A6B67" }}>{session.name} · {session.startTime} – {session.endTime}</span>}
-              <span className="q-pill" style={{ background: "rgba(255,255,255,.8)", color: "var(--g-text)" }}>{dateLabel(date)}</span>
+              {session?.staffSpecialty && <span className="q-pill" style={{ background: "#E3ECFA", color: "#123C8C" }}>{session.staffSpecialty}</span>}
+              {session && <span className="q-pill" style={{ background: "#D6F2EE", color: "#0A5C58" }}>{session.name} · {session.startTime} – {session.endTime}</span>}
+              <span className="q-pill" style={{ background: "#E8ECF2", color: "#33465E" }}>{dateLabel(date)}</span>
               {late && <span data-testid="late-chip" className="q-pill" style={{ background: "#FDEFC8", color: "#6B4A00" }}>{late}</span>}
             </div>
           </div>
@@ -129,9 +129,9 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
         {!data && <p className="g-muted">Loading the queue…</p>}
         {data?.error && <p role="alert" style={{ color: "#9b1c1c", margin: 0 }}>{data.error}</p>}
         {data && !data.error && sessions.length === 0 && (
-          <GlassPanel large style={{ padding: 24, textAlign: "center" }}>
+          <GlassPanel style={{ padding: 24, textAlign: "center" }}>
             <ClinicIllustration name="empty" />
-            <p style={{ margin: "8px 0 0", fontWeight: 600 }}>No session runs on this day.</p>
+            <p style={{ margin: "8px 0 0", fontWeight: 600, fontSize: 15 }}>No session runs on this day.</p>
             <p className="g-muted" style={{ margin: "4px 0 0" }}>Pick another date, or add sessions in Settings.</p>
           </GlassPanel>
         )}
@@ -149,21 +149,21 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
               <div className="q-now" data-testid="now-seeing">
                 <div aria-hidden="true" className="q-glow" />
                 <div className="q-now-head">
-                  <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".08em", color: "#BFD6FF" }}>NOW SEEING</span>
+                  <span className="q-now-label">NOW SEEING</span>
                   {serving && <span className="q-now-src">{sourceLabel(serving)}</span>}
                 </div>
                 {serving ? (
                   <div className="q-now-body">
-                    <div className="q-token"><span style={{ fontSize: 12, color: "#BFD6FF", fontWeight: 600 }}>TOKEN</span><span className="g-display" style={{ fontSize: 56, fontWeight: 700, lineHeight: 1 }}>{serving.tokenNumber}</span></div>
+                    <div className="q-token"><span style={{ fontSize: 12, color: "#BFD6FF", fontWeight: 500 }}>TOKEN</span><span className="g-display q-big">{serving.tokenNumber}</span></div>
                     <div style={{ minWidth: 0 }}>
-                      <div className="g-display" style={{ fontSize: 30, fontWeight: 700 }}>{patientLine(serving)}</div>
-                      <div style={{ fontSize: 15, color: "#D6E4FF", marginTop: 4 }}>{serving.serviceName}</div>
-                      {tagLine && <div style={{ fontSize: 14, color: "#F7CF7A", marginTop: 8, fontWeight: 600 }}>{tagLine}</div>}
+                      <div className="g-display" style={{ fontSize: 24, lineHeight: "32px", fontWeight: 600 }}>{patientLine(serving)}</div>
+                      <div style={{ fontSize: 14, color: "#D6E4FF", marginTop: 4 }}>{serving.serviceName}</div>
+                      {tagLine && <div style={{ fontSize: 14, color: "#F7CF7A", marginTop: 8, fontWeight: 500 }}>{tagLine}</div>}
                     </div>
                   </div>
-                ) : <p style={{ fontSize: 22, margin: "4px 0 0", position: "relative" }}>Nobody yet. {waiting.length > 0 ? "Call the next token." : "The queue is empty."}</p>}
+                ) : <p style={{ fontSize: 18, margin: "4px 0 0", position: "relative" }}>Nobody yet. {waiting.length > 0 ? "Call the next token." : "The queue is empty."}</p>}
                 {serving && <NotesBox appointmentId={serving.id} light />}
-                {(message || error) && <p role={error ? "alert" : "status"} style={{ margin: 0, fontWeight: 600, color: error ? "#FFB4B4" : "#BFD6FF", position: "relative" }}>{error || message}</p>}
+                {(message || error) && <p role={error ? "alert" : "status"} style={{ margin: 0, fontWeight: 500, color: error ? "#FFB4B4" : "#BFD6FF", position: "relative" }}>{error || message}</p>}
                 <div className="q-actions">
                   {serving ? (
                     <button type="button" className="q-go" disabled={!btn.attended.enabled} title={why("attended")} onClick={() => void act("attend", { appointmentId: serving.id, callNext: true })} data-testid="btn-attended">Attended · Call next{hint("attended")}</button>
@@ -176,21 +176,21 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
                 </div>
               </div>
 
-              <div className="g-panel g-panel-lg q-wait">
+              <div className="g-panel q-wait">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <h2 className="g-display" style={{ margin: 0, fontSize: 22 }}>Waiting <span className="g-muted" style={{ fontSize: 16 }}>({waiting.length})</span></h2>
-                  <button type="button" className="q-blue" disabled={!btn.walkIn.enabled} title={why("walkIn")} onClick={() => setWalkOpen(true)} data-testid="btn-walk-in">+ Walk-in</button>
+                  <h2 className="g-display" style={{ margin: 0 }}>Waiting <span className="g-muted" style={{ fontSize: 14, fontWeight: 400 }}>({waiting.length})</span></h2>
+                  <button type="button" className="btn btn-primary" disabled={!btn.walkIn.enabled} title={why("walkIn")} onClick={() => setWalkOpen(true)} data-testid="btn-walk-in">+ Walk-in</button>
                 </div>
                 {waiting.length === 0 ? <p className="g-muted" style={{ margin: 0 }}>Nobody is waiting.</p> : (
-                  <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
                     {waiting.map((r) => <WaitingRow key={r.id} r={r} disabled={!btn.checkIn.enabled} onCheckIn={(v) => void act("check_in", { appointmentId: r.id, checkIn: v })} />)}
                   </ul>
                 )}
                 <div className="q-late">
-                  <button type="button" className="q-outline" disabled={!btn.late.enabled} title={why("late")} onClick={() => void act("late", { minutes: 15 })} data-testid="btn-late-15">Running late +15</button>
-                  <button type="button" className="q-outline" disabled={!btn.late.enabled} title={why("late")} onClick={() => void act("late", { minutes: 30 })} data-testid="btn-late-30">+30 min</button>
+                  <button type="button" className="btn" disabled={!btn.late.enabled} title={why("late")} onClick={() => void act("late", { minutes: 15 })} data-testid="btn-late-15">Running late +15</button>
+                  <button type="button" className="btn" disabled={!btn.late.enabled} title={why("late")} onClick={() => void act("late", { minutes: 30 })} data-testid="btn-late-30">+30 min</button>
                 </div>
-                <button type="button" className="q-outline" style={{ color: "#8a1c1c" }} disabled={!btn.close.enabled} title={why("close")} onClick={closeSession} data-testid="btn-close">Close today&apos;s session</button>
+                <button type="button" className="btn" style={{ color: "#9B1C1C" }} disabled={!btn.close.enabled} title={why("close")} onClick={closeSession} data-testid="btn-close">Close today&apos;s session</button>
               </div>
             </section>
             {!btn.attended.enabled && !me.canControl && <p className="g-muted" style={{ margin: 0, fontSize: 13 }}>{btn.attended.reason}</p>}
@@ -234,10 +234,10 @@ function WaitingRow({ r, disabled, onCheckIn }: { r: QueueRow; disabled: boolean
       <div className="q-row-top">
         <div className="q-tok g-display" aria-label={`Token ${r.tokenNumber}`}>{r.tokenNumber}</div>
         <div style={{ flexGrow: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 15 }}>{r.clientName}</div>
+          <div style={{ fontWeight: 600, fontSize: 14, lineHeight: "20px" }}>{r.clientName}</div>
           <div className="g-muted" style={{ fontSize: 13 }}>{meta}</div>
         </div>
-        <span className="q-chip" style={{ background: chip.bg, color: chip.fg }}>{chip.label}</span>
+        <span className="chip" style={{ background: chip.bg, color: chip.fg }}>{chip.label}</span>
       </div>
       <div role="group" aria-label={`Arrival of token ${r.tokenNumber}`} className="q-seg">
         {CHECK_IN.map((c) => (

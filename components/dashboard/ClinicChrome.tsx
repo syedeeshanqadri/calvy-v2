@@ -22,7 +22,7 @@ export function ClinicChrome({ children }: { children: React.ReactNode }) {
   return (
     <ChromeContext.Provider value>
       <div className="glass-app cs-shell flex h-dvh overflow-clip" data-testid="clinic-chrome">
-        <div className={cn("hidden lg:flex flex-col flex-shrink-0 p-3 pr-0", iconsOnly ? "w-[88px]" : "w-72")}>
+        <div className={cn("hidden lg:flex flex-col flex-shrink-0", iconsOnly ? "w-[68px]" : "w-[248px]")}>
           <ClinicSideNav collapsed={iconsOnly} onToggle={toggle} />
         </div>
         <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-y-auto overscroll-contain">{children}</div>

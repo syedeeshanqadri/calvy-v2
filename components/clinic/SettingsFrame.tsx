@@ -8,11 +8,11 @@ import { SettingsNav } from "./SettingsNav";
 export function SettingsFrame({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <DashboardLayout title={title} subtitle={subtitle}>
-      <GlassApp className="rounded-3xl p-4 sm:p-6">
+      <GlassApp>
         <div className="g-settings">
           <SettingsNav />
           <div className="g-setmain">
-            <Link href="/dashboard/settings" className="g-btn g-setback" style={{ justifySelf: "start", textDecoration: "none" }}>← Settings</Link>
+            <Link href="/dashboard/settings" className="btn g-setback" style={{ justifySelf: "start", textDecoration: "none" }}>← Settings</Link>
             {children}
           </div>
         </div>
