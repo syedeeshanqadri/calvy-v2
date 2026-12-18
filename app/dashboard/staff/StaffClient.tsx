@@ -157,10 +157,10 @@ export function StaffClient({ staff, currentPlan, maxStaff }: Props) {
                   )}
                 </div>
                 <div className="flex gap-1">
-                  <button onClick={() => openEdit(s)} className="p-1.5 rounded-lg text-[#6b6b80] hover:bg-[#f8f7f4] hover:text-brand-800 transition-colors">
+                  <button onClick={() => openEdit(s)} aria-label={`Edit ${s.name}`} className="p-1.5 rounded-lg text-[#6b6b80] hover:bg-[#f8f7f4] hover:text-brand-800 transition-colors">
                     <Pencil size={13} />
                   </button>
-                  <button onClick={() => deleteStaff(s)} className="p-1.5 rounded-lg text-[#6b6b80] hover:bg-red-50 hover:text-red-500 transition-colors">
+                  <button onClick={() => deleteStaff(s)} aria-label={`Delete ${s.name}`} className="p-1.5 rounded-lg text-[#6b6b80] hover:bg-red-50 hover:text-red-500 transition-colors">
                     <Trash2 size={13} />
                   </button>
                 </div>

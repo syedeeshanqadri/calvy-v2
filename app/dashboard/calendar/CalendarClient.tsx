@@ -143,7 +143,7 @@ export function CalendarClient({
           </div>
         </div>
 
-        <div className="overflow-auto" style={{ maxHeight: "calc(100vh - 280px)" }}>
+        <div className="overflow-auto" tabIndex={0} role="region" aria-label="Calendar" style={{ maxHeight: "calc(100vh - 280px)" }}>
           <div
             className={cn("grid", view === "week" && "min-w-[760px]")}
             style={{ gridTemplateColumns: `3rem repeat(${days.length}, minmax(0, 1fr))` }}

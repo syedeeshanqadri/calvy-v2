@@ -130,7 +130,7 @@ export function BrandLinksCard({ businessName, themeColor, logoUrl: initialLogo,
               </div>
               <p className="text-xs text-[#6b6b80]">PNG, JPG, SVG or WebP, up to 2 MB. Without a logo we show your initials.</p>
             </div>
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only"
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" aria-label="Upload logo"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); }} />
           </div>
           {logoError && <p role="alert" className="text-xs text-red-500 mt-2">{logoError}</p>}
