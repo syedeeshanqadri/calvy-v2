@@ -18,6 +18,7 @@ import type { TermKey } from "@/lib/packs/types";
 import { useBilling } from "@/components/providers/BillingProvider";
 import { useFreeClinicShell } from "@/components/providers/ShellProvider";
 import { PlanBadge } from "@/components/dashboard/PlanBadge";
+import { MenuLink, PremiumGroup, useClinicMenu } from "@/components/dashboard/ClinicMenuItems";
 
 const PRIMARY: { label: string; href: string; icon: typeof LayoutDashboard; exact?: boolean; term?: TermKey }[] = [
   { label: "Today", href: "/dashboard", icon: LayoutDashboard, exact: true },
@@ -50,27 +51,27 @@ const CLINIC_BAR = [
   { label: "Reception", href: "/dashboard/reception", icon: Users },
   { label: "Appointments", href: "/dashboard/appointments", icon: Calendar },
   { label: "Patients", href: "/dashboard/clients", icon: Users },
-  { label: "Settings", href: "/dashboard/settings", icon: SlidersHorizontal },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   const flags = useFlags();
   const { allows, isOwner } = useAccess();
+  const clinicGroups = useClinicMenu();
   const { t, tokenMode } = useTerms();
   const labelOf = (i: { label: string; term?: TermKey }) => (i.term ? t(i.term, { plural: true, cap: true }) : i.label);
   const freeClinic = useFreeClinicShell();
   // The Free clinic shell has a side panel from 1024px; every other business from 768px.
   const hideAt = freeClinic ? "lg:hidden" : "md:hidden";
   const bar = freeClinic
-    ? CLINIC_BAR.filter((i) => allows(i.href) && (i.href !== "/dashboard/settings" || isOwner)).filter((i) => i.href !== "/dashboard/reception" || !isOwner).slice(0, 4)
+    ? CLINIC_BAR.filter((i) => allows(i.href)).filter((i) => i.href !== "/dashboard/reception" || !isOwner)
     : (tokenMode ? PRIMARY.map((i) => (i === CALENDAR_ITEM ? QUEUE_ITEM : i)) : PRIMARY).filter((i) => allows(i.href));
   const billing = useBilling();
   // Plan & billing is always listed: a team member sees it greyed out with the reason instead of not finding it.
   const MORE_ITEMS = (freeClinic ? ALL_MORE_ITEMS.filter((i) => "billing" in i && i.billing) : [...(tokenMode ? [CALENDAR_ITEM] : []), ...ALL_MORE_ITEMS]).filter((i) => ("billing" in i && i.billing) || ((!("flag" in i) || !i.flag || flags[i.flag]) && allows(i.href)));
   const [showMore, setShowMore] = useState(false);
 
-  const isMoreActive = MORE_ITEMS.some(item => pathname.startsWith(item.href));
+  const isMoreActive = freeClinic ? !bar.some((b) => pathname.startsWith(b.href)) : MORE_ITEMS.some(item => pathname.startsWith(item.href));
 
   useEffect(() => {
     if (!showMore) return;
@@ -102,7 +103,7 @@ export function BottomNav() {
         </div>
 
         <div className="flex items-center justify-between px-5 py-3">
-          <p className="font-syne font-bold text-base">More</p>
+          <p className="font-syne font-bold text-base">{freeClinic ? "Menu" : "More"}</p>
           <button
             onClick={() => setShowMore(false)}
             aria-label="Close menu"
@@ -112,7 +113,18 @@ export function BottomNav() {
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 px-4 pb-3">
+        {freeClinic && (
+          <div className="cs-sheet-menu px-3 pb-3 overflow-y-auto" style={{ maxHeight: "58dvh" }} data-testid="clinic-menu-sheet">
+            {clinicGroups.map((g) => (
+              <div key={g.title} role="group" aria-label={g.title}>
+                <p className="cs-group">{g.title}</p>
+                {g.items.map((item) => <MenuLink key={item.href} item={item} onNavigate={() => setShowMore(false)} className="cs-item cs-sheet-item" />)}
+              </div>
+            ))}
+            <PremiumGroup />
+          </div>
+        )}
+        <div className={cn("grid grid-cols-3 gap-2 px-4 pb-3", freeClinic && "hidden")}>
           {MORE_ITEMS.map(item => {
             const isActive = pathname.startsWith(item.href);
             if ("billing" in item && item.billing && !billing.available) {
@@ -180,7 +192,7 @@ export function BottomNav() {
             );
           })}
 
-          {!freeClinic && <button
+          <button
             onClick={() => setShowMore(true)}
             className={cn(
               "flex flex-col items-center justify-center gap-0.5 flex-1 basis-0 min-w-0 transition-colors active:scale-95",
@@ -189,9 +201,9 @@ export function BottomNav() {
           >
             <MoreHorizontal size={22} strokeWidth={isMoreActive ? 2.5 : 1.5} />
             <span className={cn("text-[10px] font-medium", isMoreActive ? "text-sky-600" : "text-[#6b6b80]")}>
-              More
+              {freeClinic ? "Menu" : "More"}
             </span>
-          </button>}
+          </button>
         </div>
       </nav>
     </>

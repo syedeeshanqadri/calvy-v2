@@ -66,7 +66,7 @@ test("moving between pages keeps the same side panel (no re-mount) and keeps the
   await page.getByTestId("clinic-side").evaluate((el) => { (el as HTMLElement).dataset.marker = "same-node"; });
   const before = await box(page);
   const side = page.getByTestId("clinic-side");
-  for (const name of ["Appointments", "Patients", "Settings", "Queue"]) {
+  for (const name of ["Appointments", "Patients", "Calendar", "Queue"]) {
     await side.getByRole("link", { name, exact: true }).click();
     await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("clinic-side")).toHaveAttribute("data-marker", "same-node");
@@ -112,14 +112,17 @@ test("v2: no Upgrade button, a quiet Share, and the account menu holds Account a
   await ctx.close();
 });
 
-test("v2: the phone bottom bar is 64px high with four items and no More", async ({ browser }) => {
+test("the phone bottom bar has the daily pages and a Menu with everything else, Premium locked", async ({ browser }) => {
   const { ctx, page } = await open(browser, 390, 844);
   await page.goto("/dashboard/queue");
   await page.waitForLoadState("networkidle");
   const bar = page.locator("nav.fixed.bottom-0:visible");
-  await expect(bar.getByRole("link")).toHaveCount(4);
-  await expect(bar.getByRole("button", { name: "More" })).toHaveCount(0);
+  await expect(bar.getByRole("link")).toHaveCount(3);
   const b = await bar.locator("> div").boundingBox();
   expect(Math.round(b!.height)).toBe(64);
+  await bar.getByRole("button", { name: "Menu" }).click();
+  const sheet = page.getByTestId("clinic-menu-sheet");
+  for (const l of ["Calendar", "Doctors & staff", "Services", "Website", "Clinic profile", "Team", "Billing"]) await expect(sheet.getByRole("link", { name: l, exact: true })).toBeVisible();
+  await expect(sheet.getByTestId("premium-analytics")).toHaveAttribute("aria-disabled", "true");
   await ctx.close();
 });

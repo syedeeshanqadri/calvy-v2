@@ -1,30 +1,18 @@
 "use client";
-import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { Calendar, ChevronLeft, ConciergeBell, ListOrdered, SlidersHorizontal, Users } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAccess } from "@/components/providers/AccessProvider";
 import { useBilling } from "@/components/providers/BillingProvider";
 import { useClinicBrand } from "@/components/providers/ShellProvider";
 import { ShareButton } from "@/components/clinic/ShareButton";
 import { AccountMenu } from "./AccountMenu";
-
-const ITEMS = [
-  { label: "Queue", href: "/dashboard/queue", icon: ListOrdered },
-  { label: "Reception", href: "/dashboard/reception", icon: ConciergeBell },
-  { label: "Appointments", href: "/dashboard/appointments", icon: Calendar },
-  { label: "Patients", href: "/dashboard/clients", icon: Users },
-  { label: "Settings", href: "/dashboard/settings", icon: SlidersHorizontal, ownerOnly: true },
-] as const;
+import { MenuLink, PremiumGroup, useClinicMenu } from "./ClinicMenuItems";
 
 /** The Free clinic's side panel (1024px and up): 248px, 68px collapsed, never scrolls with the page. Phones keep their bottom bar. */
 export function ClinicSideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const pathname = usePathname();
-  const { allows, isOwner } = useAccess();
   const billing = useBilling();
   const brand = useClinicBrand();
-  const items = ITEMS.filter((i) => allows(i.href) && (!("ownerOnly" in i) || isOwner));
+  const groups = useClinicMenu();
 
   return (
     <aside className={cn("cs-side", collapsed && "cs-collapsed")} aria-label="Clinic navigation" data-testid="clinic-side">
@@ -39,15 +27,13 @@ export function ClinicSideNav({ collapsed, onToggle }: { collapsed: boolean; onT
       </div>
 
       <nav className="cs-nav" aria-label="Main">
-        {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + "/");
-          return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} title={collapsed ? item.label : undefined} className={cn("cs-item", active && "cs-active")}>
-              <item.icon size={18} aria-hidden="true" />
-              {!collapsed ? <span>{item.label}</span> : <span className="sr-only">{item.label}</span>}
-            </Link>
-          );
-        })}
+        {groups.map((g) => (
+          <div key={g.title} role="group" aria-label={g.title}>
+            {!collapsed && <p className="cs-group">{g.title}</p>}
+            {g.items.map((item) => <MenuLink key={item.href} item={item} collapsed={collapsed} />)}
+          </div>
+        ))}
+        <PremiumGroup collapsed={collapsed} />
       </nav>
 
       <div className="cs-foot">
