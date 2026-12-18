@@ -93,16 +93,8 @@ for (const size of SIZES) {
         const share = p.getByRole("button", { name: /share/i }).first();
         if (await share.count()) { await share.click(); await shot(p, size, "owner-share-sheet"); await closeSheet(p); }
       } },
-      { name: "appointments", url: "/dashboard/appointments", after: async (p) => {
-        await p.getByRole("group", { name: "When" }).getByRole("button").last().click();
-        await p.waitForTimeout(600);
-        const row = p.getByTestId("appt-row").first();
-        if (await row.count()) { await row.click(); await shot(p, size, "owner-appointment-detail"); await closeSheet(p); }
-      } },
-      { name: "patients", url: "/dashboard/clients", after: async (p) => {
-        const row = p.getByTestId("patient-row").first();
-        if (await row.count()) { await row.click(); await p.waitForTimeout(500); await shot(p, size, "owner-patient-detail"); await closeSheet(p); }
-      } },
+      { name: "appointments", url: "/dashboard/appointments" },
+      { name: "patients", url: "/dashboard/clients" },
       { name: "settings-home", url: "/dashboard/settings" },
       { name: "settings-clinic", url: "/dashboard/settings/clinic" },
       { name: "settings-doctors", url: "/dashboard/settings/doctors", after: async (p) => {

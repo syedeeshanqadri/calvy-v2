@@ -44,8 +44,9 @@ describe("leave", () => {
 });
 
 describe("shell", () => {
-  it("hides the old staff, services, calendar and booking-page screens", () => {
-    for (const p of ["/dashboard/staff", "/dashboard/services", "/dashboard/calendar", "/dashboard/booking-page"]) { expect(SHELL_HIDDEN).toContain(p); expect(hiddenInShell(p)).toBe(true); }
+  it("keeps the old staff, services, calendar, booking-page, website and payments screens on Free (only Premium pages are hidden)", () => {
+    for (const p of ["/dashboard/staff", "/dashboard/services", "/dashboard/calendar", "/dashboard/booking-page", "/dashboard/website", "/dashboard/payments"]) { expect(SHELL_HIDDEN).not.toContain(p); expect(hiddenInShell(p)).toBe(false); }
+    for (const p of ["/dashboard/analytics", "/dashboard/expenses", "/dashboard/offers", "/dashboard/broadcasts", "/dashboard/settings/whatsapp"]) expect(hiddenInShell(p)).toBe(true);
     expect(hiddenInShell("/dashboard/settings/doctors")).toBe(false);
   });
 });

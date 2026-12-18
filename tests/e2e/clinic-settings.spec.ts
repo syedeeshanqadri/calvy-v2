@@ -65,10 +65,10 @@ test("Settings shows the tiles; a doctor is added with a fee and sessions; leave
     expect(opt?.onLeave).toBe(true);
   }
 
-  // The old staff and services pages go back to the queue; the owner-only settings API refuses a signed-out caller.
+  // The old staff, services, calendar and booking-page screens stay on Free (see clinic-free-pages.spec.ts); the owner-only settings API refuses a signed-out caller.
   for (const p of ["staff", "services", "calendar", "booking-page"]) {
     await page.goto(`/dashboard/${p}`);
-    await expect(page, p).toHaveURL(/\/dashboard\/queue/);
+    await expect(page, p).toHaveURL(new RegExp(`/dashboard/${p}`));
   }
   expect((await page.context().browser()!.newContext().then((c) => c.request.get("/api/clinic/doctors"))).status()).toBe(401);
 });

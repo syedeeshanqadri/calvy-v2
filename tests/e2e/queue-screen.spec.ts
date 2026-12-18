@@ -98,14 +98,14 @@ test("reception home shows a card per doctor, finds a patient by name and sends 
   await expect(page.locator('[data-testid="reception"]:visible')).toContainText("Walk In Wendy");
 });
 
-test("a Free clinic gets four tabs, hidden pages go back to the queue, and Share offers the link, WhatsApp and a PDF poster", async ({ page }) => {
+test("a Free clinic gets the full menu, Premium pages go back to the queue, and Share offers the link, WhatsApp and a PDF poster", async ({ page }) => {
   await signIn(page, OWNER.email, OWNER.password);
   await page.goto("/dashboard/queue");
   const nav = page.locator("aside nav, aside").first();
-  for (const label of ["Queue", "Appointments", "Patients", "Settings"]) await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
-  for (const label of ["Analytics", "Expenses", "Offers", "Broadcasts", "Website"]) await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
+  for (const label of ["Queue", "Appointments", "Patients", "Calendar", "Website"]) await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
+  for (const label of ["Analytics", "Expenses", "Offers", "Broadcasts"]) await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
 
-  for (const hidden of ["analytics", "expenses", "offers", "broadcasts", "website", "payments"]) {
+  for (const hidden of ["analytics", "expenses", "offers", "broadcasts"]) {
     await page.goto(`/dashboard/${hidden}`);
     await expect(page, hidden).toHaveURL(/\/dashboard\/queue/);
   }
