@@ -30,11 +30,4 @@ describe("Free clinic UI v2 tokens", () => {
     const uses = css.slice(css.indexOf("Free clinic dashboard v2")).match(/#F2B33D/gi) ?? [];
     expect(uses.length).toBe(1);
   });
-
-  it("keeps marigold off the patient tracking tile and caps patient weights at 600", () => {
-    const pt = css.slice(css.indexOf(".glass-app.pt {"));
-    expect(pt).toMatch(/\.t-mine \{ background: #fff/);
-    expect(pt).not.toMatch(/font-weight: ?[78]00/);
-    expect((pt.match(/#F2B33D/gi) ?? []).length).toBe(0);
-  });
 });

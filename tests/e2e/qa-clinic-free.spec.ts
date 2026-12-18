@@ -134,42 +134,4 @@ for (const size of SIZES) {
       { name: "settings", url: "/dashboard/settings" },
     ]);
   });
-
-  test(`patient pages at ${size.w}px`, async ({ browser }) => {
-    test.setTimeout(180_000);
-    const ctx = await browser.newContext({ viewport: { width: size.w, height: size.h }, baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000" });
-    const page = await ctx.newPage();
-    const biz = await db.business.findUniqueOrThrow({ where: { slug: SLUG } });
-    await db.coupon.upsert({
-      where: { ownerKey_code: { ownerKey: "CALVY", code: "QAFLOW" } },
-      create: { ownerKey: "CALVY", code: "QAFLOW", name: "qa", target: "FEE", kind: "PERCENT", value: 100, maxRedemptions: 50, perCustomerLimit: 50, planIds: [], businessIds: [biz.id], serviceIds: [] },
-      update: { active: true },
-    });
-    await page.goto(`/${SLUG}/book`);
-    await shot(page, size, "patient-1-doctor");
-    await page.getByTestId("pick-doctor").first().click();
-    await shot(page, size, "patient-2-day-session");
-    const days = page.getByRole("group", { name: "Day" }).getByRole("button");
-    let picked = false;
-    for (let i = 0; i < Math.min(await days.count(), 10) && !picked; i++) {
-      await days.nth(i).click(); await page.waitForTimeout(400);
-      const free = page.getByTestId("pick-session").and(page.locator(":not([disabled])"));
-      if (await free.count()) { await free.first().click(); picked = true; }
-    }
-    expect(picked).toBe(true);
-    await page.getByTestId("book-continue").click();
-    await page.getByLabel("Patient name").fill("Meera Iyer");
-    await page.getByLabel("Mobile number").fill("9876543210");
-    await page.getByLabel(/^Email/).fill(`delivered+qa${size.w}-${Date.now()}@resend.dev`);
-    await page.getByRole("button", { name: "Have a code?" }).click();
-    await page.getByLabel("Discount code").fill("QAFLOW");
-    await shot(page, size, "patient-3-details");
-    await page.getByTestId("book-submit").click();
-    await expect(page.getByTestId("book-done")).toBeVisible({ timeout: 30_000 });
-    await shot(page, size, "patient-4-confirmation");
-    await page.getByTestId("track-link").click();
-    await expect(page.getByTestId("clinic-track")).toBeVisible();
-    await shot(page, size, "patient-5-tracking");
-    await ctx.close();
-  });
 }

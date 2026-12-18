@@ -263,46 +263,6 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
 }
 @media (prefers-reduced-motion: reduce) { .glass-app .g-btn { transition: none; } .glass-app .g-btn:active { transform: none; } }
 
-/* ───────── Patient booking, from the approved design (03-patient-booking.html). ───────── */
-.glass-app .b-label { font-size: 13px; font-weight: 700; color: var(--g-muted); letter-spacing: .05em; }
-.glass-app .b-doc { border-radius: 20px; padding: 14px; display: flex; align-items: center; gap: 12px; width: 100%; border: 2px solid transparent; cursor: pointer; color: var(--g-text); font: inherit; }
-.glass-app .b-on { border-color: #123C8C; }
-.glass-app .b-ph { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; font-weight: 700; font-size: 20px; flex-shrink: 0; }
-.glass-app .b-days { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 4); gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
-.glass-app .b-day { scroll-snap-align: start; }
-.glass-app .b-day { min-height: 60px; border-radius: 16px; border: 1px solid var(--g-border); background: var(--g-glass); color: var(--g-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: inherit; backdrop-filter: blur(26px) saturate(170%); -webkit-backdrop-filter: blur(26px) saturate(170%); }
-.glass-app .b-day.b-on { background: #123C8C; color: #fff; border-color: transparent; }
-.glass-app .b-sessions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.glass-app .b-sess { border-radius: 18px; padding: 12px 14px; text-align: left; border: 2px solid transparent; cursor: pointer; color: var(--g-text); font: inherit; }
-.glass-app .b-sess.b-sel { border-color: #0E8A85; }
-.glass-app .b-sess[disabled] { opacity: .7; cursor: not-allowed; }
-.glass-app .b-token { border-radius: 22px; background: #0F2F63; color: #fff; padding: 16px 18px; display: flex; align-items: center; gap: 16px; }
-.glass-app .b-cta { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 18px; border: 0; background: #F2B33D; color: #3A2600; font: 700 17px/1 var(--font-dm), system-ui, sans-serif; cursor: pointer; }
-.glass-app .b-cta[disabled] { opacity: .55; cursor: not-allowed; }
-.glass-app .b-doc:focus-visible, .glass-app .b-day:focus-visible, .glass-app .b-sess:focus-visible, .glass-app .b-cta:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 2px; }
-
-/* ───────── Patient tracking, from the approved design (04-patient-tracking.html). ───────── */
-.glass-app .t-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #D6F2EE; color: #0A5C58; }
-.glass-app .t-live span { width: 8px; height: 8px; border-radius: 50%; background: #0E8A85; }
-.glass-app .t-card { border-radius: 28px; background: #0F2F63; color: #fff; padding: 22px; position: relative; overflow: hidden; }
-.glass-app .t-glow { position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: #2B6FD6; filter: blur(50px); opacity: .6; }
-.glass-app .t-tiles { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: center; }
-.glass-app .t-tile { border-radius: 20px; background: rgba(255,255,255,.12); padding: 14px 8px; }
-.glass-app .t-mine { background: #F2B33D; color: #3A2600; }
-.glass-app .t-cap { font-size: 12px; font-weight: 700; color: #BFD6FF; }
-.glass-app .t-mine .t-cap { color: #3A2600; }
-.glass-app .t-num { font-size: 52px; font-weight: 700; line-height: 1.05; }
-.glass-app .t-bar { position: relative; margin-top: 12px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.18); }
-.glass-app .t-bar > div { height: 8px; border-radius: 99px; background: #7FE0D6; }
-.glass-app .t-late { border-radius: 20px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
-.glass-app .t-info { border-radius: 20px; padding: 16px; display: grid; gap: 10px; font-size: 14px; }
-.glass-app .t-info > div { display: flex; justify-content: space-between; gap: 12px; }
-.glass-app .t-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.glass-app .t-actions:empty { display: none; }
-.glass-app .t-act { min-height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font: 700 15px/1 var(--font-dm), system-ui, sans-serif; text-decoration: none; cursor: pointer; }
-.glass-app .t-act:focus-visible { outline: 3px solid var(--g-primary); outline-offset: 2px; }
-
-
 /* ───────── Free clinic dashboard v2: minimal and premium. Scope: .cs-shell (components/dashboard/ClinicChrome.tsx). Token pairs are checked by tests/clinic-ui-v2.test.ts. ───────── */
 .cs-shell {
   --g-bg: #EEF2F7; --g-text: #0A1A2F; --g-muted: #4B5B70; --g-faint: #4B5B70; --g-primary: #123C8C; --g-dark: #0F2F63;
@@ -533,45 +493,6 @@ html:not([data-js]) .needs-js-late{animation:needs-js-show 0s linear 10s forward
   .cs-shell .q-now { padding: 20px; }
   .cs-shell .r-btns { grid-template-columns: 1fr; }
 }
-
-/* ───────── Patient pages, UI v2 tokens (booking, details, confirmation, tracking, follow-up): same system as the clinic dashboard, kept inside .glass-app.pt so the shared glass tokens stay as they are. ───────── */
-.glass-app.pt { --g-bg: #EEF2F7; --g-text: #0A1A2F; --g-muted: #4B5B70; --g-border: #E1E7EF; --g-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 12px rgba(16,24,40,.04); --g-glass: #FFFFFF; background: #EEF2F7; font-size: 14px; line-height: 20px; }
-.glass-app.pt::before, .glass-app.pt::after, .glass-app.pt .g-blob { display: none; }
-.glass-app.pt h1 { font: 600 20px/28px var(--font-display), var(--font-dm), system-ui, sans-serif; }
-.glass-app.pt h2, .glass-app.pt h3 { font: 600 16px/24px var(--font-dm), system-ui, sans-serif; letter-spacing: 0; }
-.glass-app.pt b, .glass-app.pt strong { font-weight: 600; }
-.glass-app.pt [style*="font-weight:7"], .glass-app.pt [style*="font-weight:8"], .glass-app.pt [style*="font-weight: 7"], .glass-app.pt [style*="font-weight: 8"] { font-weight: 600 !important; }
-.glass-app.pt .g-panel, .glass-app.pt .g-btn, .glass-app.pt .b-day, .glass-app.pt .g-chip { background: #fff; border: 1px solid #E1E7EF; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 12px rgba(16,24,40,.04); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.glass-app.pt .g-panel-lg { border-radius: 12px; }
-.glass-app.pt .g-btn { min-height: 44px; font: 500 14px/20px var(--font-dm), system-ui, sans-serif; color: #0A1A2F; }
-.glass-app.pt .g-btn-primary { background: #123C8C; border-color: #123C8C; color: #fff; }
-.glass-app.pt .g-btn-accent, .glass-app.pt .g-btn-dark { background: #fff; color: #0A1A2F; border: 1px solid #D5DCE6; }
-.glass-app.pt .g-chip { min-height: 40px; border-radius: 999px; font: 500 14px/20px var(--font-dm), system-ui, sans-serif; }
-.glass-app.pt .g-chip[aria-pressed="true"] { background: #123C8C; color: #fff; border-color: #123C8C; }
-.glass-app.pt .g-field { font: 500 13px/18px var(--font-dm), system-ui, sans-serif; color: #4B5B70; }
-.glass-app.pt .g-input, .glass-app.pt .g-select, .glass-app.pt .g-textarea { min-height: 44px; border-radius: 10px; border: 1px solid #D5DCE6; background: #fff; font-size: 16px; }
-.glass-app.pt .g-input:focus-visible, .glass-app.pt .g-select:focus-visible, .glass-app.pt .g-textarea:focus-visible { outline: none; border-color: #123C8C; box-shadow: 0 0 0 3px rgba(18,60,140,.18); }
-.glass-app.pt .b-label { font: 500 12px/16px var(--font-dm), system-ui, sans-serif; letter-spacing: .04em; color: #4B5B70; }
-.glass-app.pt .b-doc { border-radius: 12px; border: 1px solid #E1E7EF; padding: 12px; }
-.glass-app.pt .b-on { border-color: #123C8C; background: #E8EFFB; }
-.glass-app.pt .b-ph { font-weight: 600; width: 44px; height: 44px; }
-.glass-app.pt .b-day { border-radius: 10px; }
-.glass-app.pt .b-day.b-on { background: #123C8C; color: #fff; border-color: #123C8C; }
-.glass-app.pt .b-sess { border-radius: 12px; border: 1px solid #E1E7EF; }
-.glass-app.pt .b-sess.b-sel { border-color: #123C8C; background: #E8EFFB; }
-.glass-app.pt .b-token, .glass-app.pt .t-card { border-radius: 12px; }
-.glass-app.pt .b-cta { border-radius: 10px; min-height: 48px; font: 600 16px/24px var(--font-dm), system-ui, sans-serif; }
-.glass-app.pt .t-live { font-weight: 500; }
-.glass-app.pt .t-glow { display: none; }
-.glass-app.pt .t-tile { border-radius: 10px; }
-.glass-app.pt .t-mine { background: #fff; color: #0A1A2F; }
-.glass-app.pt .t-mine .t-cap { color: #4B5B70; }
-.glass-app.pt .t-cap { font-weight: 500; }
-.glass-app.pt .t-num { font-weight: 600; font-size: 44px; }
-.glass-app.pt .t-late, .glass-app.pt .t-info { border-radius: 12px; }
-.glass-app.pt .t-act { border-radius: 10px; font-weight: 500; }
-.glass-app.pt .g-dark { border-radius: 12px; box-shadow: none; }
-
 
 /* ───────── UI v2.1: depth and contrast. ───────── */
 .cs-side { background: #F7F9FC; -webkit-backdrop-filter: none; backdrop-filter: none; border-right: 1px solid #E1E7EF; }
