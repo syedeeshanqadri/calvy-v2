@@ -2,6 +2,7 @@
 
 import { NotesBox } from "@/components/clinic/NotesBox";
 import { useCallback, useEffect, useState } from "react";
+import { CalendarDays, CheckCircle2, Clock, UserX } from "lucide-react";
 import { ClinicIllustration, ConfirmSheet, Counter, FullScreenSheet, GlassApp, GlassButton, GlassPanel } from "@/components/glass";
 import { WelcomeArt } from "@/components/clinic/WelcomeArt";
 import { useLivePoll } from "@/lib/useLivePoll";
@@ -101,8 +102,8 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
             ? <img src={photo} alt="" width={48} height={48} className="q-photo" />
             : <span className="q-photo q-photo-ph" aria-hidden="true">{heading.replace(/^Dr\.?\s*/i, "").charAt(0).toUpperCase() || "C"}</span>}
           <div style={{ flex: "1 1 320px", minWidth: 0 }}>
-            <div className="g-muted" style={{ fontSize: 13, lineHeight: "18px" }}><span suppressHydrationWarning>{greeting()}</span> · {clinicName}</div>
-            <h2 className="g-display" style={{ margin: "2px 0 6px", fontSize: 20, lineHeight: "28px", fontWeight: 600 }}>{heading}</h2>
+            <div className="g-muted" style={{ fontSize: 13, lineHeight: "18px" }}>{clinicName}</div>
+            <h2 className="g-display" style={{ margin: "2px 0 6px", fontSize: 22, lineHeight: "30px", fontWeight: 600 }}><span suppressHydrationWarning>{greeting()}</span>, {heading}</h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 13 }}>
               {session?.staffSpecialty && <span className="q-pill" style={{ background: "#D4E3FA", color: "#123C8C" }}>{session.staffSpecialty}</span>}
               {session && <span className="q-pill" style={{ background: "#C4ECE6", color: "#08524E" }}>{session.name} · {session.startTime} – {session.endTime}</span>}
@@ -139,10 +140,10 @@ export function ClinicQueueClient({ today, viewerName, viewerPhoto = null, servi
         {queue && (
           <>
             <section className="q-counters">
-              <Counter label="Booked" value={stats.booked} />
-              <Counter label="Waiting" value={stats.waiting} color="#0A6B67" />
-              <Counter label="Seen" value={stats.seen} color="#123C8C" />
-              <Counter label="Not present" value={stats.notPresent} color="#9A3412" />
+              <Counter label="Booked" value={stats.booked} color="#123C8C" tint="#E3ECFB" icon={<CalendarDays size={16} />} />
+              <Counter label="Waiting" value={stats.waiting} color="#0A6B67" tint="#D6F1EC" icon={<Clock size={16} />} />
+              <Counter label="Seen" value={stats.seen} color="#123C8C" tint="#E3ECFB" icon={<CheckCircle2 size={16} />} />
+              <Counter label="Not present" value={stats.notPresent} color="#9A3412" tint="#FBE6D6" icon={<UserX size={16} />} />
             </section>
 
             <section className="q-main">

@@ -1,4 +1,5 @@
 "use client";
+import { PageArt } from "./PageArt";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -66,6 +67,7 @@ export function DashboardLayout({ children, title, subtitle }: DashboardLayoutPr
             <div className="ph">
               <div style={{ minWidth: 0 }}><h1 className="ph-title">{title}</h1>{subtitle && <p className="ph-sub">{subtitle}</p>}</div>
               <div className="ph-right" data-slot="page-header-right" />
+              <PageArt />
             </div>
           )}
           {children}

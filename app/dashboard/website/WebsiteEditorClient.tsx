@@ -46,7 +46,7 @@ function ToggleField({ label, value, onChange }: { label: string; value: boolean
   return (
     <div className="flex items-center justify-between py-1">
       <span className="text-sm text-[#3d3d4d]">{label}</span>
-      <button onClick={() => onChange(!value)} className="text-[#6b6b80] hover:text-brand-800 transition-colors">
+      <button onClick={() => onChange(!value)} aria-label={label} aria-pressed={value} className="text-[#6b6b80] hover:text-brand-800 transition-colors">
         {value ? <ToggleRight size={20} className="text-accent" /> : <ToggleLeft size={20} />}
       </button>
     </div>
@@ -223,7 +223,7 @@ function SectionCard({ title, enabled, onToggle, children, defaultOpen = true }:
             <CardTitle>{title}</CardTitle>
             <ChevronDown size={15} className={cn("text-[#6b6b80] transition-transform mt-0.5", open && "rotate-180")} />
           </button>
-          <button onClick={onToggle} className="text-[#6b6b80] hover:text-brand-800 transition-colors ml-3 flex-shrink-0">
+          <button onClick={onToggle} aria-label={`Show ${title} on the website`} aria-pressed={enabled} className="text-[#6b6b80] hover:text-brand-800 transition-colors ml-3 flex-shrink-0">
             {enabled ? <ToggleRight size={24} className="text-accent" /> : <ToggleLeft size={24} />}
           </button>
         </div>
@@ -311,7 +311,7 @@ export function WebsiteEditorClient({ terms, slug, businessName, businessType, w
         <div className="flex items-center gap-2 px-4 py-2 bg-white border border-[#e8e6e0] rounded-xl text-sm text-[#6b6b80]">
           <Globe size={14} />
           <span className="truncate max-w-[220px] sm:max-w-[300px]">{siteUrl}</span>
-          <button onClick={copyLink} className="ml-1 text-accent hover:opacity-70 transition-opacity">
+          <button onClick={copyLink} aria-label="Copy site link" className="ml-1 text-accent hover:opacity-70 transition-opacity">
             {copied ? <Check size={14} /> : <Copy size={14} />}
           </button>
         </div>

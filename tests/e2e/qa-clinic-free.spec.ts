@@ -104,6 +104,16 @@ for (const size of SIZES) {
       { name: "settings-holidays", url: "/dashboard/settings/holidays" },
       { name: "settings-queue-control", url: "/dashboard/settings/queue-control" },
       { name: "settings-team", url: "/dashboard/settings/team" },
+      { name: "reception", url: "/dashboard/reception" },
+      { name: "calendar", url: "/dashboard/calendar" },
+      { name: "staff", url: "/dashboard/staff" },
+      { name: "services", url: "/dashboard/services" },
+      { name: "booking-page", url: "/dashboard/booking-page" },
+      { name: "website", url: "/dashboard/website" },
+      { name: "settings-general", url: "/dashboard/settings/general" },
+      { name: "settings-notifications", url: "/dashboard/settings/notifications" },
+      { name: "billing", url: "/dashboard/billing" },
+      { name: "support", url: "/dashboard/contact" },
     ]);
   });
 
