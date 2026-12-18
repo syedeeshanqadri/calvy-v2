@@ -6,7 +6,6 @@ import { loadTracking } from "@/lib/trackingDb";
 import { rateLimit, clientIp } from "@/lib/ratelimit";
 import { getCustomer } from "@/lib/customerSession";
 import { TrackClient } from "./TrackClient";
-import { ClinicTrackClient } from "./ClinicTrackClient";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +34,5 @@ export default async function TrackPage(props: { params: Promise<{ code: string 
   if (!page) notFound();
   // Signed-in customers go back to their bookings; anyone else to the business's own page.
   const signedIn = !!(await getCustomer().catch(() => null));
-  const back = signedIn ? { href: "/account/bookings", label: "My bookings" } : { href: businessSiteUrl(page.business.slug), label: page.business.name };
-  // Clinics get the glass patient page; every other token business keeps the original one.
-  if (page.business.packId === "CLINIC") return <ClinicTrackClient code={code} initial={page} back={back} />;
-  return <TrackClient code={code} initial={page} back={back} />;
+  return <TrackClient code={code} initial={page} back={signedIn ? { href: "/account/bookings", label: "My bookings" } : { href: businessSiteUrl(page.business.slug), label: page.business.name }} />;
 }
