@@ -27,3 +27,4 @@ playwright-report/
 
 # local uploads (storage adapter, dev)
 /public/uploads/
+test-results-prod/

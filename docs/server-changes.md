@@ -183,3 +183,11 @@ A first attempt with a longer command returned 500 (Coolify `scheduled_tasks.com
 
 **How to undo:** restore the four `User.password` values from the dump (or just rotate again).
 
+
+## 2026-12-19: production checklist run (PR D, step-59)
+
+- What: `tests/prod/prod-checklist.spec.ts` (run with `playwright.prod.config.ts`, not part of CI) was run several times against the Calvy Test Clinic on production. Each run created 8 test bookings (tagged `delivered+pd-<tag>-*@resend.dev`), one Dr B leave day, and toggled queue control and the notes toggle, then deleted every row it created and restored the settings. The final run's results are in `docs/qa/prod-checklist/results.md`.
+- Backup first: local `pg_dump -Fc` through the SSH tunnel, `~/Backups/calvy/prod-20261219-1603-before-prD.dump` (outside the repo).
+- Manual clean-up after two early runs: 8 `Customer` rows and 13 `NotificationOutbox` rows created by those runs (all `pd-` test recipients, found by exact filter) were deleted by hand; the spec now cleans both tables itself.
+- Side effect: each test booking created an unpaid Rs 10 Razorpay order (no one pays it); the close-session test queued 3 customer emails to `resend.dev` test addresses.
+- Undo: nothing to undo; the clinic's row counts were verified equal to the start of the run.
